@@ -1,0 +1,5 @@
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends \
+  xvfb libgl1 libglu1-mesa mesa-utils libx11-6 libxcursor1 libxinerama1 \
+  libxi6 libxrandr2 libxkbcommon0 libxkbcommon-x11-0 libasound2t64 \
+  fonts-dejavu-core libfontconfig1 && rm -rf /var/lib/apt/lists/*
