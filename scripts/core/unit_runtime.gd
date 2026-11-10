@@ -30,6 +30,7 @@ var base_color := Color(1, 1, 1)
 var bar_fill: MeshInstance3D = null
 var bar2_fill: MeshInstance3D = null
 var sword_mesh: MeshInstance3D = null
+var swing_pivot: Node3D = null
 var wedge_mesh: MeshInstance3D = null
 
 signal hit_landed(unit, dmg)
@@ -223,20 +224,27 @@ func _visual(delta: float) -> void:
 				_:
 					m.albedo_color = m.albedo_color.lerp(base_color, minf(1.0, 10.0 * delta))
 					body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, 0.0, minf(1.0, 10.0 * delta))
-	if sword_mesh != null and runner != null:
-		var swing := 0.0
-		if state == ATTACK:
-			var f: Dictionary = runner.move.get("frames", {})
-			var su: float = float(f.get("startup", 4)) / 60.0
-			var ac: float = float(f.get("active", 3)) / 60.0
-			var ph: String = runner.phase
-			if ph == "startup":
-				swing = -1.0 * clampf(runner._t / maxf(su, 0.01), 0.0, 1.0)
-			elif ph == "active":
-				swing = -1.0 + 2.1 * clampf((runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
-			elif ph == "recovery":
-				swing = 1.1 * clampf(1.0 - (runner._t - su - ac) / 0.35, 0.0, 1.0)
-		sword_mesh.rotation.y = swing
+	if swing_pivot != null and runner != null:
+		var ph: String = runner.phase if state == ATTACK else ""
+		var f: Dictionary = runner.move.get("frames", {})
+		var su: float = float(f.get("startup", 4)) / 60.0
+		var ac: float = float(f.get("active", 3)) / 60.0
+		var rc: float = float(f.get("recovery", 8)) / 60.0
+		if ph == "startup":
+			var k1 := clampf(runner._t / maxf(su, 0.01), 0.0, 1.0)
+			swing_pivot.rotation.y = lerpf(0.0, 1.25, k1)
+			swing_pivot.rotation.x = lerpf(0.0, -0.75, k1)
+		elif ph == "active":
+			var k2 := clampf((runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
+			swing_pivot.rotation.y = lerpf(1.25, -1.25, k2)
+			swing_pivot.rotation.x = lerpf(-0.75, 0.15, k2)
+		elif ph == "recovery":
+			var k3 := clampf((runner._t - su - ac) / maxf(rc, 0.01), 0.0, 1.0)
+			swing_pivot.rotation.y = lerpf(-1.25, 0.0, k3)
+			swing_pivot.rotation.x = lerpf(0.15, 0.0, k3)
+		else:
+			swing_pivot.rotation.y = lerp_angle(swing_pivot.rotation.y, 0.0, minf(1.0, 10.0 * delta))
+			swing_pivot.rotation.x = lerp_angle(swing_pivot.rotation.x, 0.0, minf(1.0, 10.0 * delta))
 	if wedge_mesh != null:
 		wedge_mesh.rotation.y = atan2(-facing.x, -facing.y)
 		var wm = wedge_mesh.material_override

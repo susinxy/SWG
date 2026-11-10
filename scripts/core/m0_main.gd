@@ -11,6 +11,13 @@ var _demo := false
 var _frames := 0
 var _shots := 0
 var shake_t := 0.0
+var base_ts := 1.0
+var hud: CanvasLayer
+var seg_a: ColorRect
+var seg_b: ColorRect
+var seg_c: ColorRect
+var playhead: ColorRect
+var hud_label: Label
 const CAP_EVERY := 5
 const CAP_TOTAL := 90
 
@@ -51,6 +58,7 @@ func _ready() -> void:
 	_equip_poise_bar(player)
 	_equip_poise_bar(dummy)
 	player.hit_landed.connect(_on_hit_landed)
+	_build_hud()
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 11.0
@@ -109,16 +117,20 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	return u
 
 func _equip_sword(u) -> void:
+	var pivot := Node3D.new()
+	pivot.position = Vector3(0.32, 1.05, 0.0)
+	u.body_mesh.add_child(pivot)
 	var sw := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.07, 0.75, 0.07)
+	bm.size = Vector3(0.09, 1.1, 0.09)
 	sw.mesh = bm
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.75, 0.78, 0.82)
+	mat.albedo_color = Color(0.82, 0.84, 0.88)
 	sw.material_override = mat
-	sw.position = Vector3(0.42, 0.15, -0.18)
-	u.body_mesh.add_child(sw)
-	u.sword_mesh = sw
+	sw.position = Vector3(0, 0.42, -0.3)
+	sw.rotation.x = -PI / 2.0
+	pivot.add_child(sw)
+	u.swing_pivot = pivot
 
 func _equip_wedge(u, radius: float, angle_deg: float) -> void:
 	var mi := MeshInstance3D.new()
@@ -170,6 +182,41 @@ func _equip_poise_bar(u) -> void:
 	u.add_child(fill)
 	u.bar2_fill = fill
 
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+	var bg := ColorRect.new()
+	bg.position = Vector2(10, 10)
+	bg.size = Vector2(206, 24)
+	bg.color = Color(0.05, 0.05, 0.08, 0.8)
+	hud.add_child(bg)
+	seg_a = ColorRect.new(); seg_a.color = Color(0.3, 0.5, 1.0); seg_a.position = Vector2(12, 13); hud.add_child(seg_a)
+	seg_b = ColorRect.new(); seg_b.color = Color(1.0, 0.25, 0.2); seg_b.position = Vector2(12, 13); hud.add_child(seg_b)
+	seg_c = ColorRect.new(); seg_c.color = Color(0.55, 0.55, 0.6); seg_c.position = Vector2(12, 13); hud.add_child(seg_c)
+	playhead = ColorRect.new(); playhead.color = Color(1, 1, 1); playhead.size = Vector2(2, 28); playhead.position = Vector2(12, 11); hud.add_child(playhead)
+	hud_label = Label.new(); hud_label.position = Vector2(12, 36); hud.add_child(hud_label)
+	hud.visible = false
+
+func _update_hud() -> void:
+	if player.state == 2 and player.runner != null:
+		hud.visible = true
+		var f: Dictionary = player.runner.move.get("frames", {})
+		var su: float = float(f.get("startup", 4))
+		var ac: float = float(f.get("active", 3))
+		var rc: float = float(f.get("recovery", 8))
+		var tot: float = maxf(1.0, su + ac + rc)
+		seg_a.position.x = 12
+		seg_a.size = Vector2(200.0 * su / tot, 18)
+		seg_b.position.x = 12 + 200.0 * su / tot
+		seg_b.size = Vector2(200.0 * ac / tot, 18)
+		seg_c.position.x = 12 + 200.0 * (su + ac) / tot
+		seg_c.size = Vector2(200.0 * rc / tot, 18)
+		var prog: float = clampf(player.runner._t * 60.0 / tot, 0.0, 1.0)
+		playhead.position.x = 12 + 200.0 * prog
+		hud_label.text = "前摇%d帧 | 判定%d帧 | 后摇%d帧" % [int(su), int(ac), int(rc)]
+	else:
+		hud.visible = false
+
 func _run_demo() -> void:
 	await get_tree().create_timer(0.4).timeout
 	player.order_attack(dummy)
@@ -182,9 +229,14 @@ func _physics_process(delta: float) -> void:
 	var jit := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake_t * 0.9 if shake_t > 0.0 else Vector3.ZERO
 	cam.position = p + Vector3(0, 14.0, 8.1) + jit
 	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)
+	_update_hud()
 	if _demo:
 		_frames += 1
-		if _frames % CAP_EVERY == 0 and _shots < CAP_TOTAL:
+		var interval := CAP_EVERY if _shots < 40 else 2
+		if _shots == 40:
+			base_ts = 0.3
+			Engine.time_scale = base_ts
+		if _frames % interval == 0 and _shots < CAP_TOTAL:
 			var img := get_window().get_texture().get_image()
 			img.save_png("res://shots/hit/f%03d.png" % _shots)
 			_shots += 1
@@ -196,7 +248,7 @@ func _on_hit_landed(_unit, _dmg: float) -> void:
 	shake_t = 0.09
 	Engine.time_scale = 0.06
 	var t := get_tree().create_timer(0.045, false, false, true)
-	t.timeout.connect(func(): Engine.time_scale = 1.0)
+	t.timeout.connect(func(): Engine.time_scale = base_ts)
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if _demo:
