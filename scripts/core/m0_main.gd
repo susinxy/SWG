@@ -58,6 +58,8 @@ func _ready() -> void:
 	_equip_poise_bar(player)
 	_equip_poise_bar(dummy)
 	player.hit_landed.connect(_on_hit_landed)
+	player.bleed_tick.connect(_on_bleed)
+	dummy.bleed_tick.connect(_on_bleed)
 	_build_hud()
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -253,6 +255,30 @@ func _on_hit_landed(_unit, _dmg: float) -> void:
 	# 反馈=命中火花+白闪红闪+击退+血条+音效(M4); 晃屏同案已关
 	_spawn_spark(_unit)
 
+func _on_bleed(unit) -> void:
+	_spawn_drip(unit)
+
+func _spawn_drip(unit) -> void:
+	if unit == null or not (unit is Node3D):
+		return
+	var s := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(0.22, 0.22)
+	s.mesh = pl
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mm.albedo_color = Color(0.75, 0.08, 0.08, 0.9)
+	s.material_override = mm
+	s.position = (unit as Node3D).global_position + Vector3(randf_range(-0.2, 0.2), 1.1, randf_range(-0.2, 0.2))
+	s.rotation_degrees = Vector3(-35, 0, 0)
+	sv.add_child(s)
+	var tw := s.create_tween()
+	tw.tween_property(s, "position:y", s.position.y - 0.7, 0.4)
+	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.4)
+	tw.tween_callback(s.queue_free)
+
 func _spawn_spark(target) -> void:
 	if target == null or not (target is Node3D):
 		return
@@ -268,7 +294,7 @@ func _spawn_spark(target) -> void:
 	mm.albedo_color = Color(1, 1, 0.9, 0.95)
 	s.material_override = mm
 	s.position = mid
-	s.rotation_degrees = Vector3(-55, 0, 0)
+	s.rotation_degrees = Vector3(-35, 0, 0)
 	sv.add_child(s)
 	var tw := s.create_tween()
 	tw.tween_property(s, "scale", Vector3(2.4, 2.4, 2.4), 0.13)

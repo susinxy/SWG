@@ -165,5 +165,9 @@
   "ext": {
     "placeholder": "§6命名空间扩展位示例，加载器应忽略不报错"
   },
-  "weight": 1.0
+  "weight": 1.0,
+  "poise_on_break": {
+    "bleed_dps": 4.0,
+    "damage_taken_mult": 1.25
+  }
 }

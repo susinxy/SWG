@@ -28,6 +28,7 @@ var cooldowns := {}
 var body_mesh: MeshInstance3D = null
 var base_color := Color(1, 1, 1)
 var kb := Vector2.ZERO
+var statuses := {}
 var bar_fill: MeshInstance3D = null
 var bar2_fill: MeshInstance3D = null
 var sword_mesh: MeshInstance3D = null
@@ -36,6 +37,7 @@ var wedge_mesh: MeshInstance3D = null
 
 signal hit_landed(unit, dmg)
 signal died(unit)
+signal bleed_tick(unit)
 
 func setup(d: Dictionary) -> void:
 	data = d
@@ -46,6 +48,50 @@ func setup(d: Dictionary) -> void:
 	inner = inner_max
 	runner = preload("res://scripts/core/move_runner.gd").new()
 	runner.phase_changed.connect(_on_phase)
+
+func apply_status(key: String, dps: float, duration: float, nocleanse := false, mods := {}) -> void:
+	if statuses.has(key):
+		statuses[key]["remaining"] = duration
+		statuses[key]["dps"] = dps
+		statuses[key]["mods"] = mods
+	else:
+		statuses[key] = {"dps": dps, "remaining": duration, "tick_t": 0.5, "nocleanse": nocleanse, "mods": mods}
+
+func has_status(key: String) -> bool:
+	return statuses.has(key)
+
+func purge_status(key: String) -> void:
+	if statuses.has(key) and not statuses[key]["nocleanse"]:
+		statuses.erase(key)
+
+func stat_mult(attr: String, base: float) -> float:
+	var m := base
+	for k in statuses:
+		var mods: Dictionary = statuses[k]["mods"]
+		if mods.has(attr):
+			m *= float(mods[attr])
+	return m
+
+func _tick_statuses(delta: float) -> void:
+	if state == DEAD:
+		return
+	var dead_now := false
+	for k in statuses.keys():
+		var st = statuses[k]
+		st["remaining"] -= delta
+		if float(st["dps"]) > 0.0:
+			st["tick_t"] -= delta
+			if st["tick_t"] <= 0.0:
+				st["tick_t"] += 0.5
+				hp = maxf(0.0, hp - float(st["dps"]) * 0.5)
+				bleed_tick.emit(self)
+				if hp <= 0.0:
+					dead_now = true
+		if st["remaining"] <= 0.0:
+			statuses.erase(k)
+	if dead_now:
+		state = DEAD
+		died.emit(self)
 
 func move_def(mid: String) -> Dictionary:
 	for m in data.get("moves", []):
@@ -100,7 +146,7 @@ func _on_phase(p: String) -> void:
 func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_speed := 0.0) -> void:
 	if state == DEAD:
 		return
-	var mult := 1.25 if state == STAGGER else 1.0
+	var mult := stat_mult("damage_taken", 1.0)
 	hp = maxf(0.0, hp - dmg * mult)
 	if kb_speed > 0.0 and from_dir.length() > 0.01:
 		var w := maxf(0.2, float(data.get("weight", 1.0)))
@@ -115,6 +161,11 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_speed :
 		poise = 0.0
 		state = STAGGER
 		state_t = 0.8
+		var pob: Dictionary = data.get("poise_on_break", {})
+		var bd := float(pob.get("bleed_dps", 0.0))
+		if bd > 0.0:
+			apply_status("bleed", bd, 1.5, true, {})
+		apply_status("stagger_vuln", 0.0, 0.8, false, {"damage_taken": float(pob.get("damage_taken_mult", 1.25))})
 	elif state != STAGGER:
 		if state == IDLE or state == MOVE:
 			prev_state = state
@@ -149,6 +200,7 @@ func step(delta: float, in_tree: bool) -> void:
 		IDLE:
 			velocity2 = Vector2.ZERO
 			_check_engage()
+	_tick_statuses(delta)
 	if kb.length() > 1.0:
 		var push := Vector3(kb.x, 0.0, kb.y) * delta
 		if in_tree:
