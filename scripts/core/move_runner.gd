@@ -29,13 +29,14 @@ func advance(delta: float) -> void:
 	var t1: float = float(f["startup"]) / fps
 	var t2: float = t1 + float(f["active"]) / fps
 	var t3: float = t2 + float(f["recovery"]) / fps
-	if _t < t1:
+	# 边界容差：浮点累积误差不得卡相位切换(冒烟抓出的真bug)
+	if _t + 1e-6 < t1:
 		if phase != "startup":
 			_enter("startup")
-	elif _t < t2:
+	elif _t + 1e-6 < t2:
 		if phase != "active":
 			_enter("active")
-	elif _t < t3:
+	elif _t + 1e-6 < t3:
 		if phase != "recovery":
 			_enter("recovery")
 	else:
