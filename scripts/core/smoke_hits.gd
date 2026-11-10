@@ -15,7 +15,7 @@ func _init():
 	if s.point_in_arc(from, face, 1.4, 120.0, Vector3(0, 0, -3.0)):
 		print("FAIL 超距不应中"); fail += 1
 	# 侧45度在120°扇形内 应中；侧80度 不应中
-	if not s.point_in_arc(from, face, 1.4, 120.0, Vector3(1.0, 0, -1.0)):
+	if not s.point_in_arc(from, face, 1.4, 120.0, Vector3(0.9, 0, -0.9)):
 		print("FAIL 侧45应在扇内"); fail += 1
 	if s.point_in_arc(from, face, 1.4, 120.0, Vector3(1.37, 0, -0.24)):
 		print("FAIL 侧80应在扇外"); fail += 1
