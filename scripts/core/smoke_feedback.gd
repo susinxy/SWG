@@ -82,6 +82,16 @@ func _init():
 	if ok2:
 		print("FAIL 冷却期还能连发")
 		fail += 1
+	# 击退: 受击应沿来向位移
+	var dummy2 = UR.new()
+	dummy2.setup(td)
+	dummy2.position = Vector3(0, 0, 0)
+	dummy2.take_hit(1.0, 1.0, Vector2(1, 0), 240.0)
+	for i in 30:
+		dummy2.step(1.0 / 60.0, false)
+	if dummy2.position.x < 1.0:
+		print("FAIL 击退未生效 pos=", dummy2.position)
+		fail += 1
 	# 致死
 	for r in 60:
 		dummy.take_hit(50.0, 0.0)

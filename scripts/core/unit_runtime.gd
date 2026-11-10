@@ -27,6 +27,7 @@ var swing_hit_ids := {}
 var cooldowns := {}
 var body_mesh: MeshInstance3D = null
 var base_color := Color(1, 1, 1)
+var kb := Vector2.ZERO
 var bar_fill: MeshInstance3D = null
 var bar2_fill: MeshInstance3D = null
 var sword_mesh: MeshInstance3D = null
@@ -96,11 +97,13 @@ func _on_phase(p: String) -> void:
 	if swing_open:
 		swing_hit_ids.clear()
 
-func take_hit(dmg: float, poise_dmg: float) -> void:
+func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_speed := 0.0) -> void:
 	if state == DEAD:
 		return
 	var mult := 1.25 if state == STAGGER else 1.0
 	hp = maxf(0.0, hp - dmg * mult)
+	if kb_speed > 0.0 and from_dir.length() > 0.01:
+		kb = from_dir.normalized() * kb_speed * (1.6 if state == STAGGER else 1.0)
 	poise -= poise_dmg
 	if hp <= 0.0:
 		state = DEAD
@@ -145,6 +148,15 @@ func step(delta: float, in_tree: bool) -> void:
 		IDLE:
 			velocity2 = Vector2.ZERO
 			_check_engage()
+	if kb.length() > 1.0:
+		var push := Vector3(kb.x, 0.0, kb.y) * delta
+		if in_tree:
+			position += push
+		else:
+			position += push
+		kb = kb * exp(-7.0 * delta)
+	elif kb != Vector2.ZERO:
+		kb = Vector2.ZERO
 	if in_tree:
 		velocity.x = velocity2.x
 		velocity.z = velocity2.y
@@ -194,7 +206,8 @@ func _try_hits() -> void:
 		swing_hit_ids[attack_target.get_instance_id()] = true
 		var dmg := float(m.get("damage", 1.0))
 		var pd := float(m.get("poise_damage", 3))
-		attack_target.take_hit(dmg, pd)
+		var d3: Vector3 = attack_target.position - position
+		attack_target.take_hit(dmg, pd, Vector2(d3.x, d3.z), float(m.get("knockback", 60.0)))
 		inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
 		hit_landed.emit(attack_target, dmg)
 
@@ -232,8 +245,8 @@ func _visual(delta: float) -> void:
 		var rc: float = float(f.get("recovery", 8)) / 60.0
 		if ph == "startup":
 			var k1 := clampf(runner._t / maxf(su, 0.01), 0.0, 1.0)
-			swing_pivot.rotation.y = lerpf(0.0, 1.25, k1)
-			swing_pivot.rotation.x = lerpf(0.0, -0.75, k1)
+			swing_pivot.rotation.y = lerpf(0.45, 1.35, k1)
+			swing_pivot.rotation.x = lerpf(0.85, -0.8, k1)
 		elif ph == "active":
 			var k2 := clampf((runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
 			swing_pivot.rotation.y = lerpf(1.25, -1.25, k2)
@@ -243,8 +256,8 @@ func _visual(delta: float) -> void:
 			swing_pivot.rotation.y = lerpf(-1.25, 0.0, k3)
 			swing_pivot.rotation.x = lerpf(0.15, 0.0, k3)
 		else:
-			swing_pivot.rotation.y = lerp_angle(swing_pivot.rotation.y, 0.0, minf(1.0, 10.0 * delta))
-			swing_pivot.rotation.x = lerp_angle(swing_pivot.rotation.x, 0.0, minf(1.0, 10.0 * delta))
+			swing_pivot.rotation.y = lerp_angle(swing_pivot.rotation.y, 0.45, minf(1.0, 10.0 * delta))
+			swing_pivot.rotation.x = lerp_angle(swing_pivot.rotation.x, 0.85, minf(1.0, 10.0 * delta))
 	if wedge_mesh != null:
 		wedge_mesh.rotation.y = atan2(-facing.x, -facing.y)
 		var wm = wedge_mesh.material_override

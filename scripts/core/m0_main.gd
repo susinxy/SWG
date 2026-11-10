@@ -118,11 +118,12 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 
 func _equip_sword(u) -> void:
 	var pivot := Node3D.new()
-	pivot.position = Vector3(0.32, 1.05, 0.0)
+	pivot.position = Vector3(0.38, 0.95, 0.0)
+	pivot.rotation = Vector3(0.85, 0.45, 0.0)
 	u.body_mesh.add_child(pivot)
 	var sw := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.12, 1.3, 0.12)
+	bm.size = Vector3(0.11, 0.95, 0.11)
 	sw.mesh = bm
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.82, 0.84, 0.88)
