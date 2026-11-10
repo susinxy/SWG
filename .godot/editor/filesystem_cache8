@@ -16,9 +16,11 @@ main.tscn::PackedScene::-1::1794136157::0::1::::<><>::res://scripts/main.gd
 ::res://scripts/::1794232691
 camtest.gd::GDScript::-1::1794149315::0::1::::<>Node<>::
 main.gd::GDScript::-1::1794138851::0::1::::<>Node<>::
-::res://scripts/core/::1794294935
-move_runner.gd::GDScript::-1::1794294935::0::1::::MoveRunner<>RefCounted<>::
+::res://scripts/core/::1794295518
+hit_solver.gd::GDScript::-1::1794295518::0::1::::HitSolver<>RefCounted<>::
+move_runner.gd::GDScript::-1::1794294966::0::1::::MoveRunner<>RefCounted<>::
 smoke.gd::GDScript::-1::1794232691::0::1::::<>SceneTree<>::
+smoke_hits.gd::GDScript::-1::1794295518::0::1::::<>SceneTree<>::
 smoke_moves.gd::GDScript::-1::1794294935::0::1::::<>SceneTree<>::
 unit_data.gd::GDScript::-1::1794232691::0::1::::UnitData<>RefCounted<>::
 ::res://shots/::1794232694
