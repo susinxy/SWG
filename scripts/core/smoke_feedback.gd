@@ -95,14 +95,19 @@ func _init():
 	# 重量: 体重2的目标同力击退位移≈体重1的一半(留1.6破韧余量故阈值0.6)
 	var d3 = UR.new()
 	d3.setup(td)
-	d3.weight_test = true
 	d3.position = Vector3.ZERO
 	d3.take_hit(1.0, 1.0, Vector2(1, 0), 240.0)
 	for i in 30:
 		d3.step(1.0 / 60.0, false)
-	var disp_heavy: float = d3.position.x
-	if disp_heavy <= 0.4:
-		print("FAIL 重目标也被推太远/没推 ", disp_heavy)
+	var disp_w1: float = d3.position.x
+	d3.data["weight"] = 2.0
+	d3.position = Vector3.ZERO
+	d3.take_hit(1.0, 1.0, Vector2(1, 0), 240.0)
+	for i in 30:
+		d3.step(1.0 / 60.0, false)
+	var disp_w2: float = d3.position.x
+	if not (disp_w1 > 0.5 and disp_w2 > 0.5 and disp_w2 < disp_w1 * 0.75):
+		print("FAIL 体重减半击退不成立 w1=", disp_w1, " w2=", disp_w2)
 		fail += 1
 	# 致死
 	for r in 60:
