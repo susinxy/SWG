@@ -276,6 +276,30 @@ func _spawn_spark(target) -> void:
 	tw.tween_callback(s.queue_free)
 
 
+func _unhandled_input(ev: InputEvent) -> void:
+	if _demo:
+		return
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+		var o: Vector3 = cam.project_ray_origin(ev.position)
+		var d: Vector3 = cam.project_ray_normal(ev.position)
+		var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
+		q.collision_mask = 1
+		var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and hit["collider"] is URScript:
+			player.order_attack(hit["collider"])
+		else:
+			var pt := _ground_point(o, d)
+			if pt != Vector3.INF:
+				player.move_to(pt)
+
+func _ground_point(o: Vector3, d: Vector3) -> Vector3:
+	if absf(d.y) < 0.0001:
+		return Vector3.INF
+	var t: float = -o.y / d.y
+	if t < 0.0:
+		return Vector3.INF
+	return o + d * t
+
 func _static_box(pos: Vector3, size: Vector3, col: Color) -> void:
 	var sb := StaticBody3D.new()
 	var mi := MeshInstance3D.new()
