@@ -45,7 +45,11 @@ func _ready() -> void:
 	_static_box(Vector3(5, 0.7, 5), Vector3(2, 1.4, 2), Color(0.55, 0.40, 0.32))
 	var UD = preload("res://scripts/core/unit_data.gd")
 	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), Vector3.ZERO)
-	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.72, 0.55, 0.32), Vector3(2.5, 0, 0))
+	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(2.5, 0, 0))
+	_equip_sword(player)
+	_equip_wedge(player, 1.5, 120.0)
+	_equip_poise_bar(player)
+	_equip_poise_bar(dummy)
 	player.hit_landed.connect(_on_hit_landed)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -103,6 +107,68 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.bar_fill = fill
 	sv.add_child(u)
 	return u
+
+func _equip_sword(u) -> void:
+	var sw := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.07, 0.75, 0.07)
+	sw.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.75, 0.78, 0.82)
+	sw.material_override = mat
+	sw.position = Vector3(0.42, 0.15, -0.18)
+	u.body_mesh.add_child(sw)
+	u.sword_mesh = sw
+
+func _equip_wedge(u, radius: float, angle_deg: float) -> void:
+	var mi := MeshInstance3D.new()
+	var am := ArrayMesh.new()
+	var verts := PackedVector3Array()
+	var n := 10
+	var half := deg_to_rad(angle_deg * 0.5)
+	for i in n:
+		var a0 := -half + 2.0 * half * float(i) / float(n)
+		var a1 := -half + 2.0 * half * float(i + 1) / float(n)
+		verts.append(Vector3(0, 0.06, 0))
+		verts.append(Vector3(sin(a0) * radius, 0.06, -cos(a0) * radius))
+		verts.append(Vector3(sin(a1) * radius, 0.06, -cos(a1) * radius))
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.mesh = am
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(1, 0.25, 0.2, 0.4)
+	mi.material_override = mat
+	mi.visible = false
+	u.add_child(mi)
+	u.wedge_mesh = mi
+
+func _equip_poise_bar(u) -> void:
+	var bg := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.9, 0.06)
+	bg.mesh = pm
+	var bgm := StandardMaterial3D.new()
+	bgm.albedo_color = Color(0.08, 0.08, 0.1)
+	bgm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg.material_override = bgm
+	bg.position = Vector3(0, 1.86, 0)
+	u.add_child(bg)
+	var fill := MeshInstance3D.new()
+	var pm2 := PlaneMesh.new()
+	pm2.size = Vector2(0.86, 0.045)
+	fill.mesh = pm2
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.35, 0.85, 0.9)
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fill.material_override = fm
+	fill.position = Vector3(0, 1.87, 0.001)
+	u.add_child(fill)
+	u.bar2_fill = fill
 
 func _run_demo() -> void:
 	await get_tree().create_timer(0.4).timeout

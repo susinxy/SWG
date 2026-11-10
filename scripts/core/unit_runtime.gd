@@ -28,6 +28,9 @@ var cooldowns := {}
 var body_mesh: MeshInstance3D = null
 var base_color := Color(1, 1, 1)
 var bar_fill: MeshInstance3D = null
+var bar2_fill: MeshInstance3D = null
+var sword_mesh: MeshInstance3D = null
+var wedge_mesh: MeshInstance3D = null
 
 signal hit_landed(unit, dmg)
 signal died(unit)
@@ -201,6 +204,7 @@ func snap8(d: Vector2) -> Vector2:
 	return Vector2(cos(a), sin(a))
 
 func _visual(delta: float) -> void:
+	var ticks := float(Time.get_ticks_msec())
 	if body_mesh != null:
 		var yaw := atan2(-facing.x, -facing.y)
 		body_mesh.rotation.y = lerp_angle(body_mesh.rotation.y, yaw, minf(1.0, 12.0 * delta))
@@ -210,13 +214,46 @@ func _visual(delta: float) -> void:
 				HITLIGHT:
 					m.albedo_color = base_color.lerp(Color(1.0, 0.3, 0.3), 0.65)
 				STAGGER:
-					m.albedo_color = base_color.lerp(Color(1.0, 0.9, 0.3), 0.7)
+					var blink := 0.5 + 0.5 * sin(ticks * 0.02)
+					m.albedo_color = base_color.lerp(Color(1.0, 1.0, 1.0), blink)
+					body_mesh.rotation.z = sin(ticks * 0.03) * 0.16
 				DEAD:
-					m.albedo_color = base_color.lerp(Color(0.4, 0.4, 0.4), 0.8)
-					body_mesh.scale = body_mesh.scale.lerp(Vector3(1.2, 0.25, 1.2), minf(1.0, 6.0 * delta))
+					m.albedo_color = base_color.lerp(Color(0.35, 0.35, 0.35), 0.85)
+					body_mesh.scale = body_mesh.scale.lerp(Vector3(1.25, 0.22, 1.25), minf(1.0, 6.0 * delta))
 				_:
 					m.albedo_color = m.albedo_color.lerp(base_color, minf(1.0, 10.0 * delta))
+					body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, 0.0, minf(1.0, 10.0 * delta))
+	if sword_mesh != null and runner != null:
+		var swing := 0.0
+		if state == ATTACK:
+			var f: Dictionary = runner.move.get("frames", {})
+			var su: float = float(f.get("startup", 4)) / 60.0
+			var ac: float = float(f.get("active", 3)) / 60.0
+			var ph: String = runner.phase
+			if ph == "startup":
+				swing = -1.0 * clampf(runner._t / maxf(su, 0.01), 0.0, 1.0)
+			elif ph == "active":
+				swing = -1.0 + 2.1 * clampf((runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
+			elif ph == "recovery":
+				swing = 1.1 * clampf(1.0 - (runner._t - su - ac) / 0.35, 0.0, 1.0)
+		sword_mesh.rotation.y = swing
+	if wedge_mesh != null:
+		wedge_mesh.rotation.y = atan2(-facing.x, -facing.y)
+		var wm = wedge_mesh.material_override
+		var ph3: String = runner.phase if (state == ATTACK and runner != null) else ""
+		if ph3 == "startup" and wm is StandardMaterial3D:
+			wedge_mesh.visible = true
+			wm.albedo_color = Color(0.3, 0.5, 1.0, 0.28)
+		elif ph3 == "active" and wm is StandardMaterial3D:
+			wedge_mesh.visible = true
+			wm.albedo_color = Color(1.0, 0.25, 0.2, 0.42)
+		else:
+			wedge_mesh.visible = false
 	if bar_fill != null:
 		var ratio := clampf(hp / maxf(1.0, float(data["resources"]["hp"]["max"])), 0.0, 1.0)
 		bar_fill.scale.x = maxf(0.001, ratio)
 		bar_fill.position.x = -0.5 * (1.0 - ratio)
+	if bar2_fill != null:
+		var pr := clampf(poise / maxf(1.0, poise_max), 0.0, 1.0)
+		bar2_fill.scale.x = maxf(0.001, pr)
+		bar2_fill.position.x = -0.43 * (1.0 - pr)
