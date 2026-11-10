@@ -122,7 +122,7 @@ func _equip_sword(u) -> void:
 	u.body_mesh.add_child(pivot)
 	var sw := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.09, 1.1, 0.09)
+	bm.size = Vector3(0.12, 1.3, 0.12)
 	sw.mesh = bm
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.82, 0.84, 0.88)
@@ -213,7 +213,7 @@ func _update_hud() -> void:
 		seg_c.size = Vector2(200.0 * rc / tot, 18)
 		var prog: float = clampf(player.runner._t * 60.0 / tot, 0.0, 1.0)
 		playhead.position.x = 12 + 200.0 * prog
-		hud_label.text = "前摇%d帧 | 判定%d帧 | 后摇%d帧" % [int(su), int(ac), int(rc)]
+		hud_label.text = "startup %df | hit %df | recover %df" % [int(su), int(ac), int(rc)]
 	else:
 		hud.visible = false
 
