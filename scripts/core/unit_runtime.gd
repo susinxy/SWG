@@ -103,7 +103,8 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_speed :
 	var mult := 1.25 if state == STAGGER else 1.0
 	hp = maxf(0.0, hp - dmg * mult)
 	if kb_speed > 0.0 and from_dir.length() > 0.01:
-		kb = from_dir.normalized() * kb_speed * (1.6 if state == STAGGER else 1.0)
+		var w := maxf(0.2, float(data.get("weight", 1.0)))
+		kb = from_dir.normalized() * kb_speed / w * (1.6 if state == STAGGER else 1.0)
 	poise -= poise_dmg
 	if hp <= 0.0:
 		state = DEAD

@@ -4,56 +4,166 @@
   "kind": "player",
   "display_name": "主角",
   "input_source": "human",
-  "loadout": {"slots": 3},
-  "model": {"mesh": "", "scale": 1.0},
+  "loadout": {
+    "slots": 3
+  },
+  "model": {
+    "mesh": "",
+    "scale": 1.0
+  },
   "resources": {
-    "hp": {"max": 100},
-    "poise": {"max": 40, "recovery_delay_s": 4.0, "recovery_rate_s": 10},
-    "inner": {"max": 100, "recovery_delay_s": 2.0, "recovery_rate_s": 10}
+    "hp": {
+      "max": 100
+    },
+    "poise": {
+      "max": 40,
+      "recovery_delay_s": 4.0,
+      "recovery_rate_s": 10
+    },
+    "inner": {
+      "max": 100,
+      "recovery_delay_s": 2.0,
+      "recovery_rate_s": 10
+    }
   },
   "moves": [
     {
-      "id": "jian_qushou", "type": "attack", "name": "起手式·三连斩",
-      "frames": {"startup": 4, "active": 3, "recovery": 8},
-      "damage": 1.0, "poise_damage": 3, "knockback": 80,
-      "hitbox": {"shape": "arc", "radius": 1.5, "angle_deg": 120, "anchor": "weapon"},
-      "cancels_into": ["yiwei", "shenling"]
+      "id": "jian_qushou",
+      "type": "attack",
+      "name": "起手式·三连斩",
+      "frames": {
+        "startup": 4,
+        "active": 3,
+        "recovery": 8
+      },
+      "damage": 1.0,
+      "poise_damage": 3,
+      "knockback": 80,
+      "hitbox": {
+        "shape": "arc",
+        "radius": 1.5,
+        "angle_deg": 120,
+        "anchor": "weapon"
+      },
+      "cancels_into": [
+        "yiwei",
+        "shenling"
+      ]
     },
     {
-      "id": "jian_ci", "type": "attack", "name": "刺",
-      "frames": {"startup": 6, "active": 2, "recovery": 10},
-      "damage": 1.5, "poise_damage": 4, "knockback": 40,
-      "hitbox": {"shape": "rect", "size": [2.0, 0.5], "anchor": "weapon"}
+      "id": "jian_ci",
+      "type": "attack",
+      "name": "刺",
+      "frames": {
+        "startup": 6,
+        "active": 2,
+        "recovery": 10
+      },
+      "damage": 1.5,
+      "poise_damage": 4,
+      "knockback": 40,
+      "hitbox": {
+        "shape": "rect",
+        "size": [
+          2.0,
+          0.5
+        ],
+        "anchor": "weapon"
+      }
     },
     {
-      "id": "jian_pi", "type": "attack", "name": "重劈",
-      "frames": {"startup": 14, "active": 4, "recovery": 16},
-      "damage": 3.0, "poise_damage": 12, "knockback": 260,
-      "hitbox": {"shape": "arc", "radius": 1.8, "angle_deg": 140, "anchor": "weapon"}
+      "id": "jian_pi",
+      "type": "attack",
+      "name": "重劈",
+      "frames": {
+        "startup": 14,
+        "active": 4,
+        "recovery": 16
+      },
+      "damage": 3.0,
+      "poise_damage": 12,
+      "knockback": 260,
+      "hitbox": {
+        "shape": "arc",
+        "radius": 1.8,
+        "angle_deg": 140,
+        "anchor": "weapon"
+      }
     },
     {
-      "id": "yiwei", "type": "mobility", "name": "一苇渡江",
-      "frames": {"startup": 3, "active": 14, "recovery": 6},
-      "trajectory": {"primitive": "line", "distance": 4.5},
-      "guidance": {"mode": "mouse_point"},
+      "id": "yiwei",
+      "type": "mobility",
+      "name": "一苇渡江",
+      "frames": {
+        "startup": 3,
+        "active": 14,
+        "recovery": 6
+      },
+      "trajectory": {
+        "primitive": "line",
+        "distance": 4.5
+      },
+      "guidance": {
+        "mode": "mouse_point"
+      },
       "coupling": "auto_hit",
       "traversal_protection": "vulnerable",
-      "damage": 2.0, "poise_damage": 8,
-      "hitbox": {"shape": "rect", "size": [1.2, 1.0], "anchor": "body"},
-      "cost": {"inner": 25, "cooldown_s": 1.2},
-      "env_rules": ["water_walk"]
+      "damage": 2.0,
+      "poise_damage": 8,
+      "hitbox": {
+        "shape": "rect",
+        "size": [
+          1.2,
+          1.0
+        ],
+        "anchor": "body"
+      },
+      "cost": {
+        "inner": 25,
+        "cooldown_s": 1.2
+      },
+      "env_rules": [
+        "water_walk"
+      ]
     },
     {
-      "id": "shenling", "type": "mobility", "name": "蛇灵游身",
-      "frames": {"startup": 4, "active": 16, "recovery": 8},
-      "trajectory": {"primitive": "s_curve", "distance": 2.2, "wall_bounce": true},
-      "guidance": {"mode": "mouse_dir"},
+      "id": "shenling",
+      "type": "mobility",
+      "name": "蛇灵游身",
+      "frames": {
+        "startup": 4,
+        "active": 16,
+        "recovery": 8
+      },
+      "trajectory": {
+        "primitive": "s_curve",
+        "distance": 2.2,
+        "wall_bounce": true
+      },
+      "guidance": {
+        "mode": "mouse_dir"
+      },
       "coupling": "end_window",
       "traversal_protection": "qte",
-      "qte_intercept": {"window_when": "on_intercepted", "window_len_s": 0.35, "expects": "respond", "effect_ok": "continue", "effect_fail": "knockdown"},
-      "cost": {"inner": 30, "cooldown_s": 1.5},
-      "cancel_window": {"boost_id": "shenling_bite", "window_after_s": 0.3}
+      "qte_intercept": {
+        "window_when": "on_intercepted",
+        "window_len_s": 0.35,
+        "expects": "respond",
+        "effect_ok": "continue",
+        "effect_fail": "knockdown"
+      },
+      "cost": {
+        "inner": 30,
+        "cooldown_s": 1.5
+      },
+      "cancel_window": {
+        "boost_id": "shenling_bite",
+        "window_after_s": 0.3
+      }
     }
   ],
-  "ext": {"placeholder": "§6命名空间扩展位示例，加载器应忽略不报错"}
+  "ext": {
+    "placeholder": "§6命名空间扩展位示例，加载器应忽略不报错"
+  },
+  "weight": 2.0
 }
