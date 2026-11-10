@@ -207,7 +207,7 @@ func _try_hits() -> void:
 		var dmg := float(m.get("damage", 1.0))
 		var pd := float(m.get("poise_damage", 3))
 		var d3: Vector3 = attack_target.position - position
-		attack_target.take_hit(dmg, pd, Vector2(d3.x, d3.z), float(m.get("knockback", 60.0)))
+		attack_target.take_hit(dmg, pd, Vector2(d3.x, d3.z), float(m.get("knockback", 60.0)) * 0.06)
 		inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
 		hit_landed.emit(attack_target, dmg)
 
