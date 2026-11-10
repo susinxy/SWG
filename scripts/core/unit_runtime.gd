@@ -227,7 +227,11 @@ func _visual(delta: float) -> void:
 		if m is StandardMaterial3D:
 			match state:
 				HITLIGHT:
-					m.albedo_color = base_color.lerp(Color(1.0, 0.3, 0.3), 0.65)
+					var hk := clampf(state_t / 0.12, 0.0, 1.0)
+					if hk > 0.66:
+						m.albedo_color = base_color.lerp(Color(1.0, 1.0, 1.0), 0.85)
+					else:
+						m.albedo_color = base_color.lerp(Color(1.0, 0.3, 0.3), hk * 1.4)
 				STAGGER:
 					var blink := 0.5 + 0.5 * sin(ticks * 0.02)
 					m.albedo_color = base_color.lerp(Color(1.0, 1.0, 1.0), blink)

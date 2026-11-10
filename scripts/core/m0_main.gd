@@ -249,35 +249,32 @@ func _physics_process(delta: float) -> void:
 				get_tree().quit()
 
 func _on_hit_landed(_unit, _dmg: float) -> void:
-	# R3终案(主人21:47): 攻击不晃屏(普攻/破韧均不晃); 保留shake机制供未来招式级opt-in与设置开关
-	shake_t = 0.0
-	Engine.time_scale = 0.06
-	var t := get_tree().create_timer(0.045, false, false, true)
-	t.timeout.connect(func(): Engine.time_scale = base_ts)
+	# R2终案(主人 11-10 21:50): 零停顿——不顿世界也不顿受击者, 高频轻攻不可能把Boss锁死
+	# 反馈=命中火花+白闪红闪+击退+血条+音效(M4); 晃屏同案已关
+	_spawn_spark(_unit)
 
-func _unhandled_input(ev: InputEvent) -> void:
-	if _demo:
+func _spawn_spark(target) -> void:
+	if target == null or not (target is Node3D):
 		return
-	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
-		var o: Vector3 = cam.project_ray_origin(ev.position)
-		var d: Vector3 = cam.project_ray_normal(ev.position)
-		var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
-		q.collision_mask = 1
-		var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
-		if not hit.is_empty() and hit["collider"] is URScript:
-			player.order_attack(hit["collider"])
-		else:
-			var pt := _ground_point(o, d)
-			if pt != Vector3.INF:
-				player.move_to(pt)
+	var mid: Vector3 = (player.global_position + (target as Node3D).global_position) * 0.5 + Vector3(0, 1.0, 0)
+	var s := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(0.5, 0.5)
+	s.mesh = pl
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mm.albedo_color = Color(1, 1, 0.9, 0.95)
+	s.material_override = mm
+	s.position = mid
+	s.rotation_degrees = Vector3(-55, 0, 0)
+	sv.add_child(s)
+	var tw := s.create_tween()
+	tw.tween_property(s, "scale", Vector3(2.4, 2.4, 2.4), 0.13)
+	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.17)
+	tw.tween_callback(s.queue_free)
 
-func _ground_point(o: Vector3, d: Vector3) -> Vector3:
-	if absf(d.y) < 0.0001:
-		return Vector3.INF
-	var t: float = -o.y / d.y
-	if t < 0.0:
-		return Vector3.INF
-	return o + d * t
 
 func _static_box(pos: Vector3, size: Vector3, col: Color) -> void:
 	var sb := StaticBody3D.new()
