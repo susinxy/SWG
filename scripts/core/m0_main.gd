@@ -1,16 +1,18 @@
 extends Node
-# M0 试玩场景：草地+几块石头箱子，左键点地小人走过去，镜头30°斜俯视跟随
-# DEMO=walk 环境变量：脚本化连走三点并逐帧截图（录视频用）
+const URScript = preload("res://scripts/core/unit_runtime.gd")
+# M0 试玩场景 v2（队列②打击反馈版）：点地走、点木桩追击连砍、命中微顿+震屏+血条+破韧僵直
+# DEMO=hit：脚本化走向木桩连砍并录帧
 
-var player: CharacterBody3D
+var sv: SubViewport
 var cam: Camera3D
+var player = null
+var dummy = null
 var _demo := false
 var _frames := 0
 var _shots := 0
-const CAP_EVERY := 4
-const CAP_TOTAL := 72
-
-var sv: SubViewport
+var shake_t := 0.0
+const CAP_EVERY := 5
+const CAP_TOTAL := 90
 
 func _ready() -> void:
 	sv = SubViewport.new()
@@ -41,50 +43,112 @@ func _ready() -> void:
 	_static_box(Vector3(-6, 0.9, -4), Vector3(3, 1.8, 3), Color(0.50, 0.45, 0.38))
 	_static_box(Vector3(7, 1.2, -6), Vector3(2.5, 2.4, 2.5), Color(0.42, 0.46, 0.52))
 	_static_box(Vector3(5, 0.7, 5), Vector3(2, 1.4, 2), Color(0.55, 0.40, 0.32))
-	player = preload("res://scripts/core/player_unit.gd").new()
-	player.name = "Player"
-	sv.add_child(player)
-	player.position = Vector3(0, 0.2, 0)
+	var UD = preload("res://scripts/core/unit_data.gd")
+	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), Vector3.ZERO)
+	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.72, 0.55, 0.32), Vector3(2.5, 0, 0))
+	player.hit_landed.connect(_on_hit_landed)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 11.0
 	sv.add_child(cam)
 	cam.current = true
-	if OS.get_environment("DEMO") == "walk":
+	if OS.get_environment("DEMO") == "hit":
 		_demo = true
-		DirAccess.make_dir_recursive_absolute("res://shots/walk")
+		DirAccess.make_dir_recursive_absolute("res://shots/hit")
 		_run_demo()
+
+func _make_unit(UD, path: String, col: Color, pos: Vector3):
+	var f := FileAccess.open(path, FileAccess.READ)
+	var raw = JSON.parse_string(f.get_as_text())
+	assert(UD.validate(raw).get("ok", false))
+	var u = preload("res://scripts/core/unit_runtime.gd").new()
+	u.setup(raw)
+	u.position = pos
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.7, 1.6, 0.5)
+	mi.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mi.material_override = mat
+	mi.position = Vector3(0, 0.8, 0)
+	u.add_child(mi)
+	u.body_mesh = mi
+	u.base_color = col
+	var cs := CollisionShape3D.new()
+	var shp := BoxShape3D.new()
+	shp.size = Vector3(0.7, 1.6, 0.5)
+	cs.shape = shp
+	u.add_child(cs)
+	var bg := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.9, 0.09)
+	bg.mesh = pm
+	var bgm := StandardMaterial3D.new()
+	bgm.albedo_color = Color(0.08, 0.08, 0.1)
+	bgm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg.material_override = bgm
+	bg.position = Vector3(0, 2.0, 0)
+	u.add_child(bg)
+	var fill := MeshInstance3D.new()
+	var pm2 := PlaneMesh.new()
+	pm2.size = Vector2(0.86, 0.06)
+	fill.mesh = pm2
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.85, 0.2, 0.2)
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fill.material_override = fm
+	fill.position = Vector3(0, 2.01, 0.001)
+	u.add_child(fill)
+	u.bar_fill = fill
+	sv.add_child(u)
+	return u
 
 func _run_demo() -> void:
 	await get_tree().create_timer(0.4).timeout
-	for pt in [Vector3(4, 0, -3), Vector3(-4, 0, 3), Vector3(1, 0, 6)]:
-		player.move_to(pt)
-		await get_tree().create_timer(1.5).timeout
-	await get_tree().create_timer(0.3).timeout
-	get_tree().quit()
+	player.order_attack(dummy)
 
-func _physics_process(_d: float) -> void:
+func _physics_process(delta: float) -> void:
+	player.step(delta, true)
+	dummy.step(delta, true)
+	shake_t = maxf(0.0, shake_t - delta)
 	var p: Vector3 = player.global_position
-	cam.position = p + Vector3(0, 14.0, 8.1)
+	var jit := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake_t * 0.9 if shake_t > 0.0 else Vector3.ZERO
+	cam.position = p + Vector3(0, 14.0, 8.1) + jit
 	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)
 	if _demo:
 		_frames += 1
 		if _frames % CAP_EVERY == 0 and _shots < CAP_TOTAL:
 			var img := get_window().get_texture().get_image()
-			img.save_png("res://shots/walk/f%03d.png" % _shots)
+			img.save_png("res://shots/hit/f%03d.png" % _shots)
 			_shots += 1
+			if _shots >= CAP_TOTAL:
+				Engine.time_scale = 1.0
+				get_tree().quit()
+
+func _on_hit_landed(_unit, _dmg: float) -> void:
+	shake_t = 0.09
+	Engine.time_scale = 0.06
+	var t := get_tree().create_timer(0.045, false, false, true)
+	t.timeout.connect(func(): Engine.time_scale = 1.0)
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if _demo:
 		return
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
-		var pt := _ground_point(ev.position)
-		if pt != Vector3.INF:
-			player.move_to(pt)
+		var o: Vector3 = cam.project_ray_origin(ev.position)
+		var d: Vector3 = cam.project_ray_normal(ev.position)
+		var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
+		q.collision_mask = 1
+		var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty() and hit["collider"] is URScript:
+			player.order_attack(hit["collider"])
+		else:
+			var pt := _ground_point(o, d)
+			if pt != Vector3.INF:
+				player.move_to(pt)
 
-func _ground_point(sp: Vector2) -> Vector3:
-	var o: Vector3 = cam.project_ray_origin(sp)
-	var d: Vector3 = cam.project_ray_normal(sp)
+func _ground_point(o: Vector3, d: Vector3) -> Vector3:
 	if absf(d.y) < 0.0001:
 		return Vector3.INF
 	var t: float = -o.y / d.y
