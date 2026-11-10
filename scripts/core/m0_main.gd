@@ -10,19 +10,45 @@ var _shots := 0
 const CAP_EVERY := 4
 const CAP_TOTAL := 72
 
+var sv: SubViewport
+
 func _ready() -> void:
+	sv = SubViewport.new()
+	sv.size = Vector2i(640, 360)
+	sv.transparent_bg = false
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(sv)
+	var blit := TextureRect.new()
+	blit.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blit.stretch_mode = TextureRect.STRETCH_SCALE
+	blit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	blit.texture = sv.get_texture()
+	add_child(blit)
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.55, 0.65, 0.72)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.6, 0.62, 0.6)
+	env.ambient_light_energy = 0.7
+	we.environment = env
+	sv.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 35, 0)
+	sun.light_energy = 0.9
+	sv.add_child(sun)
 	_static_box(Vector3(0, -0.15, 0), Vector3(40, 0.3, 40), Color(0.34, 0.40, 0.28))
 	_static_box(Vector3(-6, 0.9, -4), Vector3(3, 1.8, 3), Color(0.50, 0.45, 0.38))
 	_static_box(Vector3(7, 1.2, -6), Vector3(2.5, 2.4, 2.5), Color(0.42, 0.46, 0.52))
 	_static_box(Vector3(5, 0.7, 5), Vector3(2, 1.4, 2), Color(0.55, 0.40, 0.32))
 	player = preload("res://scripts/core/player_unit.gd").new()
 	player.name = "Player"
-	add_child(player)
+	sv.add_child(player)
 	player.position = Vector3(0, 0.2, 0)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 11.0
-	add_child(cam)
+	sv.add_child(cam)
 	cam.current = true
 	if OS.get_environment("DEMO") == "walk":
 		_demo = true
@@ -82,4 +108,4 @@ func _static_box(pos: Vector3, size: Vector3, col: Color) -> void:
 	cs.shape = shp
 	sb.add_child(cs)
 	sb.position = pos
-	add_child(sb)
+	sv.add_child(sb)
