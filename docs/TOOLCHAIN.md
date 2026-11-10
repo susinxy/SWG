@@ -1,5 +1,6 @@
 # 工具链版本（唯一约定）
 - 引擎版本：**Godot 4.7.1 stable**——与主人 Windows 端一致（2026-11-10 对齐）
-- 我这台机器：/home/susinxy/tools/godot/Godot_v4.7.1-stable_linux.arm64（无头测试+录屏）
+- 本机唯一引擎：/home/susinxy/godot/godot（4.7.1 stable，系统里原有；曾误下载重复副本到 tools/godot，已删除）
+- 无头测试直接宿主机跑；需要画面的录制走 docker+xvfb（挂载 ~/godot）
 - 规则：以后所有测试与录制一律用 4.7.1；项目由 4.3 迁移而来，4 项自检在 4.7.1 全绿（2026-11-10）
 - 升级需与主人商量（以主人电脑上的版本为准）
