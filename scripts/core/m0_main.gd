@@ -249,7 +249,8 @@ func _physics_process(delta: float) -> void:
 				get_tree().quit()
 
 func _on_hit_landed(_unit, _dmg: float) -> void:
-	shake_t = 0.09
+	# R3终案(主人21:47): 攻击不晃屏(普攻/破韧均不晃); 保留shake机制供未来招式级opt-in与设置开关
+	shake_t = 0.0
 	Engine.time_scale = 0.06
 	var t := get_tree().create_timer(0.045, false, false, true)
 	t.timeout.connect(func(): Engine.time_scale = base_ts)
