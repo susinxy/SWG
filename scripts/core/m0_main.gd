@@ -18,8 +18,8 @@ var seg_b: ColorRect
 var seg_c: ColorRect
 var playhead: ColorRect
 var hud_label: Label
-const CAP_EVERY := 5
-const CAP_TOTAL := 90
+const CAP_EVERY := 3
+const CAP_TOTAL := 120
 
 func _ready() -> void:
 	sv = SubViewport.new()
@@ -52,7 +52,7 @@ func _ready() -> void:
 	_static_box(Vector3(5, 0.7, 5), Vector3(2, 1.4, 2), Color(0.55, 0.40, 0.32))
 	var UD = preload("res://scripts/core/unit_data.gd")
 	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), Vector3.ZERO)
-	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(2.5, 0, 0))
+	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(1.8, 0, 0))
 	_equip_sword(player)
 	_equip_wedge(player, 1.5, 120.0)
 	_equip_poise_bar(player)
@@ -154,7 +154,7 @@ func _equip_wedge(u, radius: float, angle_deg: float) -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color = Color(1, 0.25, 0.2, 0.4)
+	mat.albedo_color = Color(1, 0.18, 0.12, 0.6)
 	mi.material_override = mat
 	mi.visible = false
 	u.add_child(mi)
@@ -233,9 +233,12 @@ func _physics_process(delta: float) -> void:
 	_update_hud()
 	if _demo:
 		_frames += 1
-		var interval := CAP_EVERY if _shots < 40 else 2
-		if _shots == 40:
-			base_ts = 0.3
+		var interval := CAP_EVERY if _shots < 24 else 2
+		if _shots == 0:
+			base_ts = 0.5
+			Engine.time_scale = base_ts
+		if _shots == 24:
+			base_ts = 0.5
 			Engine.time_scale = base_ts
 		if _frames % interval == 0 and _shots < CAP_TOTAL:
 			var img := get_window().get_texture().get_image()

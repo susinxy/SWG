@@ -264,10 +264,10 @@ func _visual(delta: float) -> void:
 		var ph3: String = runner.phase if (state == ATTACK and runner != null) else ""
 		if ph3 == "startup" and wm is StandardMaterial3D:
 			wedge_mesh.visible = true
-			wm.albedo_color = Color(0.3, 0.5, 1.0, 0.28)
+			wm.albedo_color = Color(0.2, 0.45, 1.0, 0.55)
 		elif ph3 == "active" and wm is StandardMaterial3D:
 			wedge_mesh.visible = true
-			wm.albedo_color = Color(1.0, 0.25, 0.2, 0.42)
+			wm.albedo_color = Color(1.0, 0.18, 0.12, 0.6)
 		else:
 			wedge_mesh.visible = false
 	if bar_fill != null:
