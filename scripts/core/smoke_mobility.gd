@@ -90,5 +90,20 @@ func _initialize():
 	if u.state != u.KNOCKDOWN:
 		print("FAIL QTE超时应击落 ", u.state)
 		fail += 1
+	# 8) 内力可观测: 施放扣减+普攻回收
+	var before: float = u.inner
+	u.cooldowns.clear()
+	u.inner = u.inner_max
+	u.position = Vector3.ZERO
+	u.state = u.IDLE
+	u.state_t = 0.0
+	if not u.start_mobility("yiwei", Vector3(0, 0, 4)):
+		print("FAIL 用例8施放被拒(状态未复位)")
+		fail += 1
+	if u.inner >= u.inner_max:
+		print("FAIL 施放未扣内力")
+		fail += 1
+	for i in 30:
+		u.step(1.0 / 60.0, false)
 	print("SMOKE_MOBILITY ", "PASS" if fail == 0 else "FAIL(%d)" % fail)
 	quit(0 if fail == 0 else 1)

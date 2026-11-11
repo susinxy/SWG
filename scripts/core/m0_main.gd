@@ -61,6 +61,7 @@ func _ready() -> void:
 	_equip_wedge(player, 1.5, 120.0)
 	_equip_poise_bar(player)
 	_equip_poise_bar(dummy)
+	_equip_inner_bar(player)
 	player.hit_landed.connect(_on_hit_landed)
 	player.bleed_tick.connect(_on_bleed)
 	dummy.bleed_tick.connect(_on_bleed)
@@ -199,6 +200,29 @@ func _equip_poise_bar(u) -> void:
 	fill.position = Vector3(0, 1.87, 0.001)
 	u.add_child(fill)
 	u.bar2_fill = fill
+
+func _equip_inner_bar(u) -> void:
+	var bg := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.9, 0.06)
+	bg.mesh = pm
+	var bgm := StandardMaterial3D.new()
+	bgm.albedo_color = Color(0.08, 0.08, 0.1)
+	bgm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg.material_override = bgm
+	bg.position = Vector3(0, 1.72, 0)
+	u.add_child(bg)
+	var fill := MeshInstance3D.new()
+	var pm2 := PlaneMesh.new()
+	pm2.size = Vector2(0.86, 0.045)
+	fill.mesh = pm2
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.3, 0.9, 0.45)
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fill.material_override = fm
+	fill.position = Vector3(0, 1.73, 0.001)
+	u.add_child(fill)
+	u.bar3_fill = fill
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
