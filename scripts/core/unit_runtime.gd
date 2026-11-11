@@ -35,6 +35,7 @@ var bar3_fill: MeshInstance3D = null
 var sword_mesh: MeshInstance3D = null
 var swing_pivot: Node3D = null
 var wedge_mesh: MeshInstance3D = null
+var body_box_mesh: MeshInstance3D = null
 
 # 轻功状态
 var mob_move: Dictionary = {}
@@ -437,7 +438,12 @@ func _visual(delta: float) -> void:
 		wedge_mesh.rotation.y = atan2(-facing.x, -facing.y)
 		var wm = wedge_mesh.material_override
 		var ph3: String = runner.phase if (state == ATTACK or state == MOBILITY) and runner != null else ""
-		if ph3 == "startup" and wm is StandardMaterial3D:
+		if state == MOBILITY:
+			# 轻功与普攻展示彻底分离: 扇形(普攻命中域形状)全程隐藏, 改用贴身青方块=撞碰判定体
+			wedge_mesh.visible = false
+			if body_box_mesh != null:
+				body_box_mesh.visible = ph3 == "startup" or ph3 == "active"
+		elif ph3 == "startup" and wm is StandardMaterial3D:
 			wedge_mesh.visible = true
 			wm.albedo_color = Color(0.2, 0.45, 1.0, 0.55)
 		elif ph3 == "active" and wm is StandardMaterial3D:

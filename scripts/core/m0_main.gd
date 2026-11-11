@@ -64,6 +64,7 @@ func _ready() -> void:
 	_equip_poise_bar(player)
 	_equip_poise_bar(dummy)
 	_equip_inner_bar(player)
+	_equip_mob_box(player)
 	player.hit_landed.connect(_on_hit_landed)
 	player.bleed_tick.connect(_on_bleed)
 	dummy.bleed_tick.connect(_on_bleed)
@@ -239,6 +240,23 @@ func _equip_inner_bar(u) -> void:
 	fill.position = Vector3(0, 1.73, 0.001)
 	u.add_child(fill)
 	u.bar3_fill = fill
+
+func _equip_mob_box(u) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.2, 1.0, 1.0)
+	mi.mesh = bm
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mm.unshaded = true
+	mm.albedo_color = Color(0.15, 0.95, 1.0, 0.5)
+	mi.material_override = mm
+	mi.position = Vector3(0, 0.6, 0)
+	mi.visible = false
+	u.add_child(mi)
+	u.body_box_mesh = mi
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -430,6 +448,9 @@ func _spawn_drip(unit) -> void:
 func _spawn_spark(target) -> void:
 	if target == null or not (target is Node3D):
 		return
+	if player.state == player.MOBILITY:
+		_spawn_mob_burst(target)
+		return
 	var tp: Vector3 = (target as Node3D).global_position
 	var dir: Vector3 = tp - player.global_position
 	if dir.length() < 0.2:
@@ -547,6 +568,26 @@ func _spawn_trail(p: Vector3) -> void:
 	sv.add_child(s)
 	var tw := s.create_tween()
 	tw.tween_property(mm, "albedo_color:a", 0.0, 0.35)
+	tw.tween_callback(s.queue_free)
+
+func _spawn_mob_burst(target) -> void:
+	# 轻功撞碰反馈: 贴靶身的青色短闪, 形状/颜色都区别于普攻新月弧光
+	var tp: Vector3 = (target as Node3D).global_position
+	var s := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.5, 0.9, 0.5)
+	s.mesh = bm
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.unshaded = true
+	mm.albedo_color = Color(0.2, 1.0, 1.0, 0.85)
+	s.material_override = mm
+	s.position = tp + Vector3(0, 0.8, 0)
+	sv.add_child(s)
+	var tw := s.create_tween()
+	tw.tween_property(mm, "albedo_color:a", 0.0, 0.12)
+	tw.parallel().tween_property(s, "scale", Vector3(1.6, 1.2, 1.6), 0.12)
 	tw.tween_callback(s.queue_free)
 
 func _unhandled_input(ev: InputEvent) -> void:
