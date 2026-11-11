@@ -69,6 +69,16 @@ func _ready() -> void:
 			dd = Vector3(4.75, 0.0, 0.0)
 	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), pd)
 	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), dd)
+	if OS.get_environment("DEMO") == "e5":
+		# 桩列在搭场景时就位(第一帧前), 演示期间零搬运零凭空
+		dummy.position = Vector3(0, 0, 1.5)
+		for i in 2:
+			var r = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(0, 0, 3.0 + i * 1.5))
+			r.scene_ref = sv
+			_e5_rows.append(r)
+		var heavy = _make_unit(UD, "res://data/units/muzhuang_heavy.json", Color(0.35, 0.35, 0.45), Vector3(0, 0, 6.0))
+		heavy.scene_ref = sv
+		_e5_rows.append(heavy)
 	_equip_sword(player)
 	_equip_wedge(player, 1.5, 120.0)
 	_equip_poise_bar(player)
@@ -356,20 +366,8 @@ func _run_mob_demo() -> void:
 		player.start_mobility("yiwei", Vector3(2.5, 0.0, 1.5))
 
 func _run_e5_demo() -> void:
-	# E5两槽实战: 渡江260冲一列三轻桩(抗击40)+一重桩(抗击200)
-	# 预期: 连啃三桩预算260→220→180→140, 重桩200啃不穿 → 攻方停在重桩前, 重桩抗击被啃到60
-	await get_tree().create_timer(0.5).timeout
-	dummy.position = Vector3(0, 0, 1.5)
-	var UD = preload("res://data/../scripts/core/unit_data.gd")
-	for i in 2:
-		var r = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(0, 0, 3.0 + i * 1.5))
-		r.scene_ref = sv
-		_e5_rows.append(r)
-	var heavy = _make_unit(UD, "res://data/units/muzhuang_heavy.json", Color(0.35, 0.35, 0.45), Vector3(0, 0, 6.0))
-	heavy.scene_ref = sv
-	_e5_rows.append(heavy)
-	dummy.scene_ref = sv
-	await get_tree().create_timer(0.4).timeout
+	# E5两槽实战: 桩列已在_ready就位(三轻桩+一重桩), 这里只发动渡江
+	await get_tree().create_timer(0.9).timeout
 	player.inner = player.inner_max
 	player.cooldowns.clear()
 	player.start_mobility("yiwei", Vector3(0, 0, 6.0))
