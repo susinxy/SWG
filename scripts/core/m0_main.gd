@@ -8,6 +8,7 @@ var cam: Camera3D
 var player = null
 var dummy = null
 var _demo := false
+var _normal := false
 var _frames := 0
 var _shots := 0
 var shake_t := 0.0
@@ -66,7 +67,9 @@ func _ready() -> void:
 	cam.size = 11.0
 	sv.add_child(cam)
 	cam.current = true
-	if OS.get_environment("DEMO") == "hit":
+	var demomode := OS.get_environment("DEMO")
+	if demomode == "hit" or demomode == "hitn":
+		_normal = (demomode == "hitn")
 		_demo = true
 		DirAccess.make_dir_recursive_absolute("res://shots/hit")
 		_run_demo()
