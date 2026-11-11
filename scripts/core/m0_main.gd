@@ -57,8 +57,17 @@ func _ready() -> void:
 	_static_box(Vector3(5, 0.7, 5), Vector3(2, 1.4, 2), Color(0.55, 0.40, 0.32))
 	_static_box(Vector3(8.6, 1.5, 3.5), Vector3(0.6, 3.0, 7.0), Color(0.45, 0.42, 0.48), 2)
 	var UD = preload("res://scripts/core/unit_data.gd")
-	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), Vector3.ZERO)
-	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(1.8, 0, 0))
+	var dm := OS.get_environment("DEMO")
+	var pd := Vector3.ZERO
+	var dd := Vector3(1.8, 0, 0)
+	match dm:
+		"mob1":
+			dd = Vector3(3.0, 0.0, 3.0)
+		"mob2":
+			pd = Vector3(3.0, 0.0, 0.0)
+			dd = Vector3(4.75, 0.0, 0.0)
+	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), pd)
+	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), dd)
 	_equip_sword(player)
 	_equip_wedge(player, 1.5, 120.0)
 	_equip_poise_bar(player)
@@ -337,31 +346,31 @@ func _run_mob_demo() -> void:
 		player.start_mobility("yiwei", Vector3(2.5, 0.0, 1.5))
 
 func _run_mob1_demo() -> void:
-	# 一苇渡江单演: 无普攻, 三次不同方向直线突进
-	await get_tree().create_timer(0.4).timeout
-	dummy.position = Vector3(2.1, 0.0, 3.6)
+	# 一苇渡江单演: 三次皆冲向木桩(木桩开局即站在对岸), 被撞着走
+	await get_tree().create_timer(0.6).timeout
 	for i in 3:
 		player.inner = player.inner_max
 		player.cooldowns.clear()
-		var ang := deg_to_rad(60.0 + i * 100.0)
-		var dest: Vector3 = player.global_position + Vector3(cos(ang), 0.0, sin(ang)) * 4.2
+		var dest: Vector3 = dummy.global_position
 		if not player.start_mobility("yiwei", dest):
-			print("MOB_DEMO FAIL mob1第%d次被拒 state=%s" % [i + 1, str(player.state)])
-		await get_tree().create_timer(1.4).timeout
+			print("MOB_DEMO FAIL mob1第%d次被拒 state=%s dist=%s" % [i + 1, str(player.state), str((dest - player.global_position).length())])
+		await get_tree().create_timer(1.0).timeout
+		# 撞完后走回对岸再渡: 距离自然拉开, 不用传送
+		var back: Vector3 = Vector3(0, 0, 0)
+		player.move_to(back)
+		await get_tree().create_timer(2.6).timeout
+		player.move_to(dummy.global_position)
+		await get_tree().create_timer(1.0).timeout
 
 func _run_mob2_demo() -> void:
-	# 蛇灵单演: 无普攻, 朝东墙S形突进撞墙反弹, 再来一次斜角
-	await get_tree().create_timer(0.4).timeout
-	dummy.position = Vector3(5.0, 0.0, 3.5)
-	player.position = Vector3(3.0, 0.0, 3.5)
+	# 蛇灵单演: S形穿桩撞墙反弹; 第二发朝来路折返
+	await get_tree().create_timer(0.6).timeout
 	for i in 2:
 		player.inner = player.inner_max
 		player.cooldowns.clear()
-		var dest := Vector3(7.8, 0.0, 3.5 + (0.0 if i == 0 else -1.2))
+		var dest := Vector3(8.3, 0.0, 0.0) if i == 0 else Vector3(3.0, 0.0, 0.0)
 		if not player.start_mobility("shenling", dest):
 			print("MOB_DEMO FAIL mob2第%d次被拒 state=%s" % [i + 1, str(player.state)])
-		else:
-			print("MOB_DEMO mob2已放%d pos=%s total=%s" % [i + 1, str(player.global_position), str(player.mob_total)])
 		await get_tree().create_timer(2.2).timeout
 
 func _physics_process(delta: float) -> void:
