@@ -17,7 +17,7 @@ var base_ts := 1.0
 var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
-var _mob_last := ""
+var _mob_in := false
 var seg_a: ColorRect
 var seg_b: ColorRect
 var seg_c: ColorRect
@@ -339,7 +339,7 @@ func _run_mob_demo() -> void:
 func _run_mob1_demo() -> void:
 	# 一苇渡江单演: 无普攻, 三次不同方向直线突进
 	await get_tree().create_timer(0.4).timeout
-	dummy.position = Vector3(2.5, 0.0, 1.0)
+	dummy.position = Vector3(2.1, 0.0, 3.6)
 	for i in 3:
 		player.inner = player.inner_max
 		player.cooldowns.clear()
@@ -352,7 +352,7 @@ func _run_mob1_demo() -> void:
 func _run_mob2_demo() -> void:
 	# 蛇灵单演: 无普攻, 朝东墙S形突进撞墙反弹, 再来一次斜角
 	await get_tree().create_timer(0.4).timeout
-	dummy.position = Vector3(2.5, 0.0, 1.0)
+	dummy.position = Vector3(5.0, 0.0, 3.5)
 	player.position = Vector3(3.0, 0.0, 3.5)
 	for i in 2:
 		player.inner = player.inner_max
@@ -365,6 +365,17 @@ func _run_mob2_demo() -> void:
 		await get_tree().create_timer(2.2).timeout
 
 func _physics_process(delta: float) -> void:
+	# 轻功: 进入状态当帧先画预期轨迹(线头钉在起手位), 再推进移动
+	if player.state == player.MOBILITY:
+		if not _mob_in:
+			_mob_in = true
+			_draw_planned_traj()
+		_trail_t += delta
+		if _trail_t >= 0.05:
+			_trail_t = 0.0
+			_spawn_trail(player.global_position)
+	else:
+		_mob_in = false
 	# Q键+鼠标引导(非演示)
 	if not _demo:
 		if Input.is_key_pressed(KEY_Q):
@@ -379,18 +390,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_physical_key_pressed(KEY_E):
 			if _aim_pt != Vector3.ZERO:
 				player.start_mobility("shenling", _aim_pt)
-	# 进入MOBILITY瞬间画预期轨迹
-	if player.state == player.MOBILITY and _mob_last != player.mob_move.get("id", ""):
-		_mob_last = player.mob_move.get("id", "")
-		_draw_planned_traj()
-	elif player.state != player.MOBILITY:
-		_mob_last = ""
-	# 轻功尾迹
-	if player.state == player.MOBILITY:
-		_trail_t += delta
-		if _trail_t >= 0.05:
-			_trail_t = 0.0
-			_spawn_trail(player.global_position)
+
 	player.step(delta, true)
 	dummy.step(delta, true)
 	shake_t = maxf(0.0, shake_t - delta)
