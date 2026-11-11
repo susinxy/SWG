@@ -72,11 +72,12 @@ func _ready() -> void:
 	if OS.get_environment("DEMO") == "e5":
 		# 桩列在搭场景时就位(第一帧前), 演示期间零搬运零凭空
 		dummy.position = Vector3(0, 0, 1.5)
+		var cols := [Color(0.85, 0.65, 0.2), Color(0.3, 0.65, 0.35)]
 		for i in 2:
-			var r = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(0, 0, 3.0 + i * 1.5))
+			var r = _make_unit(UD, "res://data/units/muzhuang.json", cols[i], Vector3(0, 0, 3.0 + i * 1.5))
 			r.scene_ref = sv
 			_e5_rows.append(r)
-		var heavy = _make_unit(UD, "res://data/units/muzhuang_heavy.json", Color(0.35, 0.35, 0.45), Vector3(0, 0, 6.0))
+		var heavy = _make_unit(UD, "res://data/units/muzhuang_heavy.json", Color(0.7, 0.15, 0.5), Vector3(0, 0, 6.0))
 		heavy.scene_ref = sv
 		_e5_rows.append(heavy)
 	_equip_sword(player)
