@@ -285,25 +285,29 @@ func _spawn_drip(unit) -> void:
 func _spawn_spark(target) -> void:
 	if target == null or not (target is Node3D):
 		return
-	var mid: Vector3 = (player.global_position + (target as Node3D).global_position) * 0.5 + Vector3(0, 1.0, 0)
+	var tp: Vector3 = (target as Node3D).global_position
+	var dir: Vector3 = tp - player.global_position
+	var yaw := atan2(dir.x, dir.z)
+	var pivot := Node3D.new()
+	pivot.position = tp * 0.75 + player.global_position * 0.25
+	pivot.position.y = 0.09
+	pivot.rotation.y = yaw + 0.9
+	sv.add_child(pivot)
 	var s := MeshInstance3D.new()
 	var pl := PlaneMesh.new()
-	pl.size = Vector2(0.5, 0.5)
+	pl.size = Vector2(1.5, 0.15)
 	s.mesh = pl
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mm.albedo_color = Color(1, 1, 0.9, 0.95)
+	mm.albedo_color = Color(1, 1, 0.92, 0.95)
 	s.material_override = mm
-	s.position = mid
-	s.rotation_degrees = Vector3(-35, 0, 0)
-	sv.add_child(s)
-	var tw := s.create_tween()
-	tw.tween_property(s, "scale", Vector3(2.4, 2.4, 2.4), 0.13)
-	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.17)
-	tw.tween_callback(s.queue_free)
-
+	pivot.add_child(s)
+	var tw := pivot.create_tween()
+	tw.tween_property(pivot, "rotation:y", yaw - 0.9, 0.14)
+	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.16)
+	tw.tween_callback(pivot.queue_free)
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if _demo:
