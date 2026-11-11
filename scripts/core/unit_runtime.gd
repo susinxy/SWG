@@ -25,6 +25,7 @@ var statuses := {}
 var runner = null
 var attack_target = null
 var swing_open := false
+var _knocked := false
 var swing_hit_ids := {}
 var cooldowns := {}
 var body_mesh: MeshInstance3D = null
@@ -227,7 +228,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 		remain_kb = excess
 		knock_resist = 0.0
 		if from_dir.length() > 0.01:
-			kb = from_dir.normalized() * excess * float(impulse_cfg()["meter_per_point"]) * 7.0
+			kb = from_dir.normalized() * excess * float(impulse_cfg()["meter_per_point"]) * float(impulse_cfg()["kb_decay"])
 		if state == MOBILITY:
 			_mob_knock()
 	else:
@@ -318,7 +319,8 @@ func step(delta: float, in_tree: bool) -> void:
 			_check_engage()
 	if kb.length() > 1.0:
 		position += Vector3(kb.x, 0.0, kb.y) * delta
-		kb = kb * exp(-7.0 * delta)
+		_knocked = true
+		kb = kb * exp(-float(impulse_cfg()["kb_decay"]) * delta)
 	elif kb != Vector2.ZERO:
 		kb = Vector2.ZERO
 	if in_tree:
@@ -441,6 +443,13 @@ func _visual(delta: float) -> void:
 	if body_mesh != null:
 		var yaw := atan2(-facing.x, -facing.y)
 		body_mesh.rotation.y = lerp_angle(body_mesh.rotation.y, yaw, minf(1.0, 12.0 * delta))
+		# 击退翻滚: 绕飞行轴向侧滚(俯视可读), 停稳缓起回正
+		if kb.length() > 1.0:
+			body_mesh.rotation.z += minf(3.5, kb.length()) * delta * 1.1
+		elif _knocked:
+			_knocked = false
+		if not _knocked and kb.length() <= 1.0 and state != KNOCKDOWN and state != DEAD and absf(body_mesh.rotation.z) > 0.02 and state != STAGGER:
+			body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, 0.0, minf(1.0, 2.5 * delta))
 		var m = body_mesh.material_override
 		if m is StandardMaterial3D:
 			match state:
