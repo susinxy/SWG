@@ -54,6 +54,7 @@ func _ready() -> void:
 	_static_box(Vector3(-6, 0.9, -4), Vector3(3, 1.8, 3), Color(0.50, 0.45, 0.38))
 	_static_box(Vector3(7, 1.2, -6), Vector3(2.5, 2.4, 2.5), Color(0.42, 0.46, 0.52))
 	_static_box(Vector3(5, 0.7, 5), Vector3(2, 1.4, 2), Color(0.55, 0.40, 0.32))
+	_static_box(Vector3(8.6, 1.5, 3.5), Vector3(0.6, 3.0, 7.0), Color(0.45, 0.42, 0.48), 2)
 	var UD = preload("res://scripts/core/unit_data.gd")
 	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), Vector3.ZERO)
 	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(1.8, 0, 0))
@@ -86,6 +87,20 @@ func _ready() -> void:
 		cap_total = 260
 		DirAccess.make_dir_recursive_absolute("res://shots/mob")
 		_run_mob_demo()
+	if demomode == "mob1":
+		_shot_dir = "mob1"
+		cap_every = 3
+		cap_total = 160
+		_demo = true
+		DirAccess.make_dir_recursive_absolute("res://shots/mob1")
+		_run_mob1_demo()
+	if demomode == "mob2":
+		_shot_dir = "mob2"
+		cap_every = 3
+		cap_total = 160
+		_demo = true
+		DirAccess.make_dir_recursive_absolute("res://shots/mob2")
+		_run_mob2_demo()
 
 func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -272,11 +287,17 @@ func _run_mob_demo() -> void:
 	player.attack_target = dummy
 	player.start_mobility("yiwei", Vector3(4.2, 0.0, 3.4))
 	await get_tree().create_timer(3.0).timeout
-	# 幕2: 蛇灵游身S形, 撞东墙反弹
+	# 幕2: 蛇灵游身S形, 撞东墙反弹 (先解除索敌, 否则自动挥砍占状态导致拒放)
+	player.attack_target = null
 	player.inner = player.inner_max
 	player.cooldowns.clear()
-	player.start_mobility("shenling", Vector3(6.5, 0.0, 3.5))
-	await get_tree().create_timer(3.0).timeout
+	if not player.start_mobility("shenling", Vector3(6.5, 0.0, 3.5)):
+		print("MOB_DEMO FAIL 幕2蛇灵被拒 state=", player.state)
+	else:
+		print("MOB_DEMO 幕2已放 pos=", player.global_position, " total=", player.mob_total, " amp=", player.mob_amp)
+	for k in range(18):
+		await get_tree().create_timer(0.15).timeout
+		print("MOB_DEMO t%02d pos=%s state=%s phase=%s" % [k, str(player.global_position), str(player.state), str(player.runner.phase)])
 	# 幕3: 突进中途被截, QTE窗口内不响应→空中击落
 	player.inner = player.inner_max
 	player.cooldowns.clear()
@@ -295,6 +316,34 @@ func _run_mob_demo() -> void:
 		player.cooldowns.clear()
 		player.attack_target = dummy
 		player.start_mobility("yiwei", Vector3(2.5, 0.0, 1.5))
+
+func _run_mob1_demo() -> void:
+	# 一苇渡江单演: 无普攻, 三次不同方向直线突进
+	await get_tree().create_timer(0.4).timeout
+	dummy.position = Vector3(14.0, 0.0, 14.0)
+	for i in 3:
+		player.inner = player.inner_max
+		player.cooldowns.clear()
+		var ang := deg_to_rad(60.0 + i * 100.0)
+		var dest: Vector3 = player.global_position + Vector3(cos(ang), 0.0, sin(ang)) * 4.2
+		if not player.start_mobility("yiwei", dest):
+			print("MOB_DEMO FAIL mob1第%d次被拒 state=%s" % [i + 1, str(player.state)])
+		await get_tree().create_timer(1.4).timeout
+
+func _run_mob2_demo() -> void:
+	# 蛇灵单演: 无普攻, 朝东墙S形突进撞墙反弹, 再来一次斜角
+	await get_tree().create_timer(0.4).timeout
+	dummy.position = Vector3(14.0, 0.0, 14.0)
+	player.position = Vector3(3.0, 0.0, 3.5)
+	for i in 2:
+		player.inner = player.inner_max
+		player.cooldowns.clear()
+		var dest := Vector3(7.8, 0.0, 3.5 + (0.0 if i == 0 else -1.2))
+		if not player.start_mobility("shenling", dest):
+			print("MOB_DEMO FAIL mob2第%d次被拒 state=%s" % [i + 1, str(player.state)])
+		else:
+			print("MOB_DEMO mob2已放%d pos=%s total=%s" % [i + 1, str(player.global_position), str(player.mob_total)])
+		await get_tree().create_timer(2.2).timeout
 
 func _physics_process(delta: float) -> void:
 	# Q键+鼠标引导(非演示)
@@ -455,7 +504,7 @@ func _ground_point(o: Vector3, d: Vector3) -> Vector3:
 		return Vector3.INF
 	return o + d * t
 
-func _static_box(pos: Vector3, size: Vector3, col: Color) -> void:
+func _static_box(pos: Vector3, size: Vector3, col: Color, layer := 1) -> void:
 	var sb := StaticBody3D.new()
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -470,5 +519,7 @@ func _static_box(pos: Vector3, size: Vector3, col: Color) -> void:
 	shp.size = size
 	cs.shape = shp
 	sb.add_child(cs)
+	sb.collision_layer = layer
+	sb.collision_mask = 0
 	sb.position = pos
 	sv.add_child(sb)

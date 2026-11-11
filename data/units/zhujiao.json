@@ -139,7 +139,7 @@
    },
    "trajectory": {
     "primitive": "s_curve",
-    "distance": 2.2,
+    "distance": 5.5,
     "wall_bounce": true,
     "amp": 0.7,
     "freq": 1.5

@@ -335,13 +335,13 @@ func _mob_advance() -> void:
 	var p2: Vector2 = Vector2(mob_from.x, mob_from.z) + mob_dir * mob_total * e
 	if String(mob_move.get("trajectory", {}).get("primitive", "line")) == "s_curve":
 		p2 += mob_perp * mob_amp * sin(PI * 2.0 * mob_freq * t)
-	var np := Vector3(p2.x, position.y, p2.y)
+	var np := Vector3(p2.x, maxf(0.8, position.y), p2.y)
 	var wall_bounce: bool = mob_move.get("trajectory", {}).get("wall_bounce", false)
 	if (not mob_bounced) and wall_bounce and is_inside_tree():
 		var vel := np - position
 		if vel.length() > 0.001:
 			var q := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), np + Vector3(0, 0.5, 0) + vel.normalized() * 0.3)
-			q.collision_mask = 1
+			q.collision_mask = 2
 			q.exclude = [get_rid()]
 			var hit = get_world_3d().direct_space_state.intersect_ray(q)
 			if not hit.is_empty():
