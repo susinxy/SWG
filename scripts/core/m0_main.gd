@@ -235,7 +235,7 @@ func _physics_process(delta: float) -> void:
 	_update_hud()
 	if _demo:
 		_frames += 1
-		var interval := CAP_EVERY if _shots < 24 else 2
+		var interval := CAP_EVERY if _shots < 24 else 3
 		if _shots == 0:
 			base_ts = 0.5
 			Engine.time_scale = base_ts
@@ -263,20 +263,20 @@ func _spawn_drip(unit) -> void:
 		return
 	var s := MeshInstance3D.new()
 	var pl := PlaneMesh.new()
-	pl.size = Vector2(0.22, 0.22)
+	pl.size = Vector2(0.45, 0.45)
 	s.mesh = pl
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mm.albedo_color = Color(0.75, 0.08, 0.08, 0.9)
+	mm.albedo_color = Color(0.85, 0.1, 0.1, 0.95)
 	s.material_override = mm
 	s.position = (unit as Node3D).global_position + Vector3(randf_range(-0.2, 0.2), 1.1, randf_range(-0.2, 0.2))
 	s.rotation_degrees = Vector3(-35, 0, 0)
 	sv.add_child(s)
 	var tw := s.create_tween()
-	tw.tween_property(s, "position:y", s.position.y - 0.7, 0.4)
-	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.4)
+	tw.tween_property(s, "position:y", s.position.y - 0.6, 0.5)
+	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.5)
 	tw.tween_callback(s.queue_free)
 
 func _spawn_spark(target) -> void:
