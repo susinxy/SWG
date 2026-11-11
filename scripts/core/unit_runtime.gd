@@ -1,9 +1,9 @@
 class_name UnitRuntime
 extends CharacterBody3D
-# 统一单位运行时（蓝图一+二）：玩家与敌人同一台机，差异只在数据与操作源
+# 统一单位运行时（蓝图一+二+四）：玩家与敌人同一台机，差异只在数据与操作源
 # 可脱离场景树跑（step(delta,false)），供无头自检
 
-enum { IDLE, MOVE, ATTACK, HITLIGHT, STAGGER, DEAD }
+enum { IDLE, MOVE, ATTACK, HITLIGHT, STAGGER, KNOCKDOWN, DEAD, MOBILITY }
 const STOP_DIST := 0.3
 
 var data: Dictionary = {}
@@ -19,6 +19,8 @@ var state_t := 0.0
 var move_target := Vector3.ZERO
 var facing := Vector2(0.0, -1.0)
 var velocity2 := Vector2.ZERO
+var kb := Vector2.ZERO
+var statuses := {}
 
 var runner = null
 var attack_target = null
@@ -27,13 +29,22 @@ var swing_hit_ids := {}
 var cooldowns := {}
 var body_mesh: MeshInstance3D = null
 var base_color := Color(1, 1, 1)
-var kb := Vector2.ZERO
-var statuses := {}
 var bar_fill: MeshInstance3D = null
 var bar2_fill: MeshInstance3D = null
 var sword_mesh: MeshInstance3D = null
 var swing_pivot: Node3D = null
 var wedge_mesh: MeshInstance3D = null
+
+# 轻功状态
+var mob_move: Dictionary = {}
+var mob_from := Vector3.ZERO
+var mob_dir := Vector2.ZERO
+var mob_total := 0.0
+var mob_perp := Vector2.ZERO
+var mob_amp := 0.5
+var mob_freq := 2.0
+var mob_bounced := false
+var mob_qte_t := 0.0
 
 signal hit_landed(unit, dmg)
 signal died(unit)
@@ -49,6 +60,7 @@ func setup(d: Dictionary) -> void:
 	runner = preload("res://scripts/core/move_runner.gd").new()
 	runner.phase_changed.connect(_on_phase)
 
+# ---------- 状态系统（S1刷新/S2乘法/S3共用） ----------
 func apply_status(key: String, dps: float, duration: float, nocleanse := false, mods := {}) -> void:
 	if statuses.has(key):
 		statuses[key]["remaining"] = duration
@@ -93,6 +105,12 @@ func _tick_statuses(delta: float) -> void:
 		state = DEAD
 		died.emit(self)
 
+# ---------- 招式查询 ----------
+func _on_phase(p: String) -> void:
+	swing_open = (p == "active")
+	if swing_open:
+		swing_hit_ids.clear()
+
 func move_def(mid: String) -> Dictionary:
 	for m in data.get("moves", []):
 		if String(m.get("id", "")) == mid:
@@ -109,21 +127,22 @@ func attack_range() -> float:
 	var m := move_def(basic_attack_id())
 	return float(m.get("hitbox", {}).get("radius", 1.5)) - 0.2
 
+# ---------- 指令 ----------
 func move_to(p: Vector3) -> void:
-	if state == DEAD or state == STAGGER:
+	if state == DEAD or state == STAGGER or state == KNOCKDOWN or state == MOBILITY:
 		return
 	attack_target = null
 	move_target = p
 	state = MOVE
 
 func order_attack(target) -> void:
-	if state == DEAD or state == STAGGER or target == null:
+	if state == DEAD or state == STAGGER or state == KNOCKDOWN or target == null:
 		return
 	attack_target = target
 
 func start_attack(mid: String) -> bool:
 	var m := move_def(mid)
-	if m.is_empty() or state == DEAD:
+	if m.is_empty() or state == DEAD or state == MOBILITY or state == STAGGER or state == KNOCKDOWN:
 		return false
 	var cost := float(m.get("cost", {}).get("inner", 0))
 	if cost > inner:
@@ -138,24 +157,62 @@ func start_attack(mid: String) -> bool:
 	runner.start(m)
 	return true
 
-func _on_phase(p: String) -> void:
-	swing_open = (p == "active")
-	if swing_open:
-		swing_hit_ids.clear()
+func start_mobility(mid: String, to_point: Vector3) -> bool:
+	var m := move_def(mid)
+	if m.is_empty() or String(m.get("type", "")) != "mobility":
+		return false
+	if state == DEAD or state == STAGGER or state == KNOCKDOWN or state == MOBILITY:
+		return false
+	var cost: float = float(m.get("cost", {}).get("inner", 0))
+	if cost > inner:
+		return false
+	if float(cooldowns.get(mid, 0.0)) > 0.0:
+		return false
+	var dist3: float = (to_point - position).length()
+	if dist3 < 1.0:
+		return false
+	inner -= cost
+	cooldowns[mid] = float(m.get("cost", {}).get("cooldown_s", 1.0))
+	mob_move = m
+	mob_from = position
+	mob_bounced = false
+	mob_qte_t = 0.0
+	var dvec := Vector2(to_point.x - position.x, to_point.z - position.z)
+	mob_dir = dvec.normalized()
+	var range_max: float = float(m.get("trajectory", {}).get("distance", 4.0))
+	mob_total = minf(dvec.length(), range_max)
+	mob_perp = Vector2(-mob_dir.y, mob_dir.x)
+	mob_amp = float(m.get("trajectory", {}).get("amp", 0.5))
+	mob_freq = float(m.get("trajectory", {}).get("freq", 2.0))
+	state = MOBILITY
+	runner.start(m)
+	return true
 
+func respond() -> void:
+	if state == MOBILITY and mob_qte_t > 0.0:
+		mob_qte_t = 0.0
+
+# ---------- 受击 ----------
 func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_speed := 0.0) -> void:
 	if state == DEAD:
 		return
 	var mult := stat_mult("damage_taken", 1.0)
 	hp = maxf(0.0, hp - dmg * mult)
+	poise -= poise_dmg
 	if kb_speed > 0.0 and from_dir.length() > 0.01:
 		var w := maxf(0.2, float(data.get("weight", 1.0)))
 		kb = from_dir.normalized() * kb_speed / w * (1.6 if state == STAGGER else 1.0)
-	poise -= poise_dmg
 	if hp <= 0.0:
 		state = DEAD
 		state_t = 0.0
 		died.emit(self)
+		return
+	if state == MOBILITY:
+		var prot := String(mob_move.get("traversal_protection", "vulnerable"))
+		if prot == "vulnerable":
+			_mob_knock()
+		elif prot == "qte" and mob_qte_t <= 0.0:
+			mob_qte_t = 0.35
 		return
 	if poise <= 0.0 and state != STAGGER:
 		poise = 0.0
@@ -166,19 +223,31 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_speed :
 		if bd > 0.0:
 			apply_status("bleed", bd, 1.5, true, {})
 		apply_status("stagger_vuln", 0.0, 0.8, false, {"damage_taken": float(pob.get("damage_taken_mult", 1.25))})
-	elif state != STAGGER:
+	elif state != STAGGER and state != KNOCKDOWN:
 		if state == IDLE or state == MOVE:
 			prev_state = state
 			state = HITLIGHT
 			state_t = 0.12
 
+func _mob_knock() -> void:
+	state = KNOCKDOWN
+	state_t = 0.4
+	mob_qte_t = 0.0
+	runner.active = false
+
+# ---------- 主步 ----------
 func step(delta: float, in_tree: bool) -> void:
 	state_t = maxf(0.0, state_t - delta)
 	for k in cooldowns.keys():
 		cooldowns[k] = maxf(0.0, float(cooldowns[k]) - delta)
+	_tick_statuses(delta)
 	match state:
 		DEAD:
 			velocity2 = Vector2.ZERO
+		KNOCKDOWN:
+			velocity2 = Vector2.ZERO
+			if state_t <= 0.0:
+				state = IDLE
 		STAGGER:
 			velocity2 = Vector2.ZERO
 			if state_t <= 0.0:
@@ -194,19 +263,31 @@ func step(delta: float, in_tree: bool) -> void:
 				_try_hits()
 			if runner.phase == "done":
 				state = IDLE
+		MOBILITY:
+			velocity2 = Vector2.ZERO
+			runner.advance(delta)
+			if swing_open:
+				_try_hits()
+			if runner.phase == "active":
+				_mob_advance()
+			elif runner.phase == "done" and mob_qte_t <= 0.0:
+				state = IDLE
+			if mob_qte_t > 0.0:
+				mob_qte_t -= delta
+				if mob_qte_t <= 0.0:
+					if runner.phase == "done":
+						state = KNOCKDOWN
+						state_t = 0.4
+					else:
+						_mob_knock()
 		MOVE:
 			_step_move(delta, in_tree)
 			_check_engage()
 		IDLE:
 			velocity2 = Vector2.ZERO
 			_check_engage()
-	_tick_statuses(delta)
 	if kb.length() > 1.0:
-		var push := Vector3(kb.x, 0.0, kb.y) * delta
-		if in_tree:
-			position += push
-		else:
-			position += push
+		position += Vector3(kb.x, 0.0, kb.y) * delta
 		kb = kb * exp(-7.0 * delta)
 	elif kb != Vector2.ZERO:
 		kb = Vector2.ZERO
@@ -217,6 +298,8 @@ func step(delta: float, in_tree: bool) -> void:
 			velocity.y -= 22.0 * delta
 		move_and_slide()
 		_visual(delta)
+	else:
+		position += Vector3(velocity2.x, 0.0, velocity2.y) * delta
 
 func _step_move(delta: float, in_tree: bool) -> void:
 	var base := position if not in_tree else global_position
@@ -243,6 +326,39 @@ func _check_engage() -> void:
 		move_target = attack_target.position
 		state = MOVE
 
+func _mob_advance() -> void:
+	var su: float = float(mob_move["frames"]["startup"]) / 60.0
+	var ac: float = float(mob_move["frames"]["active"]) / 60.0
+	var t: float = clampf((runner._t - su) / maxf(ac, 0.001), 0.0, 1.0)
+	var e: float = 1.0 - pow(1.0 - t, 3.0)
+	var p2: Vector2 = Vector2(mob_from.x, mob_from.z) + mob_dir * mob_total * e
+	if String(mob_move.get("trajectory", {}).get("primitive", "line")) == "s_curve":
+		p2 += mob_perp * mob_amp * sin(PI * 2.0 * mob_freq * t)
+	var np := Vector3(p2.x, position.y, p2.y)
+	var wall_bounce: bool = mob_move.get("trajectory", {}).get("wall_bounce", false)
+	if (not mob_bounced) and wall_bounce and is_inside_tree():
+		var vel := np - position
+		if vel.length() > 0.001:
+			var q := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), np + Vector3(0, 0.5, 0) + vel.normalized() * 0.3)
+			q.collision_mask = 1
+			q.exclude = [get_rid()]
+			var hit = get_world_3d().direct_space_state.intersect_ray(q)
+			if not hit.is_empty():
+				mob_bounced = true
+				var n: Vector3 = hit["normal"]
+				mob_dir = reflect2(mob_dir, Vector2(n.x, n.z))
+				mob_perp = Vector2(-mob_dir.y, mob_dir.x)
+				mob_from = position
+				mob_total = mob_total * (1.0 - e)
+	var fdelta := Vector2(np.x - position.x, np.z - position.z)
+	if fdelta.length() > 0.001:
+		facing = snap8(fdelta)
+	position = np
+
+static func reflect2(d: Vector2, n: Vector2) -> Vector2:
+	var nn := n.normalized()
+	return d - 2.0 * d.dot(nn) * nn
+
 func _try_hits() -> void:
 	if attack_target == null or attack_target.state == DEAD:
 		return
@@ -250,18 +366,17 @@ func _try_hits() -> void:
 		return
 	var m := move_def(String(runner.move.get("id", "")))
 	var hb: Dictionary = m.get("hitbox", {})
-	var radius := float(hb.get("radius", 1.4))
-	var ang := float(hb.get("angle_deg", 120.0))
 	var HS = preload("res://scripts/core/hit_solver.gd")
 	var from := global_position if is_inside_tree() else position
 	var tgt: Vector3 = attack_target.global_position if attack_target.is_inside_tree() else attack_target.position
-	if HS.point_in_arc(from, Vector3(facing.x, 0.0, facing.y), radius, ang, tgt):
+	if HS.point_in_arc(from, Vector3(facing.x, 0.0, facing.y), float(hb.get("radius", 1.4)), float(hb.get("angle_deg", 120.0)), tgt):
 		swing_hit_ids[attack_target.get_instance_id()] = true
 		var dmg := float(m.get("damage", 1.0))
 		var pd := float(m.get("poise_damage", 3))
-		var d3: Vector3 = attack_target.position - position
+		var d3: Vector3 = tgt - from
 		attack_target.take_hit(dmg, pd, Vector2(d3.x, d3.z), float(m.get("knockback", 60.0)) * 0.06)
-		inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
+		if String(m.get("type", "")) == "attack":
+			inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
 		hit_landed.emit(attack_target, dmg)
 
 func snap8(d: Vector2) -> Vector2:
@@ -271,7 +386,6 @@ func snap8(d: Vector2) -> Vector2:
 	return Vector2(cos(a), sin(a))
 
 func _visual(delta: float) -> void:
-	var ticks := float(Time.get_ticks_msec())
 	if body_mesh != null:
 		var yaw := atan2(-facing.x, -facing.y)
 		body_mesh.rotation.y = lerp_angle(body_mesh.rotation.y, yaw, minf(1.0, 12.0 * delta))
@@ -285,46 +399,49 @@ func _visual(delta: float) -> void:
 					else:
 						m.albedo_color = base_color.lerp(Color(1.0, 0.3, 0.3), hk * 1.4)
 				STAGGER:
-					var blink := 0.5 + 0.5 * sin(ticks * 0.02)
+					var blink := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.02)
 					m.albedo_color = base_color.lerp(Color(1.0, 1.0, 1.0), blink)
-					body_mesh.rotation.z = sin(ticks * 0.03) * 0.16
+					body_mesh.rotation.z = sin(float(Time.get_ticks_msec()) * 0.03) * 0.16
+				KNOCKDOWN:
+					m.albedo_color = base_color.lerp(Color(0.6, 0.6, 0.6), 0.5)
+					body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, 0.7, minf(1.0, 8.0 * delta))
 				DEAD:
 					m.albedo_color = base_color.lerp(Color(0.35, 0.35, 0.35), 0.85)
 					body_mesh.scale = body_mesh.scale.lerp(Vector3(1.25, 0.22, 1.25), minf(1.0, 6.0 * delta))
 				_:
 					m.albedo_color = m.albedo_color.lerp(base_color, minf(1.0, 10.0 * delta))
 					body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, 0.0, minf(1.0, 10.0 * delta))
-	if swing_pivot != null and runner != null:
-		var ph: String = runner.phase if state == ATTACK else ""
-		var f: Dictionary = runner.move.get("frames", {})
-		var su: float = float(f.get("startup", 4)) / 60.0
-		var ac: float = float(f.get("active", 3)) / 60.0
-		var rc: float = float(f.get("recovery", 8)) / 60.0
-		if ph == "startup":
-			var k1 := clampf(runner._t / maxf(su, 0.01), 0.0, 1.0)
-			swing_pivot.rotation.y = lerpf(0.45, 1.35, k1)
-			swing_pivot.rotation.x = lerpf(0.85, -0.8, k1)
-		elif ph == "active":
-			var k2 := clampf((runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
-			swing_pivot.rotation.y = lerpf(1.25, -1.25, k2)
-			swing_pivot.rotation.x = lerpf(-0.75, 0.15, k2)
-		elif ph == "recovery":
-			var k3 := clampf((runner._t - su - ac) / maxf(rc, 0.01), 0.0, 1.0)
-			swing_pivot.rotation.y = lerpf(-1.25, 0.0, k3)
-			swing_pivot.rotation.x = lerpf(0.15, 0.0, k3)
-		else:
-			swing_pivot.rotation.y = lerp_angle(swing_pivot.rotation.y, 0.45, minf(1.0, 10.0 * delta))
-			swing_pivot.rotation.x = lerp_angle(swing_pivot.rotation.x, 0.85, minf(1.0, 10.0 * delta))
+		if sword_mesh != null and runner != null:
+			var ph: String = runner.phase if (state == ATTACK or state == MOBILITY) else ""
+			var f: Dictionary = runner.move.get("frames", {}) if (state == ATTACK or state == MOBILITY) else {}
+			var su: float = float(f.get("startup", 4)) / 60.0
+			var ac: float = float(f.get("active", 3)) / 60.0
+			var rc: float = float(f.get("recovery", 8)) / 60.0
+			if ph == "startup":
+				var k1 := clampf(runner._t / maxf(su, 0.01), 0.0, 1.0)
+				sword_mesh.rotation.y = lerpf(0.45, 1.35, k1)
+				sword_mesh.rotation.x = lerpf(0.85, -0.8, k1)
+			elif ph == "active":
+				var k2 := clampf((runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
+				sword_mesh.rotation.y = lerpf(1.35, -1.25, k2)
+				sword_mesh.rotation.x = lerpf(-0.8, 0.15, k2)
+			elif ph == "recovery":
+				var k3 := clampf((runner._t - su - ac) / maxf(rc, 0.01), 0.0, 1.0)
+				sword_mesh.rotation.y = lerpf(-1.25, 0.45, k3)
+				sword_mesh.rotation.x = lerpf(0.15, 0.85, k3)
+			else:
+				sword_mesh.rotation.y = lerp_angle(sword_mesh.rotation.y, 0.45, minf(1.0, 10.0 * delta))
+				sword_mesh.rotation.x = lerp_angle(sword_mesh.rotation.x, 0.85, minf(1.0, 10.0 * delta))
 	if wedge_mesh != null:
 		wedge_mesh.rotation.y = atan2(-facing.x, -facing.y)
 		var wm = wedge_mesh.material_override
-		var ph3: String = runner.phase if (state == ATTACK and runner != null) else ""
+		var ph3: String = runner.phase if (state == ATTACK or state == MOBILITY) and runner != null else ""
 		if ph3 == "startup" and wm is StandardMaterial3D:
 			wedge_mesh.visible = true
 			wm.albedo_color = Color(0.2, 0.45, 1.0, 0.55)
 		elif ph3 == "active" and wm is StandardMaterial3D:
 			wedge_mesh.visible = true
-			wm.albedo_color = Color(1.0, 0.18, 0.12, 0.6)
+			wm.albedo_color = Color(1.0, 0.25, 0.2, 0.6)
 		else:
 			wedge_mesh.visible = false
 	if bar_fill != null:

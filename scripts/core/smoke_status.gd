@@ -1,6 +1,6 @@
 extends SceneTree
 # 状态系统自检: S1刷新 S2乘法 S3共用(敌人同规则) 出血自动挂载 不可驱散
-func _init():
+func _initialize():
 	var UR = preload("res://scripts/core/unit_runtime.gd")
 	var f := FileAccess.open("res://data/units/zhujiao.json", FileAccess.READ)
 	var raw = JSON.parse_string(f.get_as_text())

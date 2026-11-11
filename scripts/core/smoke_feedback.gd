@@ -11,7 +11,7 @@ func _load_and_check(path: String, UD) -> Dictionary:
 		return {}
 	return raw
 
-func _init():
+func _initialize():
 	var UR = preload("res://scripts/core/unit_runtime.gd")
 	var UD = preload("res://scripts/core/unit_data.gd")
 	var pd = _load_and_check("res://data/units/zhujiao.json", UD)

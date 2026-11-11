@@ -11,16 +11,19 @@ var _demo := false
 var _normal := false
 var _frames := 0
 var _shots := 0
+var _shot_dir := "hit"
 var shake_t := 0.0
 var base_ts := 1.0
 var hud: CanvasLayer
+var _aim_pt := Vector3.ZERO
+var _trail_t := 0.0
 var seg_a: ColorRect
 var seg_b: ColorRect
 var seg_c: ColorRect
 var playhead: ColorRect
 var hud_label: Label
-const CAP_EVERY := 3
-const CAP_TOTAL := 120
+var cap_every := 3
+var cap_total := 120
 
 func _ready() -> void:
 	sv = SubViewport.new()
@@ -71,8 +74,17 @@ func _ready() -> void:
 	if demomode == "hit" or demomode == "hitn":
 		_normal = (demomode == "hitn")
 		_demo = true
+		_shot_dir = "hit"
 		DirAccess.make_dir_recursive_absolute("res://shots/hit")
 		_run_demo()
+	if demomode == "mob" or demomode == "mobn":
+		_normal = (demomode == "mobn")
+		_demo = true
+		_shot_dir = "mob"
+		cap_every = 6
+		cap_total = 260
+		DirAccess.make_dir_recursive_absolute("res://shots/mob")
+		_run_mob_demo()
 
 func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -227,7 +239,60 @@ func _run_demo() -> void:
 	await get_tree().create_timer(0.4).timeout
 	player.order_attack(dummy)
 
+func _run_mob_demo() -> void:
+	await get_tree().create_timer(0.4).timeout
+	# 幕1: 一苇渡江直线突进(自动命中)
+	dummy.position = Vector3(5.0, 0.0, 4.0)
+	player.inner = player.inner_max
+	player.cooldowns.clear()
+	player.attack_target = dummy
+	player.start_mobility("yiwei", Vector3(4.2, 0.0, 3.4))
+	await get_tree().create_timer(3.0).timeout
+	# 幕2: 蛇灵游身S形, 撞东墙反弹
+	player.inner = player.inner_max
+	player.cooldowns.clear()
+	player.start_mobility("shenling", Vector3(6.5, 0.0, 3.5))
+	await get_tree().create_timer(3.0).timeout
+	# 幕3: 突进中途被截, QTE窗口内不响应→空中击落
+	player.inner = player.inner_max
+	player.cooldowns.clear()
+	player.move_target = Vector3(-6.0, 0.0, -4.0)
+	player.state = player.MOVE
+	await get_tree().create_timer(1.2).timeout
+	if player.state == player.IDLE:
+		player.start_mobility("yiwei", Vector3(-6.5, 0.0, -4.0))
+		await get_tree().create_timer(0.18).timeout
+		dummy.take_hit(2.0, 4.0, Vector2(0, 1), 0.0)
+		dummy.attack_target = null
+		var dir2: Vector3 = player.global_position - dummy.global_position
+		player.take_hit(3.0, 3.0, Vector2(dir2.x, dir2.z), 0.0)
+		await get_tree().create_timer(0.8).timeout
+		player.inner = player.inner_max
+		player.cooldowns.clear()
+		player.attack_target = dummy
+		player.start_mobility("yiwei", Vector3(2.5, 0.0, 1.5))
+
 func _physics_process(delta: float) -> void:
+	# Q键+鼠标引导(非演示)
+	if not _demo:
+		if Input.is_key_pressed(KEY_Q):
+			var mp := get_viewport().get_mouse_position()
+			var o: Vector3 = cam.project_ray_origin(mp)
+			var d3: Vector3 = cam.project_ray_normal(mp)
+			var pt := _ground_point(o, d3)
+			if pt != Vector3.INF:
+				_aim_pt = pt
+				if player.state != player.MOBILITY:
+					player.start_mobility("yiwei", pt)
+		if Input.is_physical_key_pressed(KEY_E):
+			if _aim_pt != Vector3.ZERO:
+				player.start_mobility("shenling", _aim_pt)
+	# 轻功尾迹
+	if player.state == player.MOBILITY:
+		_trail_t += delta
+		if _trail_t >= 0.05:
+			_trail_t = 0.0
+			_spawn_trail(player.global_position)
 	player.step(delta, true)
 	dummy.step(delta, true)
 	shake_t = maxf(0.0, shake_t - delta)
@@ -238,18 +303,18 @@ func _physics_process(delta: float) -> void:
 	_update_hud()
 	if _demo:
 		_frames += 1
-		var interval := CAP_EVERY if _shots < 24 else 3
+		var interval := cap_every
 		if _shots == 0:
 			base_ts = 0.5
 			Engine.time_scale = base_ts
 		if _shots == 24:
 			base_ts = 0.5
 			Engine.time_scale = base_ts
-		if _frames % interval == 0 and _shots < CAP_TOTAL:
+		if _frames % interval == 0 and _shots < cap_total:
 			var img := get_window().get_texture().get_image()
-			img.save_png("res://shots/hit/f%03d.png" % _shots)
+			img.save_png("res://shots/" + _shot_dir + "/f%03d.png" % _shots)
 			_shots += 1
-			if _shots >= CAP_TOTAL:
+			if _shots >= cap_total:
 				Engine.time_scale = 1.0
 				get_tree().quit()
 
@@ -323,6 +388,24 @@ func _spawn_spark(target) -> void:
 	tw.tween_property(mi, "scale", Vector3(1.18, 1.0, 1.18), 0.1)
 	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.13)
 	tw.tween_callback(mi.queue_free)
+
+func _spawn_trail(p: Vector3) -> void:
+	var s := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(0.5, 0.5)
+	s.mesh = pl
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mm.albedo_color = Color(0.75, 0.9, 1.0, 0.5)
+	s.material_override = mm
+	s.position = p + Vector3(0, 0.05, 0)
+	s.rotation_degrees = Vector3(-90, 0, 0)
+	sv.add_child(s)
+	var tw := s.create_tween()
+	tw.tween_property(mm, "albedo_color:a", 0.0, 0.35)
+	tw.tween_callback(s.queue_free)
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if _demo:
