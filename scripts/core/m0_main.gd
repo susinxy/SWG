@@ -287,27 +287,42 @@ func _spawn_spark(target) -> void:
 		return
 	var tp: Vector3 = (target as Node3D).global_position
 	var dir: Vector3 = tp - player.global_position
+	if dir.length() < 0.2:
+		return
 	var yaw := atan2(dir.x, dir.z)
-	var pivot := Node3D.new()
-	pivot.position = tp * 0.75 + player.global_position * 0.25
-	pivot.position.y = 0.09
-	pivot.rotation.y = yaw + 0.9
-	sv.add_child(pivot)
-	var s := MeshInstance3D.new()
-	var pl := PlaneMesh.new()
-	pl.size = Vector2(1.5, 0.15)
-	s.mesh = pl
+	var mi := MeshInstance3D.new()
+	var am := ArrayMesh.new()
+	var verts := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var segs := 12
+	var a0 := yaw - deg_to_rad(55.0)
+	var a1 := yaw + deg_to_rad(55.0)
+	for i2 in segs + 1:
+		var a: float = lerp(a0, a1, float(i2) / float(segs))
+		verts.append(Vector3(sin(a) * 1.0, 0.0, cos(a) * 1.0))
+		verts.append(Vector3(sin(a) * 1.42, 0.0, cos(a) * 1.42))
+	for i2 in segs:
+		var b := i2 * 2
+		idx.append_array(PackedInt32Array([b, b + 1, b + 2, b + 2, b + 1, b + 3]))
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_INDEX] = idx
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.mesh = am
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mm.albedo_color = Color(1, 1, 0.92, 0.95)
-	s.material_override = mm
-	pivot.add_child(s)
-	var tw := pivot.create_tween()
-	tw.tween_property(pivot, "rotation:y", yaw - 0.9, 0.14)
-	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.16)
-	tw.tween_callback(pivot.queue_free)
+	mm.albedo_color = Color(1, 1, 0.94, 0.95)
+	mi.material_override = mm
+	mi.position = player.global_position
+	mi.position.y = 0.1
+	sv.add_child(mi)
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3(1.18, 1.0, 1.18), 0.1)
+	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.13)
+	tw.tween_callback(mi.queue_free)
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if _demo:
