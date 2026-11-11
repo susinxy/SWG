@@ -92,22 +92,25 @@ func _initialize():
 	if dummy2.position.x < 1.0:
 		print("FAIL 击退未生效 pos=", dummy2.position)
 		fail += 1
-	# 重量: 体重2的目标同力击退位移≈体重1的一半(留1.6破韧余量故阈值0.6)
+	# E5抗击槽: 同力240, 抗击40 vs 抗击160 → 超出量200/80, 飞得远≈2.5倍
 	var d3 = UR.new()
 	d3.setup(td)
+	d3.knock_resist = 40.0
+	d3._kr_wait = 999.0
 	d3.position = Vector3.ZERO
 	d3.take_hit(1.0, 1.0, Vector2(1, 0), 240.0)
 	for i in 30:
 		d3.step(1.0 / 60.0, false)
 	var disp_w1: float = d3.position.x
-	d3.data["weight"] = 2.0
+	d3.knock_resist = 160.0
+	d3.kb = Vector2.ZERO
 	d3.position = Vector3.ZERO
 	d3.take_hit(1.0, 1.0, Vector2(1, 0), 240.0)
 	for i in 30:
 		d3.step(1.0 / 60.0, false)
 	var disp_w2: float = d3.position.x
-	if not (disp_w1 > 0.5 and disp_w2 > 0.5 and disp_w2 < disp_w1 * 0.75):
-		print("FAIL 体重减半击退不成立 w1=", disp_w1, " w2=", disp_w2)
+	if not (disp_w1 > 5.0 and disp_w2 > 1.0 and disp_w2 < disp_w1 * 0.55):
+		print("FAIL 抗击槽击退不成立 w1=", disp_w1, " w2=", disp_w2)
 		fail += 1
 	# 致死
 	for r in 60:

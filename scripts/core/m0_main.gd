@@ -74,6 +74,8 @@ func _ready() -> void:
 	_equip_poise_bar(dummy)
 	_equip_inner_bar(player)
 	_equip_mob_box(player)
+	player.scene_ref = sv
+	dummy.scene_ref = sv
 	player.hit_landed.connect(_on_hit_landed)
 	player.bleed_tick.connect(_on_bleed)
 	dummy.bleed_tick.connect(_on_bleed)

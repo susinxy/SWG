@@ -46,49 +46,54 @@ func _initialize():
 	while u.state == u.MOBILITY and g2 < 15:
 		u.step(1.0 / 60.0, false)
 		g2 += 1
+	u.knock_resist = u.knock_resist_max
 	u.take_hit(1.0, 1.0, Vector2(1, 0), 10.0)
-	if u.state != u.KNOCKDOWN:
-		print("FAIL 裸身应被击落 ", u.state)
+	if u.state != u.MOBILITY:
+		print("FAIL 啃不穿该继续飞 ", u.state)
 		fail += 1
-	# 6) QTE型: 被截开窗, respond续飞到落地
+	u.take_hit(1.0, 1.0, Vector2(1, 0), 300.0)
+	if u.state != u.KNOCKDOWN:
+		print("FAIL 啃穿应截落 ", u.state)
+		fail += 1
+	# 6) 蛇灵飞行: 啃不穿继续飞(小力), 啃穿落地(大力)
 	for i in 50:
 		u.step(1.0 / 60.0, false)
 	u.cooldowns.clear()
 	u.inner = u.inner_max
 	u.position = Vector3.ZERO
+	u.knock_resist = u.knock_resist_max
 	u.start_mobility("shenling", Vector3(0, 0, -3))
 	var g3 := 0
 	while u.state == u.MOBILITY and g3 < 15:
 		u.step(1.0 / 60.0, false)
 		g3 += 1
-	u.take_hit(0.5, 1.0, Vector2(1, 0), 5.0)
+	u.take_hit(0.5, 1.0, Vector2(1, 0), 10.0)
 	if u.state != u.MOBILITY:
-		print("FAIL QTE型不应直接击落 ", u.state)
+		print("FAIL 小力啃不穿该继续飞 ", u.state)
 		fail += 1
-	u.respond()
 	var g4 := 0
 	while u.state == u.MOBILITY and g4 < 150:
 		u.step(1.0 / 60.0, false)
 		g4 += 1
 	if u.state != u.IDLE:
-		print("FAIL respond成功后应落地 ", u.state)
+		print("FAIL 蛇灵正常落地应为IDLE ", u.state)
 		fail += 1
-	# 7) QTE超时/未了结落地→击落
+	# 7) 空中挨大力: 啃穿 → 地面击倒(KNOCKDOWN), 无抛射
 	u.cooldowns.clear()
 	u.inner = u.inner_max
 	u.position = Vector3.ZERO
+	u.knock_resist = u.knock_resist_max
 	u.start_mobility("shenling", Vector3(3, 0, 0))
 	var g5 := 0
 	while u.state == u.MOBILITY and g5 < 15:
 		u.step(1.0 / 60.0, false)
 		g5 += 1
-	u.take_hit(0.5, 1.0, Vector2(1, 0), 5.0)
-	var g6 := 0
-	while u.state == u.MOBILITY and g6 < 60:
-		u.step(1.0 / 60.0, false)
-		g6 += 1
+	u.take_hit(0.5, 1.0, Vector2(1, 0), 300.0)
 	if u.state != u.KNOCKDOWN:
-		print("FAIL QTE超时应击落 ", u.state)
+		print("FAIL 大力应地面截倒 ", u.state)
+		fail += 1
+	if u.position.y > 0.9:
+		print("FAIL 不该有抛射高度 ", u.position.y)
 		fail += 1
 	# 8) 内力可观测: 施放扣减+普攻回收
 	var before: float = u.inner

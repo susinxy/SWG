@@ -1,30 +1,31 @@
 {
-  "schema_version": "1.0",
-  "id": "muzhuang",
-  "kind": "prop",
-  "display_name": "练功木桩",
-  "input_source": "none",
-  "model": {
-    "mesh": "",
-    "scale": 1.0
+ "schema_version": "1.0",
+ "id": "muzhuang",
+ "kind": "prop",
+ "display_name": "练功木桩",
+ "input_source": "none",
+ "model": {
+  "mesh": "",
+  "scale": 1.0
+ },
+ "resources": {
+  "hp": {
+   "max": 60
   },
-  "resources": {
-    "hp": {
-      "max": 60
-    },
-    "poise": {
-      "max": 6,
-      "recovery_delay_s": 4.0,
-      "recovery_rate_s": 10
-    },
-    "inner": {
-      "max": 0
-    }
+  "poise": {
+   "max": 6,
+   "recovery_delay_s": 4.0,
+   "recovery_rate_s": 10
   },
-  "moves": [],
-  "weight": 1.0,
-  "poise_on_break": {
-    "bleed_dps": 6.0,
-    "damage_taken_mult": 1.25
+  "inner": {
+   "max": 0
   }
+ },
+ "moves": [],
+ "weight": 1.0,
+ "poise_on_break": {
+  "bleed_dps": 6.0,
+  "damage_taken_mult": 1.25
+ },
+ "knock_resist": 40
 }

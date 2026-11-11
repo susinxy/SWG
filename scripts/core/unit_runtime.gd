@@ -37,6 +37,20 @@ var swing_pivot: Node3D = null
 var wedge_mesh: MeshInstance3D = null
 var body_box_mesh: MeshInstance3D = null
 
+# E5 两槽: 抗击槽(单位) + 击打槽(本次攻击实例)
+var knock_resist := 80.0
+var knock_resist_max := 80.0
+var _kr_wait := 0.0
+var kb_pool := 0.0
+var scene_ref = null
+static var IMPULSE = null
+
+static func impulse_cfg() -> Dictionary:
+	if IMPULSE == null:
+		var f := FileAccess.open("res://data/config/impulse.json", FileAccess.READ)
+		IMPULSE = JSON.parse_string(f.get_as_text())
+	return IMPULSE
+
 # 轻功状态
 var mob_move: Dictionary = {}
 var mob_from := Vector3.ZERO
@@ -59,6 +73,8 @@ func setup(d: Dictionary) -> void:
 	poise = poise_max
 	inner_max = float(d["resources"].get("inner", {}).get("max", 0))
 	inner = inner_max
+	knock_resist_max = float(d.get("knock_resist", 80))
+	knock_resist = knock_resist_max
 	runner = preload("res://scripts/core/move_runner.gd").new()
 	runner.phase_changed.connect(_on_phase)
 
@@ -153,6 +169,7 @@ func start_attack(mid: String) -> bool:
 		return false
 	inner -= cost
 	cooldowns[mid] = float(m.get("cost", {}).get("cooldown_s", 0.8))
+	kb_pool = float(m.get("knockback", 0))
 	state = ATTACK
 	swing_hit_ids.clear()
 	swing_open = false
@@ -175,6 +192,7 @@ func start_mobility(mid: String, to_point: Vector3) -> bool:
 		return false
 	inner -= cost
 	cooldowns[mid] = float(m.get("cost", {}).get("cooldown_s", 1.0))
+	kb_pool = float(m.get("knockback", 0))
 	mob_move = m
 	mob_from = position
 	mob_bounced = false
@@ -195,28 +213,27 @@ func respond() -> void:
 		mob_qte_t = 0.0
 
 # ---------- 受击 ----------
-func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_speed := 0.0) -> void:
+func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount := 0.0) -> float:
 	if state == DEAD:
-		return
+		return kb_amount
+	var remain_kb := kb_amount
 	var mult := stat_mult("damage_taken", 1.0)
 	hp = maxf(0.0, hp - dmg * mult)
 	poise -= poise_dmg
-	if kb_speed > 0.0 and from_dir.length() > 0.01:
-		var w := maxf(0.2, float(data.get("weight", 1.0)))
-		kb = from_dir.normalized() * kb_speed / w * (1.6 if state == STAGGER else 1.0)
-	if hp <= 0.0:
-		state = DEAD
-		state_t = 0.0
-		died.emit(self)
-		return
-	if state == MOBILITY:
-		var prot := String(mob_move.get("traversal_protection", "vulnerable"))
-		if prot == "vulnerable":
+	# E5: 击打量 vs 抗击槽, 一条减法
+	_kr_wait = float(impulse_cfg()["recover_delay_s"])
+	if kb_amount > knock_resist:
+		var excess: float = kb_amount - knock_resist
+		remain_kb = excess
+		knock_resist = 0.0
+		if from_dir.length() > 0.01:
+			kb = from_dir.normalized() * excess * float(impulse_cfg()["meter_per_point"]) * 7.0
+		if state == MOBILITY:
 			_mob_knock()
-		elif prot == "qte" and mob_qte_t <= 0.0:
-			mob_qte_t = 0.35
-		return
-	if poise <= 0.0 and state != STAGGER:
+	else:
+		remain_kb = 0.0
+		knock_resist -= kb_amount
+	if poise <= 0.0 and state != STAGGER and state != MOBILITY:
 		poise = 0.0
 		state = STAGGER
 		state_t = 0.8
@@ -225,11 +242,16 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_speed :
 		if bd > 0.0:
 			apply_status("bleed", bd, 1.5, true, {})
 		apply_status("stagger_vuln", 0.0, 0.8, false, {"damage_taken": float(pob.get("damage_taken_mult", 1.25))})
-	elif state != STAGGER and state != KNOCKDOWN:
+	elif state != STAGGER and state != KNOCKDOWN and state != MOBILITY:
 		if state == IDLE or state == MOVE:
 			prev_state = state
 			state = HITLIGHT
 			state_t = 0.12
+	if hp <= 0.0:
+		state = DEAD
+		state_t = 0.0
+		died.emit(self)
+	return remain_kb
 
 func _mob_knock() -> void:
 	state = KNOCKDOWN
@@ -240,6 +262,12 @@ func _mob_knock() -> void:
 # ---------- 主步 ----------
 func step(delta: float, in_tree: bool) -> void:
 	state_t = maxf(0.0, state_t - delta)
+	# E5 抗击槽恢复
+	if knock_resist < knock_resist_max:
+		if _kr_wait > 0.0:
+			_kr_wait -= delta
+		else:
+			knock_resist = minf(knock_resist_max, knock_resist + knock_resist_max * delta / maxf(0.1, float(impulse_cfg()["recover_full_s"])))
 	for k in cooldowns.keys():
 		cooldowns[k] = maxf(0.0, float(cooldowns[k]) - delta)
 	_tick_statuses(delta)
@@ -362,24 +390,46 @@ static func reflect2(d: Vector2, n: Vector2) -> Vector2:
 	return d - 2.0 * d.dot(nn) * nn
 
 func _try_hits() -> void:
-	if attack_target == null or attack_target.state == DEAD:
+	if kb_pool <= 0.0:
+		if state == MOBILITY:
+			state = IDLE
+			runner.active = false
 		return
-	if swing_hit_ids.has(attack_target.get_instance_id()):
+	var mid := String(runner.move.get("id", "")) if runner != null else ""
+	var m := move_def(mid)
+	if m.is_empty():
 		return
-	var m := move_def(String(runner.move.get("id", "")))
 	var hb: Dictionary = m.get("hitbox", {})
 	var HS = preload("res://scripts/core/hit_solver.gd")
-	var from := global_position if is_inside_tree() else position
-	var tgt: Vector3 = attack_target.global_position if attack_target.is_inside_tree() else attack_target.position
-	if HS.point_in_arc(from, Vector3(facing.x, 0.0, facing.y), float(hb.get("radius", 1.4)), float(hb.get("angle_deg", 120.0)), tgt):
-		swing_hit_ids[attack_target.get_instance_id()] = true
+	var cands: Array = []
+	if scene_ref != null:
+		for node in scene_ref.get_children():
+			if "state" in node and node != self and node.state != node.DEAD and not swing_hit_ids.has(node.get_instance_id()):
+				cands.append(node)
+	else:
+		if attack_target != null and attack_target.state != attack_target.DEAD and not swing_hit_ids.has(attack_target.get_instance_id()):
+			cands.append(attack_target)
+	for node in cands:
+		var tgt: Vector3 = node.global_position if node.is_inside_tree() else node.position
+		var me: Vector3 = global_position if is_inside_tree() else position
+		var d3: Vector3 = tgt - me
+		d3.y = 0.0
+		if d3.length() > float(hb.get("radius", 1.4)) + 0.4:
+			continue
+		if not HS.point_in_arc(me, Vector3(facing.x, 0.0, facing.y), float(hb.get("radius", 1.4)) + 0.4, float(hb.get("angle_deg", 140.0)), tgt):
+			continue
+		swing_hit_ids[node.get_instance_id()] = true
 		var dmg := float(m.get("damage", 1.0))
 		var pd := float(m.get("poise_damage", 3))
-		var d3: Vector3 = tgt - from
-		attack_target.take_hit(dmg, pd, Vector2(d3.x, d3.z), float(m.get("knockback", 60.0)) * 0.06)
+		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool)
 		if String(m.get("type", "")) == "attack":
 			inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
-		hit_landed.emit(attack_target, dmg)
+		hit_landed.emit(node, dmg)
+		if kb_pool <= 0.0:
+			if state == MOBILITY:
+				state = IDLE
+				runner.active = false
+			return
 
 func snap8(d: Vector2) -> Vector2:
 	var a := atan2(d.y, d.x)
