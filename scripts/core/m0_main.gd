@@ -18,6 +18,7 @@ var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
 var _mob_in := false
+var _e5_rows: Array = []
 var seg_a: ColorRect
 var seg_b: ColorRect
 var seg_c: ColorRect
@@ -100,6 +101,13 @@ func _ready() -> void:
 		cap_total = 260
 		DirAccess.make_dir_recursive_absolute("res://shots/mob")
 		_run_mob_demo()
+	if demomode == "e5":
+		_shot_dir = "e5"
+		cap_every = 2
+		cap_total = 130
+		_demo = true
+		DirAccess.make_dir_recursive_absolute("res://shots/e5")
+		_run_e5_demo()
 	if demomode == "mob1":
 		_shot_dir = "mob1"
 		cap_every = 3
@@ -347,6 +355,28 @@ func _run_mob_demo() -> void:
 		player.attack_target = dummy
 		player.start_mobility("yiwei", Vector3(2.5, 0.0, 1.5))
 
+func _run_e5_demo() -> void:
+	# E5两槽实战: 渡江260冲一列三轻桩(抗击40)+一重桩(抗击200)
+	# 预期: 连啃三桩预算260→220→180→140, 重桩200啃不穿 → 攻方停在重桩前, 重桩抗击被啃到60
+	await get_tree().create_timer(0.5).timeout
+	dummy.position = Vector3(0, 0, 1.5)
+	var UD = preload("res://data/../scripts/core/unit_data.gd")
+	for i in 2:
+		var r = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(0, 0, 3.0 + i * 1.5))
+		r.scene_ref = sv
+		_e5_rows.append(r)
+	var heavy = _make_unit(UD, "res://data/units/muzhuang_heavy.json", Color(0.35, 0.35, 0.45), Vector3(0, 0, 6.0))
+	heavy.scene_ref = sv
+	_e5_rows.append(heavy)
+	dummy.scene_ref = sv
+	await get_tree().create_timer(0.4).timeout
+	player.inner = player.inner_max
+	player.cooldowns.clear()
+	player.start_mobility("yiwei", Vector3(0, 0, 6.0))
+	for i in 8:
+		await get_tree().create_timer(0.3).timeout
+		print("E5_DEMO t%02d 玩家z=%s pool=%s | 桩1 z=%s | 桩2 z=%s | 桩3 z=%s | 重 z=%s" % [i, str(floor(player.global_position.z * 10) / 10), str(player.kb_pool), str(floor(dummy.global_position.z * 10) / 10), str(floor(_e5_rows[0].global_position.z * 10) / 10), str(floor(_e5_rows[1].global_position.z * 10) / 10), str(floor(_e5_rows[2].global_position.z * 10) / 10)])
+
 func _run_mob1_demo() -> void:
 	# 一苇渡江单演: 三次皆冲向木桩(木桩开局即站在对岸), 被撞着走
 	await get_tree().create_timer(0.6).timeout
@@ -376,6 +406,8 @@ func _run_mob2_demo() -> void:
 		await get_tree().create_timer(2.2).timeout
 
 func _physics_process(delta: float) -> void:
+	for r in _e5_rows:
+		r.step(delta, true)
 	# 轻功: 进入状态当帧先画预期轨迹(线头钉在起手位), 再推进移动
 	if player.state == player.MOBILITY:
 		if not _mob_in:
