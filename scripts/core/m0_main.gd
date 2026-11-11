@@ -17,6 +17,7 @@ var base_ts := 1.0
 var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
+var _mob_last := ""
 var seg_a: ColorRect
 var seg_b: ColorRect
 var seg_c: ColorRect
@@ -320,7 +321,7 @@ func _run_mob_demo() -> void:
 func _run_mob1_demo() -> void:
 	# 一苇渡江单演: 无普攻, 三次不同方向直线突进
 	await get_tree().create_timer(0.4).timeout
-	dummy.position = Vector3(14.0, 0.0, 14.0)
+	dummy.position = Vector3(2.5, 0.0, 1.0)
 	for i in 3:
 		player.inner = player.inner_max
 		player.cooldowns.clear()
@@ -333,7 +334,7 @@ func _run_mob1_demo() -> void:
 func _run_mob2_demo() -> void:
 	# 蛇灵单演: 无普攻, 朝东墙S形突进撞墙反弹, 再来一次斜角
 	await get_tree().create_timer(0.4).timeout
-	dummy.position = Vector3(14.0, 0.0, 14.0)
+	dummy.position = Vector3(2.5, 0.0, 1.0)
 	player.position = Vector3(3.0, 0.0, 3.5)
 	for i in 2:
 		player.inner = player.inner_max
@@ -360,6 +361,12 @@ func _physics_process(delta: float) -> void:
 		if Input.is_physical_key_pressed(KEY_E):
 			if _aim_pt != Vector3.ZERO:
 				player.start_mobility("shenling", _aim_pt)
+	# 进入MOBILITY瞬间画预期轨迹
+	if player.state == player.MOBILITY and _mob_last != player.mob_move.get("id", ""):
+		_mob_last = player.mob_move.get("id", "")
+		_draw_planned_traj()
+	elif player.state != player.MOBILITY:
+		_mob_last = ""
 	# 轻功尾迹
 	if player.state == player.MOBILITY:
 		_trail_t += delta
@@ -460,6 +467,68 @@ func _spawn_spark(target) -> void:
 	var tw := mi.create_tween()
 	tw.tween_property(mi, "scale", Vector3(1.18, 1.0, 1.18), 0.1)
 	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.13)
+	tw.tween_callback(mi.queue_free)
+
+func _draw_planned_traj() -> void:
+	var from: Vector3 = player.global_position
+	var dir: Vector2 = player.mob_dir
+	var total: float = player.mob_total
+	var amp: float = player.mob_amp
+	var freq: float = player.mob_freq
+	var scurve: bool = String(player.mob_move.get("trajectory", {}).get("primitive", "line")) == "s_curve"
+	var pts := PackedVector3Array()
+	var rem := total
+	var guard := 0
+	while rem > 0.05 and guard < 3:
+		guard += 1
+		var perp := Vector2(-dir.y, dir.x)
+		var seg: int = 40
+		var hit_t := 1.0
+		for k in range(1, seg + 1):
+			var e := float(k) / float(seg)
+			var p2: Vector2 = Vector2(from.x, from.z) + dir * rem * e
+			if scurve:
+				p2 += perp * amp * sin(PI * 2.0 * freq * e)
+			var a := Vector3(from.x, 0.9, from.z)
+			var b := Vector3(p2.x, 0.9, p2.y)
+			var q := PhysicsRayQueryParameters3D.create(a, b)
+			q.collision_mask = 2
+			q.exclude = [player.get_rid()]
+			var h = sv.find_world_3d().direct_space_state.intersect_ray(q)
+			if not h.is_empty():
+				hit_t = float(k - 1) / float(seg)
+				var n: Vector3 = h["normal"]
+				dir = URScript.reflect2(dir, Vector2(n.x, n.z))
+				from = Vector3(h["position"].x, from.y, h["position"].z)
+				rem = rem * (1.0 - hit_t)
+				break
+		for k2 in range(int(hit_t * seg) + 1):
+			var e2 := float(k2) / float(seg)
+			var p3: Vector2 = Vector2(from.x, from.z) + dir * rem * e2
+			if scurve:
+				p3 += Vector2(-dir.y, dir.x) * amp * sin(PI * 2.0 * freq * e2)
+			pts.append(Vector3(p3.x, 0.12, p3.y))
+		if hit_t >= 1.0:
+			break
+	if pts.size() < 2:
+		return
+	var mi := MeshInstance3D.new()
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	for p in pts:
+		im.surface_add_vertex(p)
+	im.surface_end()
+	mi.mesh = im
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.albedo_color = Color(0.15, 0.95, 1.0, 0.85)
+	mm.unshaded = true
+	mi.material_override = mm
+	sv.add_child(mi)
+	var tw := mi.create_tween()
+	tw.tween_interval(0.9)
+	tw.tween_property(mm, "albedo_color:a", 0.0, 0.5)
 	tw.tween_callback(mi.queue_free)
 
 func _spawn_trail(p: Vector3) -> void:
