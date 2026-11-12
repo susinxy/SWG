@@ -120,6 +120,13 @@ func _ready() -> void:
 		_demo = true
 		DirAccess.make_dir_recursive_absolute("res://shots/e5")
 		_run_e5_demo()
+	if demomode == "e7":
+		_shot_dir = "e7"
+		cap_every = 3
+		cap_total = 420
+		_demo = true
+		DirAccess.make_dir_recursive_absolute("res://shots/e7")
+		_run_e7_demo()
 	if demomode == "tour":
 		_shot_dir = "tour"
 		cap_every = 3
@@ -335,6 +342,27 @@ func _update_hud() -> void:
 func _run_demo() -> void:
 	await get_tree().create_timer(0.4).timeout
 	player.order_attack(dummy)
+
+func _run_e7_demo() -> void:
+	# 第一幕 1v1 山贼: 走位+出招+挨打会还手
+	await get_tree().create_timer(0.8).timeout
+	dummy.free()
+	dummy = _make_unit(preload("res://scripts/core/unit_data.gd"), "res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(4.0, 0.0, 0.0))
+	dummy.scene_ref = sv
+	dummy.is_ai = true
+	dummy.ai_target = player
+	# 玩家主动接近并普攻两轮, 观察山贼还手/被击退
+	for r in 2:
+		player.order_attack(dummy)
+		await get_tree().create_timer(2.4).timeout
+		player.attack_target = null
+		player.move_to(Vector3(-2.0, 0.0, 0.0))
+		await get_tree().create_timer(1.6).timeout
+	# 破韧山贼: 看它出血+我们趁它僵直(它恢复后继续打)
+	player.order_attack(dummy)
+	await get_tree().create_timer(3.0).timeout
+	player.attack_target = null
+	await get_tree().create_timer(2.0).timeout
 
 func _run_tour_demo() -> void:
 	# 状态驱动巡礼: 每段等真实状态, 不靠固定等待估时长

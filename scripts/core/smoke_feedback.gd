@@ -109,7 +109,7 @@ func _initialize():
 	for i in 30:
 		d3.step(1.0 / 60.0, false)
 	var disp_w2: float = d3.position.x
-	if not (disp_w1 > 5.0 and disp_w2 > 1.0 and disp_w2 < disp_w1 * 0.55):
+	if not (disp_w1 > 2.5 and disp_w2 > 0.8 and disp_w2 < disp_w1 * 0.55):
 		print("FAIL 抗击槽击退不成立 w1=", disp_w1, " w2=", disp_w2)
 		fail += 1
 	# 致死

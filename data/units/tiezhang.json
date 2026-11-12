@@ -1,0 +1,89 @@
+{
+ "schema_version": "1.0",
+ "kind": "player",
+ "id": "tiezhang",
+ "name": "tiezhang",
+ "resources": {
+  "hp": {
+   "max": 120
+  },
+  "poise": {
+   "max": 60
+  }
+ },
+ "weight": 3.0,
+ "knock_resist": 200,
+ "moves": [
+  {
+   "id": "club_l",
+   "type": "attack",
+   "name": "dun_ji",
+   "damage": 6,
+   "poise_damage": 3,
+   "knockback": 50,
+   "frames": {
+    "startup": 4,
+    "active": 3,
+    "recovery": 10
+   },
+   "hitbox": {
+    "shape": "arc",
+    "radius": 1.4,
+    "angle_deg": 110
+   },
+   "cost": {
+    "inner": 0,
+    "cooldown_s": 1.0
+   },
+   "cooldown_s": 1.0
+  },
+  {
+   "id": "club_h",
+   "type": "attack",
+   "name": "po_li",
+   "damage": 20,
+   "poise_damage": 18,
+   "knockback": 260,
+   "frames": {
+    "startup": 16,
+    "active": 4,
+    "recovery": 26
+   },
+   "hitbox": {
+    "shape": "arc",
+    "radius": 1.5,
+    "angle_deg": 100
+   },
+   "cost": {
+    "inner": 0,
+    "cooldown_s": 4.0
+   }
+  }
+ ],
+ "ai": {
+  "think_interval_s": 0.4,
+  "prefs": [
+   {
+    "when": "target_stagger",
+    "move": "smash_h"
+   },
+   {
+    "when": "out_of_range",
+    "act": "approach"
+   },
+   {
+    "when": "in_range",
+    "roll": {
+     "club_l": 45,
+     "club_h": 40
+    }
+   }
+  ]
+ },
+ "poise_on_break": {
+  "bleed_dps": 6,
+  "damage_taken_mult": 1.25
+ },
+ "display_name": "tiezhang",
+ "input_source": "ai"
+}

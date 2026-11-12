@@ -1,0 +1,66 @@
+{
+ "schema_version": "1.0",
+ "kind": "player",
+ "id": "yesha",
+ "name": "yesha",
+ "resources": {
+  "hp": {
+   "max": 40
+  },
+  "poise": {
+   "max": 15
+  }
+ },
+ "weight": 0.6,
+ "knock_resist": 20,
+ "moves": [
+  {
+   "id": "dart_l",
+   "type": "attack",
+   "name": "lian_dun",
+   "damage": 4,
+   "poise_damage": 2,
+   "knockback": 20,
+   "frames": {
+    "startup": 2,
+    "active": 2,
+    "recovery": 6
+   },
+   "hitbox": {
+    "shape": "arc",
+    "radius": 1.4,
+    "angle_deg": 110
+   },
+   "cost": {
+    "inner": 0,
+    "cooldown_s": 0.4
+   }
+  }
+ ],
+ "ai": {
+  "think_interval_s": 0.4,
+  "prefs": [
+   {
+    "when": "target_stagger",
+    "move": "dart_l"
+   },
+   {
+    "when": "out_of_range",
+    "act": "approach"
+   },
+   {
+    "when": "in_range",
+    "roll": {
+     "slash_l": 60,
+     "smash_h": 25
+    }
+   }
+  ]
+ },
+ "poise_on_break": {
+  "bleed_dps": 6,
+  "damage_taken_mult": 1.25
+ },
+ "display_name": "yesha",
+ "input_source": "ai"
+}

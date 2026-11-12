@@ -22,6 +22,12 @@ var velocity2 := Vector2.ZERO
 var kb := Vector2.ZERO
 var statuses := {}
 
+# AI 控制器(⑤): 只发指令, 与玩家同一台机同一接口
+var is_ai := false
+var ai_target = null
+var _ai_t := 0.0
+var _ai_rng := RandomNumberGenerator.new()
+
 var runner = null
 var attack_target = null
 var swing_open := false
@@ -76,6 +82,7 @@ func setup(d: Dictionary) -> void:
 	inner = inner_max
 	knock_resist_max = float(d.get("knock_resist", 80))
 	knock_resist = knock_resist_max
+	_ai_rng.randomize()
 	runner = preload("res://scripts/core/move_runner.gd").new()
 	runner.phase_changed.connect(_on_phase)
 
@@ -263,6 +270,8 @@ func _mob_knock() -> void:
 # ---------- 主步 ----------
 func step(delta: float, in_tree: bool) -> void:
 	state_t = maxf(0.0, state_t - delta)
+	if is_ai:
+		_ai_think(delta)
 	# E5 抗击槽恢复
 	if knock_resist < knock_resist_max:
 		if _kr_wait > 0.0:
@@ -332,6 +341,47 @@ func step(delta: float, in_tree: bool) -> void:
 		_visual(delta)
 	else:
 		position += Vector3(velocity2.x, 0.0, velocity2.y) * delta
+
+func _ai_think(delta: float) -> void:
+	_ai_t -= delta
+	if _ai_t > 0.0:
+		return
+	var prefs: Array = data.get("ai", {}).get("prefs", [])
+	_ai_t = float(data.get("ai", {}).get("think_interval_s", 0.4))
+	if ai_target == null or ai_target.state == DEAD:
+		return
+	if state in [DEAD, STAGGER, KNOCKDOWN, HITLIGHT, ATTACK, MOBILITY]:
+		return  # 忙时不决策(状态机自身接管)
+	var d3: Vector3 = ai_target.position - position
+	d3.y = 0.0
+	var dist := d3.length()
+	for p in prefs:
+		var w := String(p.get("when", ""))
+		if w == "target_stagger" and ai_target.state == ai_target.STAGGER:
+			if not start_attack(String(p.get("move", ""))):
+				continue
+			return
+		elif w == "out_of_range" and dist > attack_range():
+			move_to(ai_target.position)
+			return
+		elif w == "in_range" and dist <= attack_range():
+			var roll: Dictionary = p.get("roll", {})
+			var keys := roll.keys()
+			if keys.is_empty():
+				continue
+			var pick: String = String(keys[0])
+			var total := 0.0
+			for k in keys:
+				total += float(roll[k])
+			var r := _ai_rng.randf() * total
+			var acc := 0.0
+			for k in keys:
+				acc += float(roll[k])
+				if r <= acc:
+					pick = k
+					break
+			if start_attack(String(pick)):
+				return
 
 func _step_move(delta: float, in_tree: bool) -> void:
 	var base := position if not in_tree else global_position

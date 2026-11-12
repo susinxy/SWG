@@ -1,0 +1,88 @@
+{
+ "schema_version": "1.0",
+ "kind": "player",
+ "id": "shanzei",
+ "name": "shanzei",
+ "resources": {
+  "hp": {
+   "max": 60
+  },
+  "poise": {
+   "max": 20
+  }
+ },
+ "weight": 1.0,
+ "knock_resist": 40,
+ "moves": [
+  {
+   "id": "slash_l",
+   "type": "attack",
+   "name": "pi_fen",
+   "damage": 5,
+   "poise_damage": 3,
+   "knockback": 30,
+   "frames": {
+    "startup": 4,
+    "active": 3,
+    "recovery": 10
+   },
+   "hitbox": {
+    "shape": "arc",
+    "radius": 1.4,
+    "angle_deg": 110
+   },
+   "cost": {
+    "inner": 0,
+    "cooldown_s": 0.7
+   }
+  },
+  {
+   "id": "smash_h",
+   "type": "attack",
+   "name": "zhong_ji",
+   "damage": 12,
+   "poise_damage": 10,
+   "knockback": 120,
+   "frames": {
+    "startup": 12,
+    "active": 4,
+    "recovery": 20
+   },
+   "hitbox": {
+    "shape": "arc",
+    "radius": 1.5,
+    "angle_deg": 100
+   },
+   "cost": {
+    "inner": 0,
+    "cooldown_s": 2.5
+   }
+  }
+ ],
+ "ai": {
+  "think_interval_s": 0.4,
+  "prefs": [
+   {
+    "when": "target_stagger",
+    "move": "smash_h"
+   },
+   {
+    "when": "out_of_range",
+    "act": "approach"
+   },
+   {
+    "when": "in_range",
+    "roll": {
+     "slash_l": 60,
+     "smash_h": 25
+    }
+   }
+  ]
+ },
+ "poise_on_break": {
+  "bleed_dps": 6,
+  "damage_taken_mult": 1.25
+ },
+ "display_name": "shanzei",
+ "input_source": "ai"
+}
