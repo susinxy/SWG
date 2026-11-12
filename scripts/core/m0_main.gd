@@ -99,6 +99,19 @@ func _ready() -> void:
 	sv.add_child(cam)
 	cam.current = true
 	var demomode := OS.get_environment("DEMO")
+	if demomode == "":
+		# ⑥可玩版: 演武场自由模式
+		dummy.free()
+		dummy = _spawn_foe("res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(3.0, 0.0, 0.0))
+		dummy.is_ai = false
+		dummy.group = 0
+		_e5_rows.erase(dummy)
+		_spawn_foe("res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(-4.0, 0.0, 3.0))
+		_spawn_foe("res://data/units/tiezhang.json", Color(0.55, 0.45, 0.6), Vector3(4.5, 0.0, 4.0))
+		_spawn_foe("res://data/units/yesha.json", Color(0.35, 0.35, 0.38), Vector3(0.0, 0.0, 6.5))
+		for u in _e5_rows:
+			if String(u.data.get("id", "")) != "muzhuang":
+				u.ai_target = player
 	if demomode == "hit" or demomode == "hitn":
 		_normal = (demomode == "hitn")
 		_demo = true
@@ -773,7 +786,7 @@ func _spawn_mob_burst(target) -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if _demo:
 		return
-	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_RIGHT and ev.pressed:
 		var o: Vector3 = cam.project_ray_origin(ev.position)
 		var d: Vector3 = cam.project_ray_normal(ev.position)
 		var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
