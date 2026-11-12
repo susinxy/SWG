@@ -320,9 +320,10 @@ func _build_hud() -> void:
 	hud.visible = false
 
 func _update_hud() -> void:
-	if player.state == 2 and player.runner != null:
+	var atkr = player if player.state == 2 else (dummy if (dummy != null and dummy.state == 2 and is_instance_valid(dummy)) else null)
+	if atkr != null and atkr.runner != null:
 		hud.visible = true
-		var f: Dictionary = player.runner.move.get("frames", {})
+		var f: Dictionary = atkr.runner.move.get("frames", {})
 		var su: float = float(f.get("startup", 4))
 		var ac: float = float(f.get("active", 3))
 		var rc: float = float(f.get("recovery", 8))
@@ -333,9 +334,9 @@ func _update_hud() -> void:
 		seg_b.size = Vector2(200.0 * ac / tot, 18)
 		seg_c.position.x = 12 + 200.0 * (su + ac) / tot
 		seg_c.size = Vector2(200.0 * rc / tot, 18)
-		var prog: float = clampf(player.runner._t * 60.0 / tot, 0.0, 1.0)
+		var prog: float = clampf(atkr.runner._t * 60.0 / tot, 0.0, 1.0)
 		playhead.position.x = 12 + 200.0 * prog
-		hud_label.text = "startup %df | hit %df | recover %df" % [int(su), int(ac), int(rc)]
+		hud_label.text = "%s: startup %df | hit %df | recover %df" % [String(atkr.data.get("id", "?")), int(su), int(ac), int(rc)]
 	else:
 		hud.visible = false
 
@@ -350,6 +351,8 @@ func _run_e7_demo() -> void:
 	dummy = _make_unit(preload("res://scripts/core/unit_data.gd"), "res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(2.5, 0.0, 0.0))
 	dummy.scene_ref = sv
 	_equip_sword(dummy)
+	_equip_wedge(dummy, 1.4, 110.0)
+	_equip_poise_bar(dummy)
 	dummy.is_ai = true
 	dummy.ai_target = player
 	await get_tree().create_timer(5.0).timeout          # 幕1: 山贼连攻, 玩家站着挨打(白闪/红闪/击退)
