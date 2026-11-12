@@ -123,7 +123,7 @@ func _ready() -> void:
 	if demomode == "e7c":
 		_shot_dir = "e7c"
 		cap_every = 3
-		cap_total = 420
+		cap_total = 600
 		_demo = true
 		DirAccess.make_dir_recursive_absolute("res://shots/e7c")
 		_run_e7c_demo()
@@ -370,8 +370,10 @@ func _run_e7c_demo() -> void:
 	await get_tree().create_timer(5.0).timeout
 	print("E7C 幕1后 hp_a=", a.hp, " hp_b=", b.hp, " (同组应没掉血)")
 	b.set_group(3)
-	await get_tree().create_timer(8.0).timeout
-	print("E7C 幕2后 hp_a=", a.hp, " hp_b=", b.hp, " (改组后应见血)")
+	print("E7C 已改组 b.group=", b.group)
+	for i in 8:
+		await get_tree().create_timer(1.0).timeout
+		print("E7C 幕2 t%d hp_a=%s hp_b=%s" % [i, str(a.hp), str(b.hp)])
 
 func _spawn_foe(path: String, col: Color, pos: Vector3):
 	var u = _make_unit(preload("res://scripts/core/unit_data.gd"), path, col, pos)
