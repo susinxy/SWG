@@ -28,5 +28,6 @@
   "damage_taken_mult": 1.25
  },
  "knock_resist": 200,
- "name": "tiezhan"
+ "name": "tiezhan",
+ "group": 0
 }

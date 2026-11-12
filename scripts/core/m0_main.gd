@@ -120,6 +120,13 @@ func _ready() -> void:
 		_demo = true
 		DirAccess.make_dir_recursive_absolute("res://shots/e5")
 		_run_e5_demo()
+	if demomode == "e7c":
+		_shot_dir = "e7c"
+		cap_every = 3
+		cap_total = 420
+		_demo = true
+		DirAccess.make_dir_recursive_absolute("res://shots/e7c")
+		_run_e7c_demo()
 	if demomode == "e7b":
 		_shot_dir = "e7b"
 		cap_every = 3
@@ -350,6 +357,21 @@ func _update_hud() -> void:
 func _run_demo() -> void:
 	await get_tree().create_timer(0.4).timeout
 	player.order_attack(dummy)
+
+func _run_e7c_demo() -> void:
+	# group演示: 两山贼同组互砍(幕1免伤) → 运行时改组(幕2真打+击退)
+	await get_tree().create_timer(0.8).timeout
+	dummy.position = Vector3(0, 0, -99)
+	var a = _spawn_foe("res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(0.0, 0.0, 2.5))
+	var b = _spawn_foe("res://data/units/shanzei.json", Color(0.85, 0.45, 0.45), Vector3(0.0, 0.0, 3.4))
+	a.ai_target = b
+	b.ai_target = a
+	player.position = Vector3(-6, 0, 3)
+	await get_tree().create_timer(5.0).timeout
+	print("E7C 幕1后 hp_a=", a.hp, " hp_b=", b.hp, " (同组应没掉血)")
+	b.set_group(3)
+	await get_tree().create_timer(8.0).timeout
+	print("E7C 幕2后 hp_a=", a.hp, " hp_b=", b.hp, " (改组后应见血)")
 
 func _spawn_foe(path: String, col: Color, pos: Vector3):
 	var u = _make_unit(preload("res://scripts/core/unit_data.gd"), path, col, pos)

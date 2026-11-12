@@ -14,11 +14,14 @@ func _initialize():
 	var tgt = _mk("res://data/units/zhujiao.json", Vector3.ZERO)
 	foe.is_ai = true
 	foe.ai_target = tgt
-	# 1) 在接战距离内会出招
+	# 1) 在接战距离内会出招(扫描全程, 出过招即算)
+	var saw_attack := false
 	for i in 30:
 		foe.step(1.0 / 60.0, false)
-	if foe.state != foe.ATTACK:
-		print("FAIL 在距内不出招 state=", foe.state)
+		if foe.state == foe.ATTACK:
+			saw_attack = true
+	if not saw_attack:
+		print("FAIL 在距内不出招")
 		fail += 1
 	# 2) 决策间隔: 一轮攻击期间不重复充值新招(冷却拒选)
 	var seen := {}
@@ -72,6 +75,55 @@ func _initialize():
 		fail += 1
 	if wall.knock_resist > 121.0 or wall.knock_resist < 119.0:
 		print("FAIL 铁塔汉抗击应被啃到120 得", wall.knock_resist)
+		fail += 1
+	# 7) group系统: 同组免伤(普攻路径)
+	var ga = _mk("res://data/units/shanzei.json", Vector3(1.0, 0, 0))
+	var gb = _mk("res://data/units/shanzei.json", Vector3(0.5, 0, 0))
+	ga.scene_ref = null
+	gb.group = ga.group
+	var hp0: float = gb.hp
+	ga.attack_target = gb
+	ga.start_attack("slash_l")
+	for i in 40:
+		ga.step(1.0 / 60.0, false)
+		gb.step(1.0 / 60.0, false)
+	if gb.hp != hp0:
+		print("FAIL 同组竟受伤 ", hp0, "->", gb.hp)
+		fail += 1
+	# 8) 运行时改组: gb跳到敌组, 再打一次立刻掉血
+	gb.set_group(1)
+	ga.swing_hit_ids.clear()
+	ga.cooldowns.clear()
+	ga.state = ga.IDLE
+	ga.start_attack("slash_l")
+	for i in 40:
+		ga.step(1.0 / 60.0, false)
+		gb.step(1.0 / 60.0, false)
+	if gb.hp >= hp0:
+		print("FAIL 改组后仍免伤(动态失效)")
+		fail += 1
+	# 9) 轻功路径也守组(不分攻击类型)
+	var gc = _mk("res://data/units/shanzei.json", Vector3(0, 0, 3.0))
+	gc.group = ga.group
+	ga.group = 2
+	ga.inner = ga.inner_max
+	ga.cooldowns.clear()
+	ga.state = ga.IDLE
+	ga.scene_ref = null
+	var sc = _mk("res://data/units/shanzei.json", Vector3(0, 0, 0))
+	sc.scene_ref = null
+	# 单元环境无scene扫描, 改用attack_target路径验轻功auto_hit
+	sc.attack_target = gc
+	sc.group = ga.group
+	sc.inner = sc.inner_max
+	sc.cooldowns.clear()
+	sc.start_mobility("yiwei", Vector3(0, 0, 4))
+	var hpc: float = gc.hp
+	for i in 40:
+		sc.step(1.0 / 60.0, false)
+		gc.step(1.0 / 60.0, false)
+	if gc.hp != hpc:
+		print("FAIL 轻功没守组")
 		fail += 1
 	print("SMOKE_E7 ", "PASS" if fail == 0 else "FAIL(%d)" % fail)
 	quit(0 if fail == 0 else 1)

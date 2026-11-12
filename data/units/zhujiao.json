@@ -176,5 +176,6 @@
   "bleed_dps": 4.0,
   "damage_taken_mult": 1.25
  },
- "knock_resist": 80
+ "knock_resist": 80,
+ "group": 1
 }

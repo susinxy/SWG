@@ -62,5 +62,6 @@
   "damage_taken_mult": 1.25
  },
  "display_name": "yesha",
- "input_source": "ai"
+ "input_source": "ai",
+ "group": 2
 }

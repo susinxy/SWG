@@ -45,6 +45,13 @@ var wedge_mesh: MeshInstance3D = null
 var body_box_mesh: MeshInstance3D = null
 
 # E5 两槽: 抗击槽(单位) + 击打槽(本次攻击实例)
+var group := 0
+
+func set_group(g: int) -> void:
+	group = g
+	if scene_ref != null and OS.get_environment("AI_DEBUG") != "":
+		print("GROUP_SET id=", data.get("id", "?"), " -> ", g)
+
 var knock_resist := 80.0
 var knock_resist_max := 80.0
 var _kr_wait := 0.0
@@ -82,6 +89,7 @@ func setup(d: Dictionary) -> void:
 	inner = inner_max
 	knock_resist_max = float(d.get("knock_resist", 80))
 	knock_resist = knock_resist_max
+	group = int(d.get("group", 0))
 	_ai_rng.randomize()
 	runner = preload("res://scripts/core/move_runner.gd").new()
 	runner.phase_changed.connect(_on_phase)
@@ -461,10 +469,10 @@ func _try_hits() -> void:
 	var cands: Array = []
 	if scene_ref != null:
 		for node in scene_ref.get_children():
-			if "state" in node and node != self and node.state != node.DEAD and not swing_hit_ids.has(node.get_instance_id()):
+			if "state" in node and node != self and node.state != node.DEAD and node.group != group and not swing_hit_ids.has(node.get_instance_id()):
 				cands.append(node)
 	else:
-		if attack_target != null and attack_target.state != attack_target.DEAD and not swing_hit_ids.has(attack_target.get_instance_id()):
+		if attack_target != null and attack_target.state != attack_target.DEAD and attack_target.group != group and not swing_hit_ids.has(attack_target.get_instance_id()):
 			cands.append(attack_target)
 	for node in cands:
 		var tgt: Vector3 = node.global_position if node.is_inside_tree() else node.position
