@@ -120,6 +120,13 @@ func _ready() -> void:
 		_demo = true
 		DirAccess.make_dir_recursive_absolute("res://shots/e5")
 		_run_e5_demo()
+	if demomode == "e7b":
+		_shot_dir = "e7b"
+		cap_every = 3
+		cap_total = 420
+		_demo = true
+		DirAccess.make_dir_recursive_absolute("res://shots/e7b")
+		_run_e7b_demo()
 	if demomode == "e7":
 		_shot_dir = "e7"
 		cap_every = 3
@@ -343,6 +350,38 @@ func _update_hud() -> void:
 func _run_demo() -> void:
 	await get_tree().create_timer(0.4).timeout
 	player.order_attack(dummy)
+
+func _spawn_foe(path: String, col: Color, pos: Vector3):
+	var u = _make_unit(preload("res://scripts/core/unit_data.gd"), path, col, pos)
+	u.scene_ref = sv
+	_equip_sword(u)
+	_equip_wedge(u, 1.4, 110.0)
+	_equip_poise_bar(u)
+	u.is_ai = true
+	u.ai_target = player
+	_e5_rows.append(u)
+	return u
+
+func _run_e7b_demo() -> void:
+	# 1v3阵型: 三敌排成一线挡在渡江航线上(山贼/铁塔汉/山贼)
+	# 预期预算链: 260→220(穿贼1)→20(铁塔汉晃而不飞)→0(被贼2拦停)=一夫当关半成功
+	await get_tree().create_timer(0.8).timeout
+	dummy.free()
+	dummy = _spawn_foe("res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), Vector3(0, 0, 99))
+	# 守阵: ai_target 暂空(无目标不动), 撞阵落地后才激活还手
+	for spec in [["shanzei", Color(0.75, 0.55, 0.25), 2.5], ["tiezhang", Color(0.55, 0.45, 0.6), 4.5], ["shanzei", Color(0.75, 0.55, 0.25), 6.2]]:
+		var u = _spawn_foe("res://data/units/%s.json" % spec[0], spec[1], Vector3(0.0, 0.0, spec[2]))
+		u.is_ai = false
+	await get_tree().create_timer(1.0).timeout
+	player.inner = player.inner_max
+	player.cooldowns.clear()
+	player.start_mobility("yiwei", Vector3(0, 0, 7.0))  # 渡江撞阵
+	await get_tree().create_timer(1.6).timeout
+	for u in _e5_rows:
+		if u.is_ai == false and String(u.data.get("id", "")) != "muzhuang":
+			u.is_ai = true
+			u.ai_target = player                        # 落地后三敌开始还手
+	await get_tree().create_timer(5.0).timeout
 
 func _run_e7_demo() -> void:
 	# ⑤1v1: 山贼先攻三轮(玩家白闪受击), 玩家反击破韧, 收尾渡江
