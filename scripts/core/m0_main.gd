@@ -93,6 +93,7 @@ func _ready() -> void:
 	player.bleed_tick.connect(_on_bleed)
 	dummy.bleed_tick.connect(_on_bleed)
 	_build_hud()
+	_build_help()
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 11.0
@@ -330,6 +331,31 @@ func _equip_mob_box(u) -> void:
 	u.add_child(mi)
 	u.body_box_mesh = mi
 
+var help_layer: CanvasLayer
+
+func _build_help() -> void:
+	help_layer = CanvasLayer.new()
+	add_child(help_layer)
+	var panel := ColorRect.new()
+	panel.position = Vector2(150, 90)
+	panel.size = Vector2(340, 180)
+	panel.color = Color(0.05, 0.06, 0.1, 0.88)
+	help_layer.add_child(panel)
+	var lbl := Label.new()
+	lbl.position = Vector2(18, 14)
+	lbl.add_theme_color_override("font_color", Color(0.95, 0.95, 0.9))
+	lbl.text = """JIANGHU M0 - HOW TO PLAY
+  RIGHT-CLICK  ground = move
+  RIGHT-CLICK  enemy  = chase + attack
+  Q hold + aim + release = YIWEI dash (25 inner)
+  E = SHENLING S-dash (15 inner, bounces walls)
+  H = hide / show this help
+
+  green bar = inner power (内力)
+  red/cyan bars above heads = hp / poise
+  purple foe = TIEZHANG (200 resist: blocks dashes)"""
+	panel.add_child(lbl)
+
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	add_child(hud)
@@ -551,6 +577,11 @@ func _run_mob2_demo() -> void:
 		if not player.start_mobility("shenling", dest):
 			print("MOB_DEMO FAIL mob2第%d次被拒 state=%s" % [i + 1, str(player.state)])
 		await get_tree().create_timer(2.2).timeout
+
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_H:
+		if help_layer != null:
+			help_layer.visible = not help_layer.visible
 
 func _physics_process(delta: float) -> void:
 	for r in _e5_rows:
