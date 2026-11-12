@@ -18,6 +18,8 @@ var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
 var _mob_in := false
+var _aiming := ""
+var _aim_mesh = null
 var _e5_rows: Array = []
 var seg_a: ColorRect
 var seg_b: ColorRect
@@ -566,20 +568,29 @@ func _physics_process(delta: float) -> void:
 			_spawn_trail(player.global_position)
 	else:
 		_mob_in = false
-	# Q键+鼠标引导(非演示)
+	# 轻功瞄准制: 按住Q/E=预览实时跟鼠标, 松手=沿预览释放; 预览与出手验证共用同一轨迹数学
 	if not _demo:
-		if Input.is_key_pressed(KEY_Q):
+		if Input.is_physical_key_pressed(KEY_Q):
+			_aiming = "yiwei"
+		elif Input.is_physical_key_pressed(KEY_E):
+			_aiming = "shenling"
+		elif _aiming != "":
 			var mp := get_viewport().get_mouse_position()
 			var o: Vector3 = cam.project_ray_origin(mp)
 			var d3: Vector3 = cam.project_ray_normal(mp)
 			var pt := _ground_point(o, d3)
 			if pt != Vector3.INF:
-				_aim_pt = pt
-				if player.state != player.MOBILITY:
-					player.start_mobility("yiwei", pt)
-		if Input.is_physical_key_pressed(KEY_E):
-			if _aim_pt != Vector3.ZERO:
-				player.start_mobility("shenling", _aim_pt)
+				player.start_mobility(_aiming, pt)
+			_aiming = ""
+			_clear_aim_mesh()
+		if _aiming != "" and player.state != player.MOBILITY:
+			var mp2 := get_viewport().get_mouse_position()
+			var o2: Vector3 = cam.project_ray_origin(mp2)
+			var d2: Vector3 = cam.project_ray_normal(mp2)
+			var pt2 := _ground_point(o2, d2)
+			if pt2 != Vector3.INF:
+				_aim_pt = pt2
+				_update_aim_preview(_aiming, pt2)
 
 	player.step(delta, true)
 	dummy.step(delta, true)
@@ -682,6 +693,83 @@ func _spawn_spark(target) -> void:
 	tw.tween_property(mi, "scale", Vector3(1.18, 1.0, 1.18), 0.1)
 	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.13)
 	tw.tween_callback(mi.queue_free)
+
+func _clear_aim_mesh() -> void:
+	if _aim_mesh != null and is_instance_valid(_aim_mesh):
+		_aim_mesh.queue_free()
+	_aim_mesh = null
+
+func _traj_points(from: Vector3, dest: Vector3, md: Dictionary) -> Array:
+	# 唯一轨迹数学源: 招式数据 -> 采样点列(含撞墙反弹), 瞄准预览与出手验证共用
+	var dvec := Vector2(dest.x - from.x, dest.z - from.z)
+	if dvec.length() < 0.05:
+		return []
+	var dir2 := dvec.normalized()
+	var total := minf(dvec.length(), float(md.get("trajectory", {}).get("distance", 4.0)))
+	var amp := float(md.get("trajectory", {}).get("amp", 0.5))
+	var freq := float(md.get("trajectory", {}).get("freq", 2.0))
+	var scurve: bool = String(md.get("trajectory", {}).get("primitive", "line")) == "s_curve"
+	var pts: Array = []
+	var rem := total
+	var cur := from
+	var guard := 0
+	while rem > 0.05 and guard < 3:
+		guard += 1
+		var perp := Vector2(-dir2.y, dir2.x)
+		var seg := 40
+		var hit_k := seg + 1
+		for k in range(1, seg + 1):
+			var e := float(k) / float(seg)
+			var p2: Vector2 = Vector2(cur.x, cur.z) + dir2 * rem * e
+			if scurve:
+				p2 += perp * amp * sin(PI * 2.0 * freq * e)
+			var b := Vector3(p2.x, cur.y + 0.9, p2.y)
+			var q := PhysicsRayQueryParameters3D.create(Vector3(cur.x, cur.y + 0.9, cur.z), b)
+			q.collision_mask = 2
+			q.exclude = [player.get_rid()]
+			var h = sv.find_world_3d().direct_space_state.intersect_ray(q)
+			if not h.is_empty():
+				hit_k = k - 1
+				var nrm: Vector3 = h["normal"]
+				dir2 = URScript.reflect2(dir2, Vector2(nrm.x, nrm.z))
+				cur = Vector3(h["position"].x, cur.y, h["position"].z)
+				rem = rem * (1.0 - float(k) / float(seg))
+				break
+		for k2 in range(mini(hit_k, seg) + 1):
+			var e2 := float(k2) / float(seg)
+			var p3: Vector2 = Vector2(cur.x, cur.z) + dir2 * rem * e2
+			if scurve:
+				p3 += Vector2(-dir2.y, dir2.x) * amp * sin(PI * 2.0 * freq * e2)
+			pts.append(Vector3(p3.x, 0.12, p3.y))
+		if hit_k > seg:
+			break
+	return pts
+
+func _update_aim_preview(mid: String, dest: Vector3) -> void:
+	var md: Dictionary = player.move_def(mid)
+	if md.is_empty():
+		return
+	var pts := _traj_points(player.global_position, dest, md)
+	var cost := float(md.get("cost", {}).get("inner", 0))
+	var ok: bool = pts.size() >= 2 and player.inner >= cost and float(player.cooldowns.get(mid, 0.0)) <= 0.0
+	var mi := MeshInstance3D.new()
+	var im := ImmediateMesh.new()
+	if pts.size() >= 2:
+		im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+		for p in pts:
+			im.surface_add_vertex(p)
+		im.surface_end()
+	mi.mesh = im
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.unshaded = true
+	mm.albedo_color = Color(0.15, 0.95, 1.0, 0.9) if ok else Color(1.0, 0.3, 0.2, 0.9)
+	mi.material_override = mm
+	sv.add_child(mi)
+	if _aim_mesh != null and is_instance_valid(_aim_mesh):
+		_aim_mesh.queue_free()
+	_aim_mesh = mi
 
 func _draw_planned_traj() -> void:
 	var from: Vector3 = player.global_position
