@@ -706,9 +706,6 @@ func _traj_points(from: Vector3, dest: Vector3, md: Dictionary) -> Array:
 		return []
 	var dir2 := dvec.normalized()
 	var total := minf(dvec.length(), float(md.get("trajectory", {}).get("distance", 4.0)))
-	var amp := float(md.get("trajectory", {}).get("amp", 0.5))
-	var freq := float(md.get("trajectory", {}).get("freq", 2.0))
-	var scurve: bool = String(md.get("trajectory", {}).get("primitive", "line")) == "s_curve"
 	var pts: Array = []
 	var rem := total
 	var cur := from
@@ -720,9 +717,8 @@ func _traj_points(from: Vector3, dest: Vector3, md: Dictionary) -> Array:
 		var hit_k := seg + 1
 		for k in range(1, seg + 1):
 			var e := float(k) / float(seg)
-			var p2: Vector2 = Vector2(cur.x, cur.z) + dir2 * rem * e
-			if scurve:
-				p2 += perp * amp * sin(PI * 2.0 * freq * e)
+			var dv: Vector2 = URScript.traj_pos(md, e, rem)
+			var p2: Vector2 = Vector2(cur.x, cur.z) + dir2 * dv.x + perp * dv.y
 			var b := Vector3(p2.x, cur.y + 0.9, p2.y)
 			var q := PhysicsRayQueryParameters3D.create(Vector3(cur.x, cur.y + 0.9, cur.z), b)
 			q.collision_mask = 2
@@ -737,9 +733,8 @@ func _traj_points(from: Vector3, dest: Vector3, md: Dictionary) -> Array:
 				break
 		for k2 in range(mini(hit_k, seg) + 1):
 			var e2 := float(k2) / float(seg)
-			var p3: Vector2 = Vector2(cur.x, cur.z) + dir2 * rem * e2
-			if scurve:
-				p3 += Vector2(-dir2.y, dir2.x) * amp * sin(PI * 2.0 * freq * e2)
+			var dv2: Vector2 = URScript.traj_pos(md, e2, rem)
+			var p3: Vector2 = Vector2(cur.x, cur.z) + dir2 * dv2.x + perp * dv2.y
 			pts.append(Vector3(p3.x, 0.12, p3.y))
 		if hit_k > seg:
 			break

@@ -425,10 +425,8 @@ func _mob_advance() -> void:
 	var su: float = float(mob_move["frames"]["startup"]) / 60.0
 	var ac: float = float(mob_move["frames"]["active"]) / 60.0
 	var t: float = clampf((runner._t - su) / maxf(ac, 0.001), 0.0, 1.0)
-	var e: float = 1.0 - pow(1.0 - t, 3.0)
-	var p2: Vector2 = Vector2(mob_from.x, mob_from.z) + mob_dir * mob_total * e
-	if String(mob_move.get("trajectory", {}).get("primitive", "line")) == "s_curve":
-		p2 += mob_perp * mob_amp * sin(PI * 2.0 * mob_freq * t)
+	var d2: Vector2 = preload("res://scripts/core/trajectory_math.gd").position_at(mob_move, t, mob_total)
+	var p2: Vector2 = Vector2(mob_from.x, mob_from.z) + mob_dir * d2.x + mob_perp * d2.y
 	var np := Vector3(p2.x, maxf(0.8, position.y), p2.y)
 	var wall_bounce: bool = mob_move.get("trajectory", {}).get("wall_bounce", false)
 	if (not mob_bounced) and wall_bounce and is_inside_tree():
@@ -444,11 +442,14 @@ func _mob_advance() -> void:
 				mob_dir = reflect2(mob_dir, Vector2(n.x, n.z))
 				mob_perp = Vector2(-mob_dir.y, mob_dir.x)
 				mob_from = position
-				mob_total = mob_total * (1.0 - e)
+				mob_total = mob_total * (1.0 - t)
 	var fdelta := Vector2(np.x - position.x, np.z - position.z)
 	if fdelta.length() > 0.001:
 		facing = snap8(fdelta)
 	position = np
+
+static func traj_pos(md: Dictionary, t: float, total: float) -> Vector2:
+	return preload("res://scripts/core/trajectory_math.gd").position_at(md, t, total)
 
 static func reflect2(d: Vector2, n: Vector2) -> Vector2:
 	var nn := n.normalized()
