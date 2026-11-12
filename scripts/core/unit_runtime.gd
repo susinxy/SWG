@@ -502,6 +502,8 @@ func _visual(delta: float) -> void:
 			wedge_mesh.visible = false
 			if body_box_mesh != null:
 				body_box_mesh.visible = ph3 == "startup" or ph3 == "active"
+		elif body_box_mesh != null:
+			body_box_mesh.visible = false
 		elif ph3 == "startup" and wm is StandardMaterial3D:
 			wedge_mesh.visible = true
 			wm.albedo_color = Color(0.2, 0.45, 1.0, 0.55)

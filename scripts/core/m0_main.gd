@@ -24,6 +24,7 @@ var seg_b: ColorRect
 var seg_c: ColorRect
 var playhead: ColorRect
 var hud_label: Label
+var state_label: Label
 var cap_every := 3
 var cap_total := 120
 
@@ -119,6 +120,13 @@ func _ready() -> void:
 		_demo = true
 		DirAccess.make_dir_recursive_absolute("res://shots/e5")
 		_run_e5_demo()
+	if demomode == "tour":
+		_shot_dir = "tour"
+		cap_every = 3
+		cap_total = 420
+		_demo = true
+		DirAccess.make_dir_recursive_absolute("res://shots/tour")
+		_run_tour_demo()
 	if demomode == "mob1":
 		_shot_dir = "mob1"
 		cap_every = 3
@@ -301,6 +309,7 @@ func _build_hud() -> void:
 	seg_c = ColorRect.new(); seg_c.color = Color(0.55, 0.55, 0.6); seg_c.position = Vector2(12, 13); hud.add_child(seg_c)
 	playhead = ColorRect.new(); playhead.color = Color(1, 1, 1); playhead.size = Vector2(2, 28); playhead.position = Vector2(12, 11); hud.add_child(playhead)
 	hud_label = Label.new(); hud_label.position = Vector2(12, 36); hud.add_child(hud_label)
+	state_label = Label.new(); state_label.position = Vector2(12, 62); add_child(state_label)
 	hud.visible = false
 
 func _update_hud() -> void:
@@ -326,6 +335,40 @@ func _update_hud() -> void:
 func _run_demo() -> void:
 	await get_tree().create_timer(0.4).timeout
 	player.order_attack(dummy)
+
+func _run_tour_demo() -> void:
+	# 状态驱动巡礼: 每段等真实状态, 不靠固定等待估时长
+	await get_tree().create_timer(1.4).timeout                     # IDLE
+	player.move_to(Vector3(0.0, 0.0, 3.0))
+	while player.state == player.MOVE:
+		await get_tree().create_timer(0.1).timeout                 # MOVE 全程
+	await get_tree().create_timer(0.6).timeout                     # IDLE
+	player.order_attack(dummy)
+	var guard := 0
+	while player.state != player.ATTACK and guard < 100:
+		await get_tree().create_timer(0.1).timeout                 # 索敌走近
+		guard += 1
+	await get_tree().create_timer(1.0).timeout                     # ATTACK 刀光展示
+	while player.state == player.ATTACK:
+		await get_tree().create_timer(0.1).timeout
+	player.attack_target = null
+	player.take_hit(4.0, 2.0, Vector2(1, 0), 0.0)
+	await get_tree().create_timer(0.1).timeout                     # HITLIGHT 白闪
+	await get_tree().create_timer(0.8).timeout
+	player.take_hit(2.0, 999.0, Vector2(1, 0), 0.0)
+	while player.state == player.STAGGER:
+		await get_tree().create_timer(0.1).timeout                 # STAGGER 摇摆
+	await get_tree().create_timer(1.6).timeout                     # IDLE 但 BLEED:ON
+	player.inner = player.inner_max
+	player.cooldowns.clear()
+	player.start_mobility("yiwei", Vector3(0, 0, -5))
+	await get_tree().create_timer(0.15).timeout                    # MOBILITY 渡江
+	player.take_hit(2.0, 1.0, Vector2(0, -1), 300.0)
+	while player.state == player.KNOCKDOWN:
+		await get_tree().create_timer(0.1).timeout                 # KNOCKDOWN 截倒
+	await get_tree().create_timer(0.8).timeout                     # 起身 IDLE
+	player.take_hit(9999.0, 0.0, Vector2(0, -1), 0.0)
+	await get_tree().create_timer(2.0).timeout                     # DEAD 压扁
 
 func _run_mob_demo() -> void:
 	await get_tree().create_timer(0.4).timeout
@@ -441,6 +484,9 @@ func _physics_process(delta: float) -> void:
 	cam.position = p + Vector3(0, 14.0, 8.1) + jit
 	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)
 	_update_hud()
+	if _shot_dir == "tour" and state_label != null:
+		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}
+		state_label.text = "STATE: %s   BLEED: %s" % [str(names.get(player.state, "?")), "ON" if player.has_status("bleed") else "off"]
 	if _demo:
 		_frames += 1
 		var interval := cap_every
