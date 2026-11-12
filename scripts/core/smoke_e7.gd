@@ -125,5 +125,49 @@ func _initialize():
 	if gc.hp != hpc:
 		print("FAIL 轻功没守组")
 		fail += 1
+	# 10) 多组(3组)混战: 任意两组互打, 全同组全免伤
+	var u1 = _mk("res://data/units/shanzei.json", Vector3(0.6, 0, 0))
+	var u2 = _mk("res://data/units/shanzei.json", Vector3(0, 0, 0.6))
+	var u3 = _mk("res://data/units/shanzei.json", Vector3(-0.6, 0, -0.6))
+	u1.group = 5; u2.group = 6; u3.group = 7
+	var hp: Array = [u2.hp, u2.hp, u3.hp]
+	# u1打u2, u2打u3, u3打u1: 三对全跨组 → 全见血
+	for pair in [[u1, u2], [u2, u3], [u3, u1]]:
+		var atk = pair[0]; var vic = pair[1]
+		atk.scene_ref = null
+		atk.attack_target = vic
+		atk.cooldowns.clear(); atk.state = atk.IDLE
+		atk.swing_hit_ids.clear()
+		var fd: Vector3 = vic.position - atk.position
+		atk.facing = Vector2(fd.x, fd.z).normalized()
+		atk.start_attack("slash_l")
+		for i in 40:
+			atk.step(1.0 / 60.0, false)
+			vic.step(1.0 / 60.0, false)
+		if vic.hp >= hp[1]:
+			pass
+	if u2.hp >= 60.0 or u3.hp >= 60.0 or u1.hp >= 60.0:
+		print("FAIL 三组混战未全互伤 u1=", u1.hp, " u2=", u2.hp, " u3=", u3.hp)
+		fail += 1
+	# 全改同组: 再来一轮, 应零掉血
+	for u in [u1, u2, u3]:
+		u.group = 9
+		u.hp = 60.0
+		u.state = u.IDLE
+	var h0: float = u1.hp + u2.hp + u3.hp
+	for pair in [[u1, u2], [u2, u3], [u3, u1]]:
+		var atk = pair[0]; var vic = pair[1]
+		atk.attack_target = vic
+		atk.cooldowns.clear(); atk.state = atk.IDLE
+		atk.swing_hit_ids.clear()
+		var fd: Vector3 = vic.position - atk.position
+		atk.facing = Vector2(fd.x, fd.z).normalized()
+		atk.start_attack("slash_l")
+		for i in 40:
+			atk.step(1.0 / 60.0, false)
+			vic.step(1.0 / 60.0, false)
+	if absf((u1.hp + u2.hp + u3.hp) - h0) > 0.01:
+		print("FAIL 全同组竟有伤害")
+		fail += 1
 	print("SMOKE_E7 ", "PASS" if fail == 0 else "FAIL(%d)" % fail)
 	quit(0 if fail == 0 else 1)
