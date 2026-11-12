@@ -344,25 +344,23 @@ func _run_demo() -> void:
 	player.order_attack(dummy)
 
 func _run_e7_demo() -> void:
-	# 第一幕 1v1 山贼: 走位+出招+挨打会还手
+	# ⑤1v1: 山贼先攻三轮(玩家白闪受击), 玩家反击破韧, 收尾渡江
 	await get_tree().create_timer(0.8).timeout
 	dummy.free()
-	dummy = _make_unit(preload("res://scripts/core/unit_data.gd"), "res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(4.0, 0.0, 0.0))
+	dummy = _make_unit(preload("res://scripts/core/unit_data.gd"), "res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(2.5, 0.0, 0.0))
 	dummy.scene_ref = sv
+	_equip_sword(dummy)
 	dummy.is_ai = true
 	dummy.ai_target = player
-	# 玩家主动接近并普攻两轮, 观察山贼还手/被击退
-	for r in 2:
-		player.order_attack(dummy)
-		await get_tree().create_timer(2.4).timeout
-		player.attack_target = null
-		player.move_to(Vector3(-2.0, 0.0, 0.0))
-		await get_tree().create_timer(1.6).timeout
-	# 破韧山贼: 看它出血+我们趁它僵直(它恢复后继续打)
-	player.order_attack(dummy)
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(5.0).timeout          # 幕1: 山贼连攻, 玩家站着挨打(白闪/红闪/击退)
+	player.order_attack(dummy)                            # 幕2: 玩家反击
+	await get_tree().create_timer(3.4).timeout
 	player.attack_target = null
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(1.0).timeout            # 幕3: 破韧出血窗口(若已破)
+	player.inner = player.inner_max
+	player.cooldowns.clear()
+	player.start_mobility("yiwei", dummy.global_position + Vector3(2, 0, 0))
+	await get_tree().create_timer(2.2).timeout
 
 func _run_tour_demo() -> void:
 	# 状态驱动巡礼: 每段等真实状态, 不靠固定等待估时长

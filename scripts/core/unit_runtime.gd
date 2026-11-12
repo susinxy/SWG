@@ -346,6 +346,8 @@ func _ai_think(delta: float) -> void:
 	_ai_t -= delta
 	if _ai_t > 0.0:
 		return
+	if OS.get_environment("AI_DEBUG") != "":
+		print("AI_THINK id=", data.get("id", "?"), " state=", state, " ai_t0=", _ai_t + delta)
 	var prefs: Array = data.get("ai", {}).get("prefs", [])
 	_ai_t = float(data.get("ai", {}).get("think_interval_s", 0.4))
 	if ai_target == null or ai_target.state == DEAD:
@@ -380,7 +382,10 @@ func _ai_think(delta: float) -> void:
 				if r <= acc:
 					pick = k
 					break
-			if start_attack(String(pick)):
+			var okp := start_attack(String(pick))
+			if OS.get_environment("AI_DEBUG") != "":
+				print("AI_ROLL pick=", pick, " ok=", okp, " cd=", cooldowns)
+			if okp:
 				return
 
 func _step_move(delta: float, in_tree: bool) -> void:
