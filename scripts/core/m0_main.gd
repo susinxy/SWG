@@ -51,11 +51,19 @@ func _ready() -> void:
 	blit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	blit.texture = sv.get_texture()
 	var gm := ShaderMaterial.new()
-	gm.shader = load("res://shaders/grade.gdshader")
-	var g: Dictionary = st.get("grade", {})
-	gm.set_shader_parameter("dark_sat", float(g.get("dark_sat", 1.0)))
-	gm.set_shader_parameter("danger_boost", float(g.get("danger_boost", 1.0)))
-	gm.set_shader_parameter("quantize", float(g.get("quantize", 0)))
+	var lut_path := String(st.get("lut", ""))
+	if lut_path != "" and FileAccess.file_exists(lut_path):
+		# LUT 路线(业界标准): 美术在调色软件出 .cube, 换表即换风格
+		gm.shader = load("res://shaders/lut.gdshader")
+		gm.set_shader_parameter("lut", preload("res://scripts/core/lut_loader.gd").load_cube(lut_path))
+		gm.set_shader_parameter("intensity", float(st.get("lut_intensity", 1.0)))
+	else:
+		# 回退: 三参数简化档(中性默认)
+		gm.shader = load("res://shaders/grade.gdshader")
+		var g: Dictionary = st.get("grade", {})
+		gm.set_shader_parameter("dark_sat", float(g.get("dark_sat", 1.0)))
+		gm.set_shader_parameter("danger_boost", float(g.get("danger_boost", 1.0)))
+		gm.set_shader_parameter("quantize", float(g.get("quantize", 0)))
 	blit.material = gm
 	add_child(blit)
 	# D1 显示设置: user://settings.cfg (窗口尺寸/全屏), 与风格画布互不干扰

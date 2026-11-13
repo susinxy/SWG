@@ -48,5 +48,7 @@
    "size": 0.5,
    "life": 0.35
   }
- }
+ },
+ "lut": "res://art/luts/neutral.cube",
+ "lut_intensity": 1.0
 }
