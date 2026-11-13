@@ -1,0 +1,52 @@
+{
+ "canvas": [
+  960,
+  540
+ ],
+ "debug_visuals": true,
+ "grade": {
+  "dark_sat": 0.85,
+  "danger_boost": 1.2,
+  "quantize": 0
+ },
+ "sky": {
+  "top": [
+   53,
+   44,
+   89
+  ],
+  "mid": [
+   130,
+   78,
+   101
+  ],
+  "horizon": [
+   255,
+   244,
+   192
+  ],
+  "bands": 6
+ },
+ "fx": {
+  "spark": {
+   "texture": "",
+   "size": 1.0,
+   "life": 0.13
+  },
+  "mobburst": {
+   "texture": "",
+   "size": 0.5,
+   "life": 0.12
+  },
+  "drip": {
+   "texture": "",
+   "size": 0.45,
+   "life": 0.5
+  },
+  "trail": {
+   "texture": "",
+   "size": 0.5,
+   "life": 0.35
+  }
+ }
+}

@@ -3,6 +3,13 @@ const URScript = preload("res://scripts/core/unit_runtime.gd")
 # M0 试玩场景 v2（队列②打击反馈版）：点地走、点木桩追击连砍、命中微顿+震屏+血条+破韧僵直
 # DEMO=hit：脚本化走向木桩连砍并录帧
 
+static var STYLE = null
+static func style_cfg() -> Dictionary:
+	if STYLE == null:
+		var f := FileAccess.open("res://data/config/style.json", FileAccess.READ)
+		STYLE = JSON.parse_string(f.get_as_text())
+	return STYLE
+
 var sv: SubViewport
 var cam: Camera3D
 var player = null
@@ -31,8 +38,10 @@ var cap_every := 3
 var cap_total := 120
 
 func _ready() -> void:
+	var st := style_cfg()
 	sv = SubViewport.new()
-	sv.size = Vector2i(640, 360)
+	var cv: Array = st.get("canvas", [960, 540])
+	sv.size = Vector2i(int(cv[0]), int(cv[1]))
 	sv.transparent_bg = false
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
@@ -41,7 +50,22 @@ func _ready() -> void:
 	blit.stretch_mode = TextureRect.STRETCH_SCALE
 	blit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	blit.texture = sv.get_texture()
+	var gm := ShaderMaterial.new()
+	gm.shader = load("res://shaders/grade.gdshader")
+	var g: Dictionary = st.get("grade", {})
+	gm.set_shader_parameter("dark_sat", float(g.get("dark_sat", 1.0)))
+	gm.set_shader_parameter("danger_boost", float(g.get("danger_boost", 1.0)))
+	gm.set_shader_parameter("quantize", float(g.get("quantize", 0)))
+	blit.material = gm
 	add_child(blit)
+	# D1 显示设置: user://settings.cfg (窗口尺寸/全屏), 与风格画布互不干扰
+	var sc := {}
+	if FileAccess.file_exists("user://settings.cfg"):
+		sc = JSON.parse_string(FileAccess.open("user://settings.cfg", FileAccess.READ).get_as_text())
+	var wsz: Array = sc.get("window", [int(cv[0]) * 2, int(cv[1]) * 2])
+	DisplayServer.window_set_size(Vector2i(int(wsz[0]), int(wsz[1])))
+	if bool(sc.get("fullscreen", false)):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -84,11 +108,13 @@ func _ready() -> void:
 		heavy.scene_ref = sv
 		_e5_rows.append(heavy)
 	_equip_sword(player)
-	_equip_wedge(player, 1.5, 120.0)
+	if style_cfg().get("debug_visuals", true):
+		_equip_wedge(player, 1.5, 120.0)
 	_equip_poise_bar(player)
 	_equip_poise_bar(dummy)
 	_equip_inner_bar(player)
-	_equip_mob_box(player)
+	if style_cfg().get("debug_visuals", true):
+		_equip_mob_box(player)
 	player.scene_ref = sv
 	dummy.scene_ref = sv
 	player.hit_landed.connect(_on_hit_landed)
@@ -185,17 +211,31 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	var u = preload("res://scripts/core/unit_runtime.gd").new()
 	u.setup(raw)
 	u.position = pos
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.7, 1.6, 0.5)
-	mi.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mi.material_override = mat
-	mi.position = Vector3(0, 0.8, 0)
-	u.add_child(mi)
-	u.body_mesh = mi
-	u.base_color = col
+	# A1 外观接入: JSON 有 visual(glb) → 用模型+自带材质; 无 → 回退方块人
+	var vp: String = String(raw.get("visual", ""))
+	var used_glb := false
+	if vp != "" and ResourceLoader.exists(vp):
+		var ps := load(vp) as PackedScene
+		if ps != null:
+			var inst := ps.instantiate()
+			u.add_child(inst)
+			var mesh := _find_mesh_instance(inst)
+			if mesh != null:
+				u.body_mesh = mesh
+				u.base_color = col
+				used_glb = true
+	if not used_glb:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.7, 1.6, 0.5)
+		mi.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = col
+		mi.material_override = mat
+		mi.position = Vector3(0, 0.8, 0)
+		u.add_child(mi)
+		u.body_mesh = mi
+		u.base_color = col
 	var cs := CollisionShape3D.new()
 	var shp := BoxShape3D.new()
 	shp.size = Vector3(0.7, 1.6, 0.5)
@@ -224,6 +264,15 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.bar_fill = fill
 	sv.add_child(u)
 	return u
+
+func _find_mesh_instance(n: Node) -> MeshInstance3D:
+	if n is MeshInstance3D:
+		return n as MeshInstance3D
+	for c in n.get_children():
+		var r := _find_mesh_instance(c)
+		if r != null:
+			return r
+	return null
 
 func _equip_sword(u) -> void:
 	var pivot := Node3D.new()
@@ -349,6 +398,9 @@ func _build_hud() -> void:
 	hud.visible = false
 
 func _update_hud() -> void:
+	if not style_cfg().get("debug_visuals", true):
+		hud.visible = false
+		return
 	var atkr = player if player.state == 2 else (dummy if (dummy != null and dummy.state == 2 and is_instance_valid(dummy)) else null)
 	if atkr != null and atkr.runner != null:
 		hud.visible = true
@@ -394,7 +446,8 @@ func _spawn_foe(path: String, col: Color, pos: Vector3):
 	var u = _make_unit(preload("res://scripts/core/unit_data.gd"), path, col, pos)
 	u.scene_ref = sv
 	_equip_sword(u)
-	_equip_wedge(u, 1.4, 110.0)
+	if style_cfg().get("debug_visuals", true):
+		_equip_wedge(u, 1.4, 110.0)
 	_equip_poise_bar(u)
 	u.is_ai = true
 	u.ai_target = player
@@ -429,7 +482,8 @@ func _run_e7_demo() -> void:
 	dummy = _make_unit(preload("res://scripts/core/unit_data.gd"), "res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(2.5, 0.0, 0.0))
 	dummy.scene_ref = sv
 	_equip_sword(dummy)
-	_equip_wedge(dummy, 1.4, 110.0)
+	if style_cfg().get("debug_visuals", true):
+		_equip_wedge(dummy, 1.4, 110.0)
 	_equip_poise_bar(dummy)
 	dummy.is_ai = true
 	dummy.ai_target = player
@@ -740,6 +794,8 @@ func _traj_points(from: Vector3, dest: Vector3, md: Dictionary) -> Array:
 	return pts
 
 func _update_aim_preview(mid: String, dest: Vector3) -> void:
+	if not style_cfg().get("debug_visuals", true):
+		return
 	var md: Dictionary = player.move_def(mid)
 	if md.is_empty():
 		return
@@ -804,6 +860,15 @@ func _spawn_mob_burst(target) -> void:
 	tw.tween_callback(s.queue_free)
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
+		var fm := not (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fm else DisplayServer.WINDOW_MODE_WINDOWED)
+		var fs := {}
+		if FileAccess.file_exists("user://settings.cfg"):
+			fs = JSON.parse_string(FileAccess.open("user://settings.cfg", FileAccess.READ).get_as_text())
+		fs["fullscreen"] = fm
+		var wf := FileAccess.open("user://settings.cfg", FileAccess.WRITE)
+		wf.store_string(JSON.stringify(fs))
 	if _demo:
 		return
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_RIGHT and ev.pressed:

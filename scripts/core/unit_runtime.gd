@@ -32,6 +32,7 @@ var runner = null
 var attack_target = null
 var swing_open := false
 var _knocked := false
+var _hitstop_t := 0.0
 var swing_hit_ids := {}
 var cooldowns := {}
 var body_mesh: MeshInstance3D = null
@@ -277,6 +278,12 @@ func _mob_knock() -> void:
 
 # ---------- 主步 ----------
 func step(delta: float, in_tree: bool) -> void:
+	# B: hitstop 命中定格(动画与推进冻结, 其余照常)
+	if _hitstop_t > 0.0:
+		_hitstop_t -= delta
+		if in_tree:
+			_visual(0.0)
+		return
 	state_t = maxf(0.0, state_t - delta)
 	if is_ai:
 		_ai_think(delta)
@@ -466,6 +473,15 @@ func _try_hits() -> void:
 	if m.is_empty():
 		return
 	var hb: Dictionary = m.get("hitbox", {})
+	# B: 关键帧判定区表(有则按当前active进度取段)
+	var hbs: Array = m.get("hitboxes", [])
+	if not hbs.is_empty():
+		var su0 := float(m.get("frames", {}).get("startup", 4)) / 60.0
+		var ac0 := float(m.get("frames", {}).get("active", 3)) / 60.0
+		var prog := clampf((runner._t - su0) / maxf(ac0, 0.001), 0.0, 0.999)
+		for seg in hbs:
+			if prog >= float(seg.get("t", 0)):
+				hb = seg
 	var HS = preload("res://scripts/core/hit_solver.gd")
 	var cands: Array = []
 	if scene_ref != null:
@@ -488,6 +504,10 @@ func _try_hits() -> void:
 		var dmg := float(m.get("damage", 1.0))
 		var pd := float(m.get("poise_damage", 3))
 		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool)
+		var hs := float(m.get("hitstop_frames", 0)) / 60.0
+		if hs > 0.0:
+			_hitstop_t = hs
+			node._hitstop_t = hs
 		if String(m.get("type", "")) == "attack":
 			inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
 		hit_landed.emit(node, dmg)
