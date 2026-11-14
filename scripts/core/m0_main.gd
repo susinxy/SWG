@@ -159,6 +159,10 @@ func _ready() -> void:
 		for u in _e5_rows:
 			if String(u.data.get("id", "")) != "muzhuang":
 				u.ai_target = player
+	if OS.get_environment("AI_DEBUG") != "" and player.body_mesh != null:
+		await get_tree().process_frame
+		var a: AABB = player.body_mesh.global_transform * player.body_mesh.get_aabb()
+		print("DBG_AABB size=", a.size, " pos=", a.position)
 	if demomode == "hit" or demomode == "hitn":
 		_normal = (demomode == "hitn")
 		_demo = true
@@ -238,6 +242,21 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 		if ps != null:
 			var inst := ps.instantiate()
 			u.add_child(inst)
+			# 播 idle 动画(不播会定格T-pose, 俯视下像"躺倒")
+			var ap := _find_anim_player(inst)
+			if ap != null:
+				var names2 := ap.get_animation_list()
+				var pick := ""
+				for want in ["Idle", "idle", "Idle_0"]:
+					if names2.has(want):
+						pick = want
+						break
+				if pick == "" and names2.size() > 0:
+					pick = names2[0]
+				if pick != "":
+					ap.play(pick)
+				if OS.get_environment("AI_DEBUG") != "":
+					print("DBG_ANIM ap_found=", ap != null, " list=", ap.get_animation_list() if ap != null else [], " pick=", pick, " playing=", ap.current_animation if ap != null else "-")
 			var mesh := _find_mesh_instance(inst)
 			if mesh != null:
 				u.body_mesh = mesh
@@ -283,6 +302,15 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.bar_fill = fill
 	sv.add_child(u)
 	return u
+
+func _find_anim_player(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n as AnimationPlayer
+	for c in n.get_children():
+		var r := _find_anim_player(c)
+		if r != null:
+			return r
+	return null
 
 func _find_mesh_instance(n: Node) -> MeshInstance3D:
 	if n is MeshInstance3D:

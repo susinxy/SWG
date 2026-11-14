@@ -10,8 +10,8 @@ void fragment() {
 	float s0 = floor(s);
 	float s1 = min(s0 + 1.0, float(slices - 1));
 	float fw = s - s0;
-	vec2 uv0 = vec2((c.r * (float(slices)-1.0) + s0 + 0.5) / float(slices * slices), c.g);
-	vec2 uv1 = vec2((c.r * (float(slices)-1.0) + s1 + 0.5) / float(slices * slices), c.g);
+	vec2 uv0 = vec2((s0 * float(slices) + c.r * (float(slices)-1.0) + 0.5) / float(slices * slices), (c.g * (float(slices)-1.0) + 0.5) / float(slices));
+	vec2 uv1 = vec2((s1 * float(slices) + c.r * (float(slices)-1.0) + 0.5) / float(slices * slices), (c.g * (float(slices)-1.0) + 0.5) / float(slices));
 	vec3 g0 = texture(lut, uv0).rgb;
 	vec3 g1 = texture(lut, uv1).rgb;
 	vec3 graded = mix(g0, g1, fw);
