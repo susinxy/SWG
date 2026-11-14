@@ -3,6 +3,9 @@ const URScript = preload("res://scripts/core/unit_runtime.gd")
 # M0 试玩场景 v2（队列②打击反馈版）：点地走、点木桩追击连砍、命中微顿+震屏+血条+破韧僵直
 # DEMO=hit：脚本化走向木桩连砍并录帧
 
+var force_visual := ""
+var force_scale := -1.0
+var force_yaw := -999.0
 static var STYLE = null
 static func style_cfg() -> Dictionary:
 	if STYLE == null:
@@ -76,6 +79,13 @@ func _build_lights() -> void:
 		sv.add_child(fm)
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--skin="):
+			force_visual = arg.trim_prefix("--skin=")
+		elif arg.begins_with("--sk_scale="):
+			force_scale = float(arg.trim_prefix("--sk_scale="))
+		elif arg.begins_with("--sk_yaw="):
+			force_yaw = float(arg.trim_prefix("--sk_yaw="))
 	var st := style_cfg()
 	sv = SubViewport.new()
 	# 画布尺寸 = 实际窗口 ÷ pixel_scale(风格旋钮): 1080P/4K 下像素块物理粗细一致
@@ -271,6 +281,14 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.position = pos
 	# A1 外观接入: JSON 有 visual(glb) → 用模型+自带材质; 无 → 回退方块人
 	var vp: String = String(raw.get("visual", ""))
+	if force_visual != "":
+		print("SKIN_REQ force=", force_visual, " scale=", force_scale, " yaw=", force_yaw)
+	if force_visual != "" and String(raw.get("id", "")) == "zhujiao":
+		vp = force_visual
+		if force_scale > 0.0:
+			raw["visual_scale"] = force_scale
+		if force_yaw > -99.0:
+			raw["visual_yaw"] = force_yaw
 	var used_glb := false
 	if vp != "" and ResourceLoader.exists(vp):
 		var ps := load(vp) as PackedScene
