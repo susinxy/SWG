@@ -50,5 +50,6 @@
   }
  },
  "lut": "res://art/luts/neutral.cube",
- "lut_intensity": 1.0
+ "lut_intensity": 1.0,
+ "pixel_scale": 3
 }

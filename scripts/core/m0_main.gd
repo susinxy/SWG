@@ -40,8 +40,19 @@ var cap_total := 120
 func _ready() -> void:
 	var st := style_cfg()
 	sv = SubViewport.new()
+	# 画布尺寸 = 实际窗口 ÷ pixel_scale(风格旋钮): 1080P/4K 下像素块物理粗细一致
+	var ps := int(st.get("pixel_scale", 3))
+	if ps < 1:
+		ps = 1
+	var wsize := DisplayServer.window_get_size()
 	var cv: Array = st.get("canvas", [960, 540])
-	sv.size = Vector2i(int(cv[0]), int(cv[1]))
+	var cw := int(cv[0])
+	if wsize.x >= cv[0]:
+		cw = int(wsize.x / ps)
+		var chh := int(wsize.y / ps)
+		sv.size = Vector2i(cw, chh)
+	else:
+		sv.size = Vector2i(cw, int(cv[1]))
 	sv.transparent_bg = false
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
