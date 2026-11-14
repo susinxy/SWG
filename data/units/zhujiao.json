@@ -178,5 +178,13 @@
  },
  "knock_resist": 80,
  "group": 1,
- "visual": ""
+ "visual": "res://art/units/robot.glb",
+ "visual_scale": 0.28,
+ "anim_map": {
+  "idle": "Idle",
+  "move": "Walking",
+  "attack": "Punch",
+  "hit": "Standing",
+  "dead": "Death"
+ }
 }

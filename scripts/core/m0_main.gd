@@ -276,9 +276,12 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 		var ps := load(vp) as PackedScene
 		if ps != null:
 			var inst := ps.instantiate()
+			var vs := float(raw.get("visual_scale", 1.0))
+			inst.scale = Vector3(vs, vs, vs)
 			u.add_child(inst)
 			# 播 idle 动画(不播会定格T-pose, 俯视下像"躺倒")
 			var ap := _find_anim_player(inst)
+			u.attach_anim(ap, raw.get("anim_map", {}))
 			if ap != null:
 				var names2 := ap.get_animation_list()
 				var pick := ""

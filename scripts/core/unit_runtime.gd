@@ -58,6 +58,9 @@ var knock_resist_max := 80.0
 var _kr_wait := 0.0
 var kb_pool := 0.0
 var scene_ref = null
+var _ap = null
+var _anim_map := {}
+var _anim_now := ""
 static var IMPULSE = null
 
 static func impulse_cfg() -> Dictionary:
@@ -91,6 +94,7 @@ func setup(d: Dictionary) -> void:
 	knock_resist_max = float(d.get("knock_resist", 80))
 	knock_resist = knock_resist_max
 	group = int(d.get("group", 0))
+	_anim_map = d.get("anim_map", {})
 	_ai_rng.randomize()
 	runner = preload("res://scripts/core/move_runner.gd").new()
 	runner.phase_changed.connect(_on_phase)
@@ -141,6 +145,18 @@ func _tick_statuses(delta: float) -> void:
 		died.emit(self)
 
 # ---------- 招式查询 ----------
+func attach_anim(ap, amap: Dictionary) -> void:
+	_ap = ap
+	_anim_map = amap
+
+func _set_anim(state_key: String) -> void:
+	if _ap == null:
+		return
+	var clip := String(_anim_map.get(state_key, ""))
+	if clip != "" and clip != _anim_now:
+		_anim_now = clip
+		_ap.play(clip)
+
 func _on_phase(p: String) -> void:
 	swing_open = (p == "active")
 	if swing_open:
@@ -287,6 +303,15 @@ func step(delta: float, in_tree: bool) -> void:
 	state_t = maxf(0.0, state_t - delta)
 	if is_ai:
 		_ai_think(delta)
+	# E9-B: 状态→动画映射
+	match state:
+		DEAD: _set_anim("dead")
+		KNOCKDOWN: _set_anim("dead")
+		STAGGER: _set_anim("hit")
+		ATTACK: _set_anim("attack")
+		MOVE: _set_anim("move")
+		MOBILITY: _set_anim("move")
+		_: _set_anim("idle")
 	# E5 抗击槽恢复
 	if knock_resist < knock_resist_max:
 		if _kr_wait > 0.0:
