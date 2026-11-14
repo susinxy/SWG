@@ -61,6 +61,7 @@ var scene_ref = null
 var _ap = null
 var _anim_map := {}
 var _anim_now := ""
+var _anim_locked := false
 static var IMPULSE = null
 
 static func impulse_cfg() -> Dictionary:
@@ -303,6 +304,19 @@ func step(delta: float, in_tree: bool) -> void:
 	state_t = maxf(0.0, state_t - delta)
 	if is_ai:
 		_ai_think(delta)
+	# E9-B铁律①: 攻击/轻功期间动画进度锁死招式进度(整段clip映射招式时长, 拳头必落判定窗)
+	var busy := state == ATTACK or state == MOBILITY
+	if busy and _ap != null and _anim_now != "" and runner != null:
+		var clip: Animation = _ap.get_animation(_anim_now)
+		if clip != null and clip.length > 0.01:
+			var f: Dictionary = runner.move.get("frames", {})
+			var tot := (float(f.get("startup", 4)) + float(f.get("active", 3)) + float(f.get("recovery", 8))) / 60.0
+			_ap.seek(clip.length * clampf(runner._t / maxf(tot, 0.01), 0.0, 0.999), true)
+			_anim_locked = true
+	elif _anim_locked and not busy:
+		_anim_locked = false
+		if _ap != null:
+			_ap.play(_anim_now)
 	# E9-B: 状态→动画映射
 	match state:
 		DEAD: _set_anim("dead")
