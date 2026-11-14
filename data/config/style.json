@@ -51,5 +51,67 @@
  },
  "lut": "res://art/luts/neutral.cube",
  "lut_intensity": 1.0,
- "pixel_scale": 3
+ "pixel_scale": 3,
+ "time_of_day": "day",
+ "light_presets": {
+  "day": {
+   "sun_energy": 0.9,
+   "sun_color": [
+    1.0,
+    1.0,
+    0.95
+   ],
+   "ambient_energy": 0.7,
+   "bg": [
+    0.55,
+    0.65,
+    0.72
+   ],
+   "fires": []
+  },
+  "night": {
+   "sun_energy": 0.15,
+   "sun_color": [
+    0.5,
+    0.6,
+    0.9
+   ],
+   "ambient_energy": 0.18,
+   "bg": [
+    0.08,
+    0.1,
+    0.16
+   ],
+   "fires": [
+    {
+     "pos": [
+      2.5,
+      1.2,
+      2.0
+     ],
+     "color": [
+      1.0,
+      0.55,
+      0.2
+     ],
+     "energy": 2.2,
+     "range": 6.0
+    },
+    {
+     "pos": [
+      -3.0,
+      1.2,
+      -2.0
+     ],
+     "color": [
+      1.0,
+      0.5,
+      0.15
+     ],
+     "energy": 1.8,
+     "range": 5.0
+    }
+   ]
+  }
+ }
 }

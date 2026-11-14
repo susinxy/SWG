@@ -37,6 +37,44 @@ var state_label: Label
 var cap_every := 3
 var cap_total := 120
 
+func _build_lights() -> void:
+	var st := style_cfg()
+	var preset: Dictionary = st.get("light_presets", {}).get(String(st.get("time_of_day", "day")), {})
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 35, 0)
+	sun.light_energy = float(preset.get("sun_energy", 0.9))
+	var sc: Array = preset.get("sun_color", [1, 1, 0.95])
+	sun.light_color = Color(float(sc[0]), float(sc[1]), float(sc[2]))
+	sv.add_child(sun)
+	var we: WorldEnvironment = null
+	for c in sv.get_children():
+		if c is WorldEnvironment:
+			we = c
+	if we != null:
+		we.environment.ambient_light_energy = float(preset.get("ambient_energy", 0.7))
+		var bg: Array = preset.get("bg", [0.55, 0.65, 0.72])
+		we.environment.background_color = Color(float(bg[0]), float(bg[1]), float(bg[2]))
+	for fire in preset.get("fires", []):
+		var ol := OmniLight3D.new()
+		var fp: Array = fire["pos"]
+		ol.position = Vector3(float(fp[0]), float(fp[1]), float(fp[2]))
+		var fc: Array = fire.get("color", [1, 0.5, 0.2])
+		ol.light_color = Color(float(fc[0]), float(fc[1]), float(fc[2]))
+		ol.light_energy = float(fire.get("energy", 2.0))
+		ol.omni_range = float(fire.get("range", 5.0))
+		sv.add_child(ol)
+		# 火堆本体占位(发光小方块)
+		var fm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.3, 0.3, 0.3)
+		fm.mesh = bm
+		var fmat := StandardMaterial3D.new()
+		fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		fmat.albedo_color = Color(1.0, 0.6, 0.2)
+		fm.material_override = fmat
+		fm.position = ol.position
+		sv.add_child(fm)
+
 func _ready() -> void:
 	var st := style_cfg()
 	sv = SubViewport.new()
@@ -94,10 +132,7 @@ func _ready() -> void:
 	env.ambient_light_energy = 0.7
 	we.environment = env
 	sv.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 35, 0)
-	sun.light_energy = 0.9
-	sv.add_child(sun)
+	_build_lights()
 	_static_box(Vector3(0, -0.15, 0), Vector3(40, 0.3, 40), Color(0.34, 0.40, 0.28))
 	_static_box(Vector3(-6, 0.9, -4), Vector3(3, 1.8, 3), Color(0.50, 0.45, 0.38))
 	_static_box(Vector3(7, 1.2, -6), Vector3(2.5, 2.4, 2.5), Color(0.42, 0.46, 0.52))
