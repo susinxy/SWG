@@ -1,0 +1,10 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+S1 load
+S2 inst
+S3 await done
+FIX_HIPS tracks=6
+FIX_SWORD anchored local=(0.05146, -0.629003, 1.428657)
+S4 hips fixed
+S5 packed
+SAVE err=0
