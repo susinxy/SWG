@@ -306,12 +306,12 @@ func step(delta: float, in_tree: bool) -> void:
 		_ai_think(delta)
 	# E9-B铁律①: 攻击/轻功期间动画进度锁死招式进度(整段clip映射招式时长, 拳头必落判定窗)
 	var busy := state == ATTACK or state == MOBILITY
-	if busy and _ap != null and _anim_now != "" and runner != null:
+	if busy and _ap != null and _anim_now != "" and runner != null and OS.get_environment("NOLOCK") == "":
 		var clip: Animation = _ap.get_animation(_anim_now)
 		if clip != null and clip.length > 0.01:
 			var f: Dictionary = runner.move.get("frames", {})
 			var tot := (float(f.get("startup", 4)) + float(f.get("active", 3)) + float(f.get("recovery", 8))) / 60.0
-			_ap.seek(clip.length * clampf(runner._t / maxf(tot, 0.01), 0.0, 0.999), true)
+			_ap.seek(clip.length * clampf(runner._t / maxf(tot, 0.01), 0.0, 0.999))
 			_anim_locked = true
 	elif _anim_locked and not busy:
 		_anim_locked = false
