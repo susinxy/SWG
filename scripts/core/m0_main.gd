@@ -865,6 +865,10 @@ func _spawn_drip(unit) -> void:
 	tw.tween_callback(s.queue_free)
 
 func _spawn_spark(target) -> void:
+	# 分层定案(主人 11-15 22:46): 本弧光=判定生效时刻的调试可视化(与扇形wedge配对: 扇形=范围, 弧光=时机),
+	# 随 debug_visuals 开关; 真剑光属美术VFX资产位, 将来走招式表 texture 字段接入, 不占此层。
+	if not style_cfg().get("debug_visuals", true):
+		return
 	if target == null or not (target is Node3D):
 		return
 	if player.state == player.MOBILITY:
