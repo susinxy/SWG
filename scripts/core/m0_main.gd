@@ -171,7 +171,8 @@ func _ready() -> void:
 		var heavy = _make_unit(UD, "res://data/units/muzhuang_heavy.json", Color(0.7, 0.15, 0.5), Vector3(0, 0, 6.0))
 		heavy.scene_ref = sv
 		_e5_rows.append(heavy)
-	_equip_sword(player)
+	if not _equip_real_sword(player):
+		_equip_sword(player)
 	if style_cfg().get("debug_visuals", true):
 		_equip_wedge(player, 1.5, 120.0)
 	_equip_poise_bar(player)
@@ -378,6 +379,60 @@ func _find_mesh_instance(n: Node) -> MeshInstance3D:
 		if r != null:
 			return r
 	return null
+
+func _equip_real_sword(u) -> bool:
+	# 真剑上手: 骨架有mixamorig_RightHand且剑网格资源在 → BoneAttachment3D握进掌心
+	var sk: Skeleton3D = null
+	var st: Array = [u]
+	while not st.is_empty() and sk == null:
+		var c = st.pop_back()
+		if c is Skeleton3D:
+			sk = c as Skeleton3D
+		for cc in c.get_children():
+			st.append(cc)
+	if sk == null or sk.find_bone("mixamorig_RightHand") < 0:
+		return false
+	if not ResourceLoader.exists("res://art/units/maria_sword.mesh.res"):
+		return false
+	var mesh := load("res://art/units/maria_sword.mesh.res") as ArrayMesh
+	if mesh == null:
+		return false
+	var verts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var p0: Vector3 = verts[0]
+	var p1: Vector3 = verts[0]
+	for v in verts:
+		if v.distance_to(p0) > p0.distance_to(p1):
+			p1 = v
+		if v.distance_to(p1) > p1.distance_to(p0):
+			p0 = v
+	# 柄端=离骨架原点更近的极端点; 剑身指向另一端
+	var grip := p1
+	var tip := p0
+	if p0.length() < p1.length():
+		grip = p0
+		tip = p1
+	var d: Vector3 = (tip - grip).normalized()
+	var hand := sk.find_bone("mixamorig_RightHand")
+	var hr: Transform3D = _bone_global_rest(sk, hand)
+	var R := Basis(Quaternion(d, hr.basis.y))
+	var T_sk := Transform3D(R, hr.origin - R * grip)
+	var att := BoneAttachment3D.new()
+	att.bone_name = "mixamorig_RightHand"
+	sk.add_child(att)
+	var sw := MeshInstance3D.new()
+	sw.mesh = mesh
+	att.add_child(sw)
+	sw.transform = hr.affine_inverse() * T_sk
+	print("REAL_SWORD on grip=", grip, " blade=", d, " hr_org=", hr.origin)
+	return true
+
+func _bone_global_rest(sk: Skeleton3D, idx: int) -> Transform3D:
+	var t: Transform3D = sk.get_bone_rest(idx)
+	var p := sk.get_bone_parent(idx)
+	while p >= 0:
+		t = sk.get_bone_rest(p) * t
+		p = sk.get_bone_parent(p)
+	return t
 
 func _equip_sword(u) -> void:
 	var pivot := Node3D.new()
