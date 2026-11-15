@@ -178,14 +178,14 @@
  },
  "knock_resist": 80,
  "group": 1,
- "visual": "res://art/units/robot.glb",
- "visual_scale": 0.35,
+ "visual": "res://art/units/maria_scene.tscn",
+ "visual_scale": 1.0,
  "anim_map": {
   "idle": "Idle",
-  "move": "Walking",
-  "attack": "Punch",
-  "hit": "Standing",
+  "move": "Run",
+  "attack": "Slash",
+  "hit": "Reaction",
   "dead": "Death"
  },
- "visual_yaw": 90
+ "visual_yaw": 0
 }
