@@ -18,6 +18,8 @@ var prev_state: int = IDLE
 var state_t := 0.0
 var move_target := Vector3.ZERO
 var facing := Vector2(0.0, -1.0)
+var visual_root: Node3D = null  # 骨骼场景整体旋转用(骨+皮+武器锚点同步转), 缺省回退 body_mesh
+var visual_yaw_offset := 0.0    # 资产前向轴补丁(表域 visual_yaw 传入)
 var velocity2 := Vector2.ZERO
 var kb := Vector2.ZERO
 var statuses := {}
@@ -564,15 +566,16 @@ func snap8(d: Vector2) -> Vector2:
 
 func _visual(delta: float) -> void:
 	if body_mesh != null:
-		var yaw := atan2(-facing.x, -facing.y)
-		body_mesh.rotation.y = lerp_angle(body_mesh.rotation.y, yaw, minf(1.0, 12.0 * delta))
+		var rn: Node3D = visual_root if visual_root != null else body_mesh
+		var yaw := atan2(-facing.x, -facing.y) + visual_yaw_offset
+		rn.rotation.y = lerp_angle(rn.rotation.y, yaw, minf(1.0, 12.0 * delta))
 		# 击退翻滚: 绕飞行轴向侧滚(俯视可读), 停稳缓起回正
 		if kb.length() > 1.0:
-			body_mesh.rotation.z += minf(3.5, kb.length()) * delta * 1.1
+			rn.rotation.z += minf(3.5, kb.length()) * delta * 1.1
 		elif _knocked:
 			_knocked = false
-		if not _knocked and kb.length() <= 1.0 and state != KNOCKDOWN and state != DEAD and absf(body_mesh.rotation.z) > 0.02 and state != STAGGER:
-			body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, 0.0, minf(1.0, 2.5 * delta))
+		if not _knocked and kb.length() <= 1.0 and state != KNOCKDOWN and state != DEAD and absf(rn.rotation.z) > 0.02 and state != STAGGER:
+			rn.rotation.z = lerp_angle(rn.rotation.z, 0.0, minf(1.0, 2.5 * delta))
 		var m = body_mesh.material_override
 		if m is StandardMaterial3D:
 			match state:
@@ -585,16 +588,16 @@ func _visual(delta: float) -> void:
 				STAGGER:
 					var blink := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.02)
 					m.albedo_color = base_color.lerp(Color(1.0, 1.0, 1.0), blink)
-					body_mesh.rotation.z = sin(float(Time.get_ticks_msec()) * 0.03) * 0.16
+					rn.rotation.z = sin(float(Time.get_ticks_msec()) * 0.03) * 0.16
 				KNOCKDOWN:
 					m.albedo_color = base_color.lerp(Color(0.6, 0.6, 0.6), 0.5)
-					body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, 0.7, minf(1.0, 8.0 * delta))
+					rn.rotation.z = lerp_angle(rn.rotation.z, 0.7, minf(1.0, 8.0 * delta))
 				DEAD:
 					m.albedo_color = base_color.lerp(Color(0.35, 0.35, 0.35), 0.85)
 					body_mesh.scale = body_mesh.scale.lerp(Vector3(1.25, 0.22, 1.25), minf(1.0, 6.0 * delta))
 				_:
 					m.albedo_color = m.albedo_color.lerp(base_color, minf(1.0, 10.0 * delta))
-					body_mesh.rotation.z = lerp_angle(body_mesh.rotation.z, 0.0, minf(1.0, 10.0 * delta))
+					rn.rotation.z = lerp_angle(rn.rotation.z, 0.0, minf(1.0, 10.0 * delta))
 		if sword_mesh != null and runner != null:
 			var ph: String = runner.phase if (state == ATTACK or state == MOBILITY) else ""
 			var f: Dictionary = runner.move.get("frames", {}) if (state == ATTACK or state == MOBILITY) else {}
