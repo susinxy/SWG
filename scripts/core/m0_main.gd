@@ -35,6 +35,9 @@ var base_ts := 1.0
 var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
+var _rmb_held := false
+var _rmb_t := 0.0
+var _mouse_pos := Vector2.ZERO
 var _mob_in := false
 var _aiming := ""
 var _aim_mesh = null
@@ -213,6 +216,11 @@ func _ready() -> void:
 		for u in _e5_rows:
 			if String(u.data.get("id", "")) != "muzhuang":
 				u.ai_target = player
+	if OS.get_environment("AI_DEBUG") != "" and player != null:
+		await get_tree().create_timer(10.0).timeout
+		print("DBG_PLAYER hp=", player.hp, " state=", player.state, " pos=", player.global_position)
+		for u in _e5_rows:
+			print("DBG_FOE id=", u.data.get("id","?"), " hp=", u.hp, " state=", u.state, " pos=", u.global_position)
 	if OS.get_environment("AI_DEBUG") != "" and player.body_mesh != null:
 		await get_tree().process_frame
 		var a: AABB = player.body_mesh.global_transform * player.body_mesh.get_aabb()
@@ -781,6 +789,7 @@ func _run_mob2_demo() -> void:
 		await get_tree().create_timer(2.2).timeout
 
 func _physics_process(delta: float) -> void:
+	_rmb_follow(delta)
 	for r in _e5_rows:
 		r.step(delta, true)
 	# 轻功: 进入状态当帧先画预期轨迹(线头钉在起手位), 再推进移动
@@ -1047,18 +1056,41 @@ func _unhandled_input(ev: InputEvent) -> void:
 		wf.store_string(JSON.stringify(fs))
 	if _demo:
 		return
-	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_RIGHT and ev.pressed:
-		var o: Vector3 = cam.project_ray_origin(ev.position)
-		var d: Vector3 = cam.project_ray_normal(ev.position)
-		var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
-		q.collision_mask = 1
-		var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
-		if not hit.is_empty() and hit["collider"] is URScript:
-			player.order_attack(hit["collider"])
-		else:
-			var pt := _ground_point(o, d)
-			if pt != Vector3.INF:
-				player.move_to(pt)
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_RIGHT:
+		_rmb_held = ev.pressed
+		if ev.pressed:
+			var o: Vector3 = cam.project_ray_origin(ev.position)
+			var d: Vector3 = cam.project_ray_normal(ev.position)
+			var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
+			q.collision_mask = 1
+			var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
+			if not hit.is_empty() and hit["collider"] is URScript:
+				player.order_attack(hit["collider"])
+			else:
+				var pt := _ground_point(o, d)
+				if pt != Vector3.INF:
+					player.move_to(pt)
+	if ev is InputEventMouseMotion:
+		_mouse_pos = ev.position
+
+func _rmb_follow(delta: float) -> void:
+	# 主人11-16定: 按住右键=持续追最新光标地面点(免点击点击点击)
+	if not _rmb_held or _demo or player == null:
+		return
+	var o: Vector3 = cam.project_ray_origin(_mouse_pos)
+	var d: Vector3 = cam.project_ray_normal(_mouse_pos)
+	var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
+	q.collision_mask = 1
+	var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit["collider"] is URScript:
+		player.order_attack(hit["collider"])
+		return
+	var pt := _ground_point(o, d)
+	if pt != Vector3.INF:
+		_rmb_t -= delta
+		if _rmb_t <= 0.0:
+			_rmb_t = 0.15
+			player.move_to(pt)
 
 func _ground_point(o: Vector3, d: Vector3) -> Vector3:
 	if absf(d.y) < 0.0001:

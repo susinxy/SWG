@@ -51,8 +51,7 @@
    {
     "when": "in_range",
     "roll": {
-     "slash_l": 60,
-     "smash_h": 25
+     "dart_l": 100
     }
    }
   ]
@@ -63,5 +62,6 @@
  },
  "display_name": "yesha",
  "input_source": "ai",
- "group": 2
+ "group": 2,
+ "speed": 4.6
 }

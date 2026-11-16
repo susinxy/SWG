@@ -85,5 +85,6 @@
  },
  "display_name": "shanzei",
  "input_source": "ai",
- "group": 2
+ "group": 2,
+ "speed": 3.4
 }

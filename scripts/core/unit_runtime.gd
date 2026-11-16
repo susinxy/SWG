@@ -89,6 +89,7 @@ signal bleed_tick(unit)
 
 func setup(d: Dictionary) -> void:
 	data = d
+	speed = float(d.get("speed", 4.2))  # 表域: 单位身份速度(铁塔汉慢/夜煞快), 缺省回退
 	hp = float(d["resources"]["hp"]["max"])
 	poise_max = float(d["resources"].get("poise", {}).get("max", 0))
 	poise = poise_max

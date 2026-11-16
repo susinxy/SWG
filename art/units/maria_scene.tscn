@@ -609,6 +609,7 @@ tracks/52/keys = PackedFloat32Array(0, 1, 0.48293513, 1.861736e-05, 0.0002558013
 [sub_resource type="Animation" id="Animation_6r8sg"]
 resource_name = "mixamo_com"
 length = 3.6666666666666665
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
@@ -1352,6 +1353,7 @@ tracks/51/keys = PackedFloat32Array(0, 1, 0.070596375, -5.322968e-08, 0.00860620
 [sub_resource type="Animation" id="Animation_p8ume"]
 resource_name = "mixamo_com"
 length = 0.5333333333333333
+loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = true
 tracks/0/enabled = true
