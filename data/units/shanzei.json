@@ -84,8 +84,15 @@
   "bleed_dps": 6,
   "damage_taken_mult": 1.25
  },
- "display_name": "shanzei",
+ "display_name": "山贼",
  "input_source": "ai",
  "group": 2,
- "speed": 3.4
+ "speed": 3.4,
+ "visual": "res://art/units/barbarian_scene.tscn",
+ "visual_scale": 1.0,
+ "visual_yaw": 180,
+ "anim_map": {
+  "idle": "Idle",
+  "attack": "Attack"
+ }
 }

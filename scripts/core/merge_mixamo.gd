@@ -62,9 +62,9 @@ func _initialize():
 				ap.add_animation_library(&"", lib)
 		if lib.has_animation(StringName(clip_name)):
 			lib.remove_animation(StringName(clip_name))
-		lib.add_animation(StringName(clip_name)
-		if name in ["Idle", "Run"]:
-			dst.loop_mode = Animation.LOOP_LINEAR, dst)
+		if clip_name in ["Idle", "Run"]:
+			dst.loop_mode = Animation.LOOP_LINEAR
+		lib.add_animation(StringName(clip_name), dst)
 		print("CLIP ", clip_name, " tracks=", dst.get_track_count())
 		aroot.free()
 	await process_frame
