@@ -210,12 +210,9 @@ func _ready() -> void:
 		dummy.is_ai = false
 		dummy.group = 0
 		_e5_rows.erase(dummy)
-		_spawn_foe("res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(-4.0, 0.0, 3.0))
-		_spawn_foe("res://data/units/tiezhang.json", Color(0.55, 0.45, 0.6), Vector3(4.5, 0.0, 4.0))
-		_spawn_foe("res://data/units/yesha.json", Color(0.35, 0.35, 0.38), Vector3(0.0, 0.0, 6.5))
-		for u in _e5_rows:
-			if String(u.data.get("id", "")) != "muzhuang":
-				u.ai_target = player
+		# v15主人指令: 基础移动手感未验收前, 敌人全撤场只留木桩(干扰项清零, 一单一验)
+		# 回归待主人点头: shanzei/tiezhang/yesha 三敌见 git 历史
+		pass
 	if OS.get_environment("AI_DEBUG") != "" and player != null:
 		await get_tree().create_timer(10.0).timeout
 		print("DBG_PLAYER hp=", player.hp, " state=", player.state, " pos=", player.global_position)
@@ -815,7 +812,7 @@ func _physics_process(delta: float) -> void:
 				player.move_to(player.global_position, "human")
 			_aiming = "shenling"
 		elif _aiming != "":
-			var mp := get_viewport().get_mouse_position()
+			var mp := _sv_mouse(get_viewport().get_mouse_position())
 			var o: Vector3 = cam.project_ray_origin(mp)
 			var d3: Vector3 = cam.project_ray_normal(mp)
 			var pt := _ground_point(o, d3)
@@ -825,7 +822,7 @@ func _physics_process(delta: float) -> void:
 			_aiming = ""
 			_clear_aim_mesh()
 		if _aiming != "" and player.state != player.MOBILITY:
-			var mp2 := get_viewport().get_mouse_position()
+			var mp2 := _sv_mouse(get_viewport().get_mouse_position())
 			var o2: Vector3 = cam.project_ray_origin(mp2)
 			var d2: Vector3 = cam.project_ray_normal(mp2)
 			var pt2 := _ground_point(o2, d2)
@@ -1067,8 +1064,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_RIGHT:
 		_rmb_held = ev.pressed
 		if ev.pressed:
-			var o: Vector3 = cam.project_ray_origin(ev.position)
-			var d: Vector3 = cam.project_ray_normal(ev.position)
+			var mpc := _sv_mouse(ev.position)
+			var o: Vector3 = cam.project_ray_origin(mpc)
+			var d: Vector3 = cam.project_ray_normal(mpc)
 			var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
 			q.collision_mask = 1
 			var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
@@ -1124,8 +1122,9 @@ func _rmb_follow(delta: float) -> void:
 	# v14瞄准优先(主人12:50): 进Q/E选向即停移动追逐, 否则角色吞光标, 方向不跟手
 	if not _rmb_held or _demo or player == null or _aiming != "":
 		return
-	var o: Vector3 = cam.project_ray_origin(_mouse_pos)
-	var d: Vector3 = cam.project_ray_normal(_mouse_pos)
+	var mfc := _sv_mouse(_mouse_pos)
+	var o: Vector3 = cam.project_ray_origin(mfc)
+	var d: Vector3 = cam.project_ray_normal(mfc)
 	var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
 	q.collision_mask = 1
 	var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
@@ -1135,6 +1134,14 @@ func _rmb_follow(delta: float) -> void:
 	var pt := _ground_point(o, d)
 	if pt != Vector3.INF:
 		_resolve_order(pt)  # 逐帧重定向(v12跟手: 0.15s节流=台阶感来源, 业界按住=每帧)
+
+func _sv_mouse(win_pos: Vector2) -> Vector2:
+	# v15地基修复(主人12:55): cam在sv子视口(窗口÷pixel_scale), 射线取点必须先把窗口像素换算成sv像素
+	# 旧bug: 直接喂窗口坐标→地面点从中心向外放大~3倍, 离中心越远偏差越大(方向对量错, 被"能走"掩盖)
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	if vs.x < 1.0 or vs.y < 1.0:
+		return win_pos
+	return Vector2(win_pos.x * sv.size.x / vs.x, win_pos.y * sv.size.y / vs.y)
 
 func _ground_point(o: Vector3, d: Vector3) -> Vector3:
 	if absf(d.y) < 0.0001:
