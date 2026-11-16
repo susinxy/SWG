@@ -602,7 +602,8 @@ func _visual(delta: float) -> void:
 				_:
 					m.albedo_color = m.albedo_color.lerp(base_color, minf(1.0, 10.0 * delta))
 					rn.rotation.z = lerp_angle(rn.rotation.z, 0.0, minf(1.0, 10.0 * delta))
-		if sword_mesh != null and runner != null:
+		var swn: Node3D = sword_mesh if sword_mesh != null else swing_pivot
+		if swn != null and runner != null:
 			var ph: String = runner.phase if (state == ATTACK or state == MOBILITY) else ""
 			var f: Dictionary = runner.move.get("frames", {}) if (state == ATTACK or state == MOBILITY) else {}
 			var su: float = float(f.get("startup", 4)) / 60.0
@@ -610,19 +611,19 @@ func _visual(delta: float) -> void:
 			var rc: float = float(f.get("recovery", 8)) / 60.0
 			if ph == "startup":
 				var k1 := clampf(runner._t / maxf(su, 0.01), 0.0, 1.0)
-				sword_mesh.rotation.y = lerpf(0.45, 1.35, k1)
-				sword_mesh.rotation.x = lerpf(0.85, -0.8, k1)
+				swn.rotation.y = lerpf(0.45, 1.35, k1)
+				swn.rotation.x = lerpf(0.85, -0.8, k1)
 			elif ph == "active":
 				var k2 := clampf((runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
-				sword_mesh.rotation.y = lerpf(1.35, -1.25, k2)
-				sword_mesh.rotation.x = lerpf(-0.8, 0.15, k2)
+				swn.rotation.y = lerpf(1.35, -1.25, k2)
+				swn.rotation.x = lerpf(-0.8, 0.15, k2)
 			elif ph == "recovery":
 				var k3 := clampf((runner._t - su - ac) / maxf(rc, 0.01), 0.0, 1.0)
-				sword_mesh.rotation.y = lerpf(-1.25, 0.45, k3)
-				sword_mesh.rotation.x = lerpf(0.15, 0.85, k3)
+				swn.rotation.y = lerpf(-1.25, 0.45, k3)
+				swn.rotation.x = lerpf(0.15, 0.85, k3)
 			else:
-				sword_mesh.rotation.y = lerp_angle(sword_mesh.rotation.y, 0.45, minf(1.0, 10.0 * delta))
-				sword_mesh.rotation.x = lerp_angle(sword_mesh.rotation.x, 0.85, minf(1.0, 10.0 * delta))
+				swn.rotation.y = lerp_angle(swn.rotation.y, 0.45, minf(1.0, 10.0 * delta))
+				swn.rotation.x = lerp_angle(swn.rotation.x, 0.85, minf(1.0, 10.0 * delta))
 	if wedge_mesh != null:
 		wedge_mesh.rotation.y = atan2(-facing.x, -facing.y)
 		var wm = wedge_mesh.material_override

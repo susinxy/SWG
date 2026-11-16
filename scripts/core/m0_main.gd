@@ -1090,7 +1090,9 @@ func _rmb_follow(delta: float) -> void:
 		_rmb_t -= delta
 		if _rmb_t <= 0.0:
 			_rmb_t = 0.15
-			player.move_to(pt)
+			# 攻击令在身时按住光标扫到地面不擦目标(v8打架案): 只有单击地面才是明确取消
+			if player.attack_target == null:
+				player.move_to(pt)
 
 func _ground_point(o: Vector3, d: Vector3) -> Vector3:
 	if absf(d.y) < 0.0001:
