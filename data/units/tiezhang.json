@@ -88,5 +88,15 @@
  "display_name": "tiezhang",
  "input_source": "ai",
  "group": 2,
- "speed": 2.6
+ "speed": 2.6,
+ "visual": "res://art/units/butcher_scene.tscn",
+ "visual_scale": 1.0,
+ "visual_yaw": 180,
+ "anim_map": {
+  "idle": "Idle",
+  "attack": "Attack",
+  "move": "Run",
+  "hit": "Reaction",
+  "dead": "Death"
+ }
 }

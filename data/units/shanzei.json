@@ -93,6 +93,9 @@
  "visual_yaw": 180,
  "anim_map": {
   "idle": "Idle",
-  "attack": "Attack"
+  "attack": "Attack",
+  "move": "Run",
+  "hit": "Reaction",
+  "dead": "Death"
  }
 }
