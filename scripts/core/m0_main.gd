@@ -807,8 +807,12 @@ func _physics_process(delta: float) -> void:
 	# 轻功瞄准制: 按住Q/E=预览实时跟鼠标, 松手=沿预览释放; 预览与出手验证共用同一轨迹数学
 	if not _demo:
 		if Input.is_physical_key_pressed(KEY_Q):
+			if _aiming == "":
+				player.move_to(player.global_position, "human")  # 停身选向(v14)
 			_aiming = "yiwei"
 		elif Input.is_physical_key_pressed(KEY_E):
+			if _aiming == "":
+				player.move_to(player.global_position, "human")
 			_aiming = "shenling"
 		elif _aiming != "":
 			var mp := get_viewport().get_mouse_position()
@@ -816,7 +820,8 @@ func _physics_process(delta: float) -> void:
 			var d3: Vector3 = cam.project_ray_normal(mp)
 			var pt := _ground_point(o, d3)
 			if pt != Vector3.INF:
-				player.start_mobility(_aiming, pt)
+				if player.start_mobility(_aiming, pt):
+					_spawn_click_ring(pt)
 			_aiming = ""
 			_clear_aim_mesh()
 		if _aiming != "" and player.state != player.MOBILITY:
@@ -1093,10 +1098,31 @@ func _resolve_order(pt: Vector3) -> void:
 		player.order_attack(best, "human")
 	else:
 		player.move_to(pt, "human")
+		_spawn_click_ring(pt)
+
+func _spawn_click_ring(pt: Vector3) -> void:
+	# 点击落点反馈(主人12:50点名, 业界SC2/暗黑标配): 精确感=看得见"我要去哪"
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.22
+	tm.outer_radius = 0.30
+	mi.mesh = tm
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.albedo_color = Color(0.35, 0.9, 1.0, 0.85)
+	mi.material_override = mm
+	mi.position = pt + Vector3(0, 0.06, 0)
+	sv.add_child(mi)
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3(0.45, 1.0, 0.45), 0.45)
+	tw.parallel().tween_property(mm, "albedo_color:a", 0.0, 0.45)
+	tw.tween_callback(mi.queue_free)
 
 func _rmb_follow(delta: float) -> void:
 	# 主人11-16定: 按住右键=持续追最新光标地面点(免点击点击点击)
-	if not _rmb_held or _demo or player == null:
+	# v14瞄准优先(主人12:50): 进Q/E选向即停移动追逐, 否则角色吞光标, 方向不跟手
+	if not _rmb_held or _demo or player == null or _aiming != "":
 		return
 	var o: Vector3 = cam.project_ray_origin(_mouse_pos)
 	var d: Vector3 = cam.project_ray_normal(_mouse_pos)
