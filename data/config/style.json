@@ -114,5 +114,14 @@
    ]
   }
  },
- "aim_preview": true
+ "aim_preview": true,
+ "sword_material": {
+  "color": [
+   0.8,
+   0.83,
+   0.9
+  ],
+  "metallic": 0.25,
+  "roughness": 0.35
+ }
 }

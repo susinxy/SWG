@@ -1,6 +1,7 @@
 extends SceneTree
 # 输入/指令层回归门(11-16 v11 新建): 来源执法/意图解析/锁定规则/QTE接线/判定锚点形状
 var fail := 0
+var sc  # m0 场景(全链输入回归用)
 func _check(cond: bool, name: String) -> void:
 	if cond:
 		print("OK ", name)
@@ -79,6 +80,73 @@ func _initialize():
 	var src2 := FileAccess.open("res://scripts/core/m0_main.gd", FileAccess.READ).get_as_text() + FileAccess.open("res://scripts/core/input_router.gd", FileAccess.READ).get_as_text()
 	for bad in ["project_ray_origin(ev.position)", "project_ray_origin(_mouse_pos)", "project_ray_origin(get_viewport"]:
 		_check(not src2.contains(bad), "T7 无裸窗口坐标: " + bad)
+	# ===== T8 全链输入回归(v21后补的债: v8-v10三轮输入打架当时全靠真人肉测) =====
+	sc = load("res://scenes/m0.tscn").instantiate()
+	root.add_child(sc)
+	for i in 9:
+		await process_frame
+	for nd in sc.sv.get_children():
+		if "ai_target" in nd:
+			nd.ai_target = null  # 断AI干扰
+	var rs: Vector2 = sc.get_viewport().get_visible_rect().size
+	var ss: Vector2 = sc.sv.size
+	# 世界点→事件坐标(相机反投影后按 sv/root 比例换算)
+	var w1 := Vector3(2.0, 0.0, -3.0)
+	var p1: Vector2 = sc.cam.unproject_position(w1) * (rs / ss)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_RIGHT
+	ev.pressed = true
+	ev.position = p1
+	sc._unhandled_input(ev)
+	_check(sc.player.state == sc.player.MOVE and sc.player.move_target.distance_to(w1) < 0.8, "T8a 点地面=移动令落地")
+	var foe = null
+	for nd2 in sc.sv.get_children():
+		if "ai_target" in nd2 and nd2 != sc.player and nd2.group == sc.player.group + 1:
+			foe = nd2
+			break
+	if foe == null:
+		for nd3 in sc.sv.get_children():
+			if "ai_target" in nd3 and nd3 != sc.player and String(nd3.data.get("id", "")) == "shanzei":
+				foe = nd3
+				break
+	var pe: Vector2 = sc.cam.unproject_position(foe.position + Vector3(0.15, 0, 0.15)) * (rs / ss)
+	ev.position = pe
+	sc._unhandled_input(ev)
+	_check(sc.player.attack_target == foe, "T8b 点敌人=攻击令(带容差)")
+	sc._unhandled_input(ev)  # 按住期间再点远处地面
+	ev.position = p1
+	sc._unhandled_input(ev)
+	_check(sc.player.attack_target == null, "T8c 最新意图必胜(地面点击取消攻击令)")
+	# T8d 按住追逐: 松键前鼠标移动→目标点更新
+	ev.pressed = true
+	ev.position = p1
+	sc._unhandled_input(ev)
+	var w2 := Vector3(4.0, 0.0, -2.0)
+	var mm := InputEventMouseMotion.new()
+	mm.position = sc.cam.unproject_position(w2) * (rs / ss)
+	var mev := InputEventMouseButton.new()
+	mev.button_index = MOUSE_BUTTON_RIGHT
+	mev.pressed = true
+	sc._unhandled_input(mev)
+	sc._unhandled_input(mm)
+	sc.ir.rmb_follow(0.2)
+	_check(sc.player.move_target.distance_to(w2) < 1.0, "T8d 按住追逐=逐帧更新目标")
+	# T8e 失焦松手
+	sc._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(sc._rmb_held == false, "T8e 失焦自动松手")
+	# T8f 死目标不进命令槽
+	foe.state = foe.DEAD
+	ev.pressed = true
+	ev.position = pe
+	sc._unhandled_input(ev)
+	_check(sc.player.attack_target == null, "T8f 尸体不吃攻击令")
+	# T8g 重攻锁定期间移动令被拒
+	sc.player.state = sc.player.IDLE
+	sc.player.inner = 100.0
+	sc.player.cooldowns.clear()
+	sc.player.start_attack("jian_pi")
+	sc.ir.resolve_order(Vector3(-3.0, 0.0, -3.0))
+	_check(sc.player.state == sc.player.ATTACK, "T8g 重攻锁定拒移动令")
 	print("INPUT_SMOKE fails=", fail)
 	print("RESULT ", "PASS" if fail == 0 else "FAIL")
 	quit(0 if fail == 0 else 1)

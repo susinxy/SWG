@@ -457,6 +457,14 @@ func _equip_real_sword(u) -> bool:
 	sw.mesh = mesh
 	att.add_child(sw)
 	sw.transform = hr.affine_inverse() * T_sk
+	var smc: Dictionary = style_cfg().get("sword_material", {})
+	if not smc.is_empty():
+		var mm := StandardMaterial3D.new()
+		var cc: Array = smc.get("color", [0.72, 0.76, 0.84])
+		mm.albedo_color = Color(cc[0], cc[1], cc[2])
+		mm.metallic = float(smc.get("metallic", 1.0))
+		mm.roughness = float(smc.get("roughness", 0.25))
+		sw.material_override = mm
 	u.weapon_anchor = att  # 判定锥实读真剑位置(anchor=weapon)
 	print("REAL_SWORD on grip=", grip, " blade=", d, " hr_org=", hr.origin)
 	return true
