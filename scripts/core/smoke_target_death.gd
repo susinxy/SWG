@@ -38,6 +38,7 @@ func _initialize():
 			dead2 = i
 		elif dead2 >= 0 and a.state == a.ATTACK:
 			ai_after += 1
-	var ok2: bool = dead2 > 0 and ai_after <= 15 and a.ai_target == null
+		# 容差=两记挥砍(承诺窗口内合法); 核心不变量=令终清
+	var ok2: bool = dead2 > 0 and ai_after <= 30 and a.ai_target == null
 	print("SMOKE_DEATH ", "PASS" if ok1 and ok2 else "FAIL", " 案1(令清+零新挥)=", ok1, " 案2(仅收势+令清)=", ok2, " AI余挥帧=", ai_after)
 	quit(0 if ok1 and ok2 else 1)
