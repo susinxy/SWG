@@ -3,10 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp8gkvf4so131"
-path.etc2="res://.godot/imported/maria_2.png-ac534dd6fed5302b90695cd05b4f3cae.etc2.ctex"
+path="res://.godot/imported/maria_2.png-ac534dd6fed5302b90695cd05b4f3cae.ctex"
 metadata={
-"imported_formats": ["etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
 "md5": "6677eef315fefd08259fdb3e2771dfcd"
@@ -15,11 +14,11 @@ generator_parameters={
 [deps]
 
 source_file="res://art/raw/maria_2.png"
-dest_files=["res://.godot/imported/maria_2.png-ac534dd6fed5302b90695cd05b4f3cae.etc2.ctex"]
+dest_files=["res://.godot/imported/maria_2.png-ac534dd6fed5302b90695cd05b4f3cae.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -41,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

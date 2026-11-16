@@ -1,7 +1,7 @@
 [gd_scene format=4]
 
-[ext_resource type="Texture2D" path="res://art/raw/maria_0.png" id="1_niit0"]
-[ext_resource type="Texture2D" path="res://art/raw/maria_2.png" id="2_ddas1"]
+[ext_resource type="Texture2D" uid="uid://dlf0cw1pxtbgn" path="res://art/raw/maria_0.png" id="1_niit0"]
+[ext_resource type="Texture2D" uid="uid://bp8gkvf4so131" path="res://art/raw/maria_2.png" id="2_ddas1"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u7bx6"]
 resource_name = "MariaMat"
