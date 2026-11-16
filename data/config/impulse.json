@@ -2,5 +2,6 @@
  "meter_per_point": 0.02,
  "recover_delay_s": 3.0,
  "recover_full_s": 1.5,
- "kb_decay": 3.5
+ "kb_decay": 3.5,
+ "kb_launch_gain": 3.5
 }

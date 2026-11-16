@@ -76,7 +76,7 @@ func _initialize():
 		att2.step(1.0/60.0, false)
 	_check(tgt2.hp < 60.0, "T6c 刺正面1.5m命中")
 	# T7 坐标映射回归(v15案: 窗口像素直喂子视口相机=点击错位): 禁一切未换算的 project_ray 调用
-	var src2 := FileAccess.open("res://scripts/core/m0_main.gd", FileAccess.READ).get_as_text()
+	var src2 := FileAccess.open("res://scripts/core/m0_main.gd", FileAccess.READ).get_as_text() + FileAccess.open("res://scripts/core/input_router.gd", FileAccess.READ).get_as_text()
 	for bad in ["project_ray_origin(ev.position)", "project_ray_origin(_mouse_pos)", "project_ray_origin(get_viewport"]:
 		_check(not src2.contains(bad), "T7 无裸窗口坐标: " + bad)
 	print("INPUT_SMOKE fails=", fail)

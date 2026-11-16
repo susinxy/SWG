@@ -1,0 +1,100 @@
+class_name UnitVisuals
+# v16审计拆分(P1): 视觉表现(转身/翻滚/闪色/挥剑/判定扇/血条)独立模块; 只读状态不改状态
+extends RefCounted
+
+var u  # unit_runtime 宿主
+
+func tick(delta: float) -> void:
+	if u.body_mesh != null:
+		var rn: Node3D = u.visual_root if u.visual_root != null else u.body_mesh
+		var yaw: float = atan2(-u.facing.x, -u.facing.y) + u.visual_yaw_offset
+		rn.rotation.y = lerp_angle(rn.rotation.y, yaw, minf(1.0, 20.0 * delta))
+		# 击退翻滚: 绕飞行轴向侧滚(俯视可读), 停稳缓起回正
+		if u.kb.length() > 1.0:
+			rn.rotation.z += minf(3.5, u.kb.length()) * delta * 1.1
+		elif u._knocked:
+			u._knocked = false
+		if not u._knocked and u.kb.length() <= 1.0 and u.state != u.KNOCKDOWN and u.state != u.DEAD and absf(rn.rotation.z) > 0.02 and u.state != u.STAGGER:
+			rn.rotation.z = lerp_angle(rn.rotation.z, 0.0, minf(1.0, 2.5 * delta))
+		var m = u.body_mesh.material_override
+		if m is StandardMaterial3D:
+			if u.state == u.HITLIGHT:
+				var hk := clampf(u.state_t / 0.12, 0.0, 1.0)
+				if hk > 0.66:
+					m.albedo_color = u.base_color.lerp(Color(1.0, 1.0, 1.0), 0.85)
+				else:
+					m.albedo_color = u.base_color.lerp(Color(1.0, 0.3, 0.3), hk * 1.4)
+			elif u.state == u.STAGGER:
+				var blink := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.02)
+				m.albedo_color = u.base_color.lerp(Color(1.0, 1.0, 1.0), blink)
+				rn.rotation.z = sin(float(Time.get_ticks_msec()) * 0.03) * 0.16
+			elif u.state == u.KNOCKDOWN:
+				m.albedo_color = u.base_color.lerp(Color(0.6, 0.6, 0.6), 0.5)
+				rn.rotation.z = lerp_angle(rn.rotation.z, 0.7, minf(1.0, 8.0 * delta))
+			elif u.state == u.DEAD:
+				m.albedo_color = u.base_color.lerp(Color(0.35, 0.35, 0.35), 0.85)
+				u.body_mesh.scale = u.body_mesh.scale.lerp(Vector3(1.25, 0.22, 1.25), minf(1.0, 6.0 * delta))
+			else:
+				m.albedo_color = m.albedo_color.lerp(u.base_color, minf(1.0, 10.0 * delta))
+				rn.rotation.z = lerp_angle(rn.rotation.z, 0.0, minf(1.0, 10.0 * delta))
+		var swn: Node3D = u.swing_pivot
+		if swn != null and u.runner != null:
+			var ph: String = u.runner.phase if (u.state == u.ATTACK or u.state == u.MOBILITY) else ""
+			var f: Dictionary = u.runner.move.get("frames", {}) if (u.state == u.ATTACK or u.state == u.MOBILITY) else {}
+			var su: float = float(f.get("startup", 4)) / 60.0
+			var ac: float = float(f.get("active", 3)) / 60.0
+			var rc: float = float(f.get("recovery", 8)) / 60.0
+			if ph == "startup":
+				var k1 := clampf(u.runner._t / maxf(su, 0.01), 0.0, 1.0)
+				swn.rotation.y = lerpf(0.45, 1.35, k1)
+				swn.rotation.x = lerpf(0.85, -0.8, k1)
+			elif ph == "active":
+				var k2 := clampf((u.runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
+				swn.rotation.y = lerpf(1.35, -1.25, k2)
+				swn.rotation.x = lerpf(-0.8, 0.15, k2)
+			elif ph == "recovery":
+				var k3 := clampf((u.runner._t - su - ac) / maxf(rc, 0.01), 0.0, 1.0)
+				swn.rotation.y = lerpf(-1.25, 0.45, k3)
+				swn.rotation.x = lerpf(0.15, 0.85, k3)
+			else:
+				swn.rotation.y = lerp_angle(swn.rotation.y, 0.45, minf(1.0, 10.0 * delta))
+				swn.rotation.x = lerp_angle(swn.rotation.x, 0.85, minf(1.0, 10.0 * delta))
+	if u.wedge_mesh != null:
+		u.wedge_mesh.rotation.y = atan2(-u.facing.x, -u.facing.y)
+		var wm = u.wedge_mesh.material_override
+		var ph3: String = u.runner.phase if (u.state == u.ATTACK or u.state == u.MOBILITY) and u.runner != null else ""
+		if u.state == u.MOBILITY:
+			# 轻功与普攻展示彻底分离: 扇形(普攻命中域形状)全程隐藏, 改用贴身青方块=撞碰判定体
+			u.wedge_mesh.visible = false
+			if u.body_box_mesh != null:
+				u.body_box_mesh.visible = ph3 == "startup" or ph3 == "active"
+		elif u.body_box_mesh != null:
+			u.body_box_mesh.visible = false
+		elif ph3 == "startup" and wm is StandardMaterial3D:
+			u.wedge_mesh.visible = true
+			wm.albedo_color = Color(0.2, 0.45, 1.0, 0.55)
+		elif ph3 == "active" and wm is StandardMaterial3D:
+			u.wedge_mesh.visible = true
+			wm.albedo_color = Color(1.0, 0.25, 0.2, 0.6)
+		else:
+			u.wedge_mesh.visible = false
+	if u.bar_fill != null:
+		var ratio := clampf(u.hp / maxf(1.0, float(u.data["resources"]["hp"]["max"])), 0.0, 1.0)
+		u.bar_fill.scale.x = maxf(0.001, ratio)
+		u.bar_fill.position.x = -0.5 * (1.0 - ratio)
+	if u.bar3_fill != null:
+		var ir := clampf(u.inner / maxf(1.0, u.inner_max), 0.0, 1.0)
+		u.bar3_fill.scale.x = maxf(0.001, ir)
+		u.bar3_fill.position.x = -0.43 * (1.0 - ir)
+	if u.bar2_fill != null:
+		var pr := clampf(u.poise / maxf(1.0, u.poise_max), 0.0, 1.0)
+		u.bar2_fill.scale.x = maxf(0.001, pr)
+		u.bar2_fill.position.x = -0.43 * (1.0 - pr)
+
+func set_anim(state_key: String) -> void:
+	if u._ap == null:
+		return
+	var clip := String(u._anim_map.get(state_key, ""))
+	if clip != "" and clip != u._anim_now:
+		u._anim_now = clip
+		u._ap.play(clip)

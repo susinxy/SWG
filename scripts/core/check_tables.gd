@@ -44,7 +44,7 @@ func _initialize():
 				fails += 1
 	# 字段消费者安检(宪法11-16第2条): 表里出现的字段名必须有代码读取, 无主=FAIL
 	var src := ""
-	for sf in ["res://scripts/core/unit_runtime.gd", "res://scripts/core/m0_main.gd", "res://scripts/core/hit_solver.gd", "res://scripts/core/unit_data.gd", "res://scripts/core/move_runner.gd", "res://scripts/core/trajectory_math.gd"]:
+	for sf in ["res://scripts/core/unit_runtime.gd", "res://scripts/core/m0_main.gd", "res://scripts/core/hit_solver.gd", "res://scripts/core/unit_data.gd", "res://scripts/core/move_runner.gd", "res://scripts/core/trajectory_math.gd", "res://scripts/core/game_cfg.gd", "res://scripts/core/fx_spawner.gd", "res://scripts/core/input_router.gd", "res://scripts/core/unit_ai.gd", "res://scripts/core/unit_visuals.gd", "res://scripts/core/demo_runners.gd"]:
 		var sfa := FileAccess.open(sf, FileAccess.READ)
 		if sfa != null:
 			src += sfa.get_as_text()

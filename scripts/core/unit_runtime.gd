@@ -6,6 +6,11 @@ extends CharacterBody3D
 enum { IDLE, MOVE, ATTACK, HITLIGHT, STAGGER, KNOCKDOWN, DEAD, MOBILITY }
 const STOP_DIST := 0.3
 
+const GRP_PROP := 0   # 布景道具(木桩类)
+const GRP_HERO := 1   # 玩家侧
+const GRP_FOE := 2    # 敌侧
+var visuals: UnitVisuals = null
+var ai: UnitAI = null
 var data: Dictionary = {}
 var hp := 100.0
 var poise := 0.0
@@ -42,7 +47,6 @@ var base_color := Color(1, 1, 1)
 var bar_fill: MeshInstance3D = null
 var bar2_fill: MeshInstance3D = null
 var bar3_fill: MeshInstance3D = null
-var sword_mesh: MeshInstance3D = null
 var swing_pivot: Node3D = null
 var wedge_mesh: MeshInstance3D = null
 var body_box_mesh: MeshInstance3D = null
@@ -64,13 +68,8 @@ var _ap = null
 var _anim_map := {}
 var _anim_now := ""
 var _anim_locked := false
-static var IMPULSE = null
-
 static func impulse_cfg() -> Dictionary:
-	if IMPULSE == null:
-		var f := FileAccess.open("res://data/config/impulse.json", FileAccess.READ)
-		IMPULSE = JSON.parse_string(f.get_as_text())
-	return IMPULSE
+	return GameCfg.impulse_cfg()
 
 # 轻功状态
 var mob_move: Dictionary = {}
@@ -89,6 +88,10 @@ signal bleed_tick(unit)
 
 func setup(d: Dictionary) -> void:
 	data = d
+	visuals = UnitVisuals.new()
+	visuals.u = self
+	ai = UnitAI.new()
+	ai.u = self
 	speed = float(d.get("speed", 4.2))  # 表域: 单位身份速度(铁塔汉慢/夜煞快), 缺省回退
 	hp = float(d["resources"]["hp"]["max"])
 	poise_max = float(d["resources"].get("poise", {}).get("max", 0))
@@ -153,14 +156,6 @@ func attach_anim(ap, amap: Dictionary) -> void:
 	_ap = ap
 	_anim_map = amap
 
-func _set_anim(state_key: String) -> void:
-	if _ap == null:
-		return
-	var clip := String(_anim_map.get(state_key, ""))
-	if clip != "" and clip != _anim_now:
-		_anim_now = clip
-		_ap.play(clip)
-
 func _on_phase(p: String) -> void:
 	swing_open = (p == "active")
 	if swing_open:
@@ -180,7 +175,10 @@ func basic_attack_id() -> String:
 
 func attack_range() -> float:
 	var m := move_def(basic_attack_id())
-	return float(m.get("hitbox", {}).get("radius", 1.5)) - 0.2
+	var hb: Dictionary = m.get("hitbox", {})
+	if String(hb.get("shape", "")) == "rect":
+		return float((hb.get("size", [2.0, 0.5]) as Array)[0]) - 0.2
+	return float(hb.get("radius", 1.5)) - 0.2
 
 var weapon_anchor: Node3D = null  # 真武器挂点(hitbox anchor=weapon 消费; 11-16盘点雷②焊响)
 
@@ -267,11 +265,13 @@ func start_mobility(mid: String, to_point: Vector3) -> bool:
 	runner.start(m)
 	return true
 
-func respond(source := "script") -> void:
+func respond(source := "script") -> bool:
 	if not _accept(source):
-		return
+		return false
 	if state == MOBILITY and mob_qte_t > 0.0:
 		mob_qte_t = 0.0
+		return true
+	return false
 
 # ---------- 受击 ----------
 func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount := 0.0) -> float:
@@ -288,7 +288,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 		remain_kb = excess
 		knock_resist = 0.0
 		if from_dir.length() > 0.01:
-			kb = from_dir.normalized() * excess * float(impulse_cfg()["meter_per_point"]) * float(impulse_cfg()["kb_decay"])
+			kb = from_dir.normalized() * excess * float(impulse_cfg()["meter_per_point"]) * float(impulse_cfg()["kb_launch_gain"])  # P0-2: 起飞倍率与衰减率分家
 		if state == MOBILITY:
 			_mob_knock()
 	else:
@@ -423,51 +423,14 @@ func step(delta: float, in_tree: bool) -> void:
 	else:
 		position += Vector3(velocity2.x, 0.0, velocity2.y) * delta
 
+func _visual(delta: float) -> void:
+	visuals.tick(delta)
+
+func _set_anim(state_key: String) -> void:
+	visuals.set_anim(state_key)
+
 func _ai_think(delta: float) -> void:
-	_ai_t -= delta
-	if _ai_t > 0.0:
-		return
-	if OS.get_environment("AI_DEBUG") != "":
-		print("AI_THINK id=", data.get("id", "?"), " state=", state, " ai_t0=", _ai_t + delta)
-	var prefs: Array = data.get("ai", {}).get("prefs", [])
-	_ai_t = float(data.get("ai", {}).get("think_interval_s", 0.4))
-	if ai_target == null or ai_target.state == DEAD:
-		return
-	if state in [DEAD, STAGGER, KNOCKDOWN, HITLIGHT, ATTACK, MOBILITY]:
-		return  # 忙时不决策(状态机自身接管)
-	var d3: Vector3 = ai_target.position - position
-	d3.y = 0.0
-	var dist := d3.length()
-	for p in prefs:
-		var w := String(p.get("when", ""))
-		if w == "target_stagger" and ai_target.state == ai_target.STAGGER:
-			if not start_attack(String(p.get("move", ""))):
-				continue
-			return
-		elif w == "out_of_range" and dist > attack_range():
-			move_to(ai_target.position, "ai")
-			return
-		elif w == "in_range" and dist <= attack_range():
-			var roll: Dictionary = p.get("roll", {})
-			var keys := roll.keys()
-			if keys.is_empty():
-				continue
-			var pick: String = String(keys[0])
-			var total := 0.0
-			for k in keys:
-				total += float(roll[k])
-			var r := _ai_rng.randf() * total
-			var acc := 0.0
-			for k in keys:
-				acc += float(roll[k])
-				if r <= acc:
-					pick = k
-					break
-			var okp := start_attack(String(pick))
-			if OS.get_environment("AI_DEBUG") != "":
-				print("AI_ROLL pick=", pick, " ok=", okp, " cd=", cooldowns)
-			if okp:
-				return
+	ai.think(delta)
 
 func _step_move(delta: float, in_tree: bool) -> void:
 	var base := position if not in_tree else global_position
@@ -596,96 +559,3 @@ func _try_hits() -> void:
 				runner.active = false
 			return
 
-func snap8(d: Vector2) -> Vector2:
-	var a := atan2(d.y, d.x)
-	var step_a := PI / 4.0
-	a = round(a / step_a) * step_a
-	return Vector2(cos(a), sin(a))
-
-func _visual(delta: float) -> void:
-	if body_mesh != null:
-		var rn: Node3D = visual_root if visual_root != null else body_mesh
-		var yaw := atan2(-facing.x, -facing.y) + visual_yaw_offset
-		rn.rotation.y = lerp_angle(rn.rotation.y, yaw, minf(1.0, 20.0 * delta))
-		# 击退翻滚: 绕飞行轴向侧滚(俯视可读), 停稳缓起回正
-		if kb.length() > 1.0:
-			rn.rotation.z += minf(3.5, kb.length()) * delta * 1.1
-		elif _knocked:
-			_knocked = false
-		if not _knocked and kb.length() <= 1.0 and state != KNOCKDOWN and state != DEAD and absf(rn.rotation.z) > 0.02 and state != STAGGER:
-			rn.rotation.z = lerp_angle(rn.rotation.z, 0.0, minf(1.0, 2.5 * delta))
-		var m = body_mesh.material_override
-		if m is StandardMaterial3D:
-			match state:
-				HITLIGHT:
-					var hk := clampf(state_t / 0.12, 0.0, 1.0)
-					if hk > 0.66:
-						m.albedo_color = base_color.lerp(Color(1.0, 1.0, 1.0), 0.85)
-					else:
-						m.albedo_color = base_color.lerp(Color(1.0, 0.3, 0.3), hk * 1.4)
-				STAGGER:
-					var blink := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.02)
-					m.albedo_color = base_color.lerp(Color(1.0, 1.0, 1.0), blink)
-					rn.rotation.z = sin(float(Time.get_ticks_msec()) * 0.03) * 0.16
-				KNOCKDOWN:
-					m.albedo_color = base_color.lerp(Color(0.6, 0.6, 0.6), 0.5)
-					rn.rotation.z = lerp_angle(rn.rotation.z, 0.7, minf(1.0, 8.0 * delta))
-				DEAD:
-					m.albedo_color = base_color.lerp(Color(0.35, 0.35, 0.35), 0.85)
-					body_mesh.scale = body_mesh.scale.lerp(Vector3(1.25, 0.22, 1.25), minf(1.0, 6.0 * delta))
-				_:
-					m.albedo_color = m.albedo_color.lerp(base_color, minf(1.0, 10.0 * delta))
-					rn.rotation.z = lerp_angle(rn.rotation.z, 0.0, minf(1.0, 10.0 * delta))
-		var swn: Node3D = sword_mesh if sword_mesh != null else swing_pivot
-		if swn != null and runner != null:
-			var ph: String = runner.phase if (state == ATTACK or state == MOBILITY) else ""
-			var f: Dictionary = runner.move.get("frames", {}) if (state == ATTACK or state == MOBILITY) else {}
-			var su: float = float(f.get("startup", 4)) / 60.0
-			var ac: float = float(f.get("active", 3)) / 60.0
-			var rc: float = float(f.get("recovery", 8)) / 60.0
-			if ph == "startup":
-				var k1 := clampf(runner._t / maxf(su, 0.01), 0.0, 1.0)
-				swn.rotation.y = lerpf(0.45, 1.35, k1)
-				swn.rotation.x = lerpf(0.85, -0.8, k1)
-			elif ph == "active":
-				var k2 := clampf((runner._t - su) / maxf(ac, 0.01), 0.0, 1.0)
-				swn.rotation.y = lerpf(1.35, -1.25, k2)
-				swn.rotation.x = lerpf(-0.8, 0.15, k2)
-			elif ph == "recovery":
-				var k3 := clampf((runner._t - su - ac) / maxf(rc, 0.01), 0.0, 1.0)
-				swn.rotation.y = lerpf(-1.25, 0.45, k3)
-				swn.rotation.x = lerpf(0.15, 0.85, k3)
-			else:
-				swn.rotation.y = lerp_angle(swn.rotation.y, 0.45, minf(1.0, 10.0 * delta))
-				swn.rotation.x = lerp_angle(swn.rotation.x, 0.85, minf(1.0, 10.0 * delta))
-	if wedge_mesh != null:
-		wedge_mesh.rotation.y = atan2(-facing.x, -facing.y)
-		var wm = wedge_mesh.material_override
-		var ph3: String = runner.phase if (state == ATTACK or state == MOBILITY) and runner != null else ""
-		if state == MOBILITY:
-			# 轻功与普攻展示彻底分离: 扇形(普攻命中域形状)全程隐藏, 改用贴身青方块=撞碰判定体
-			wedge_mesh.visible = false
-			if body_box_mesh != null:
-				body_box_mesh.visible = ph3 == "startup" or ph3 == "active"
-		elif body_box_mesh != null:
-			body_box_mesh.visible = false
-		elif ph3 == "startup" and wm is StandardMaterial3D:
-			wedge_mesh.visible = true
-			wm.albedo_color = Color(0.2, 0.45, 1.0, 0.55)
-		elif ph3 == "active" and wm is StandardMaterial3D:
-			wedge_mesh.visible = true
-			wm.albedo_color = Color(1.0, 0.25, 0.2, 0.6)
-		else:
-			wedge_mesh.visible = false
-	if bar_fill != null:
-		var ratio := clampf(hp / maxf(1.0, float(data["resources"]["hp"]["max"])), 0.0, 1.0)
-		bar_fill.scale.x = maxf(0.001, ratio)
-		bar_fill.position.x = -0.5 * (1.0 - ratio)
-	if bar3_fill != null:
-		var ir := clampf(inner / maxf(1.0, inner_max), 0.0, 1.0)
-		bar3_fill.scale.x = maxf(0.001, ir)
-		bar3_fill.position.x = -0.43 * (1.0 - ir)
-	if bar2_fill != null:
-		var pr := clampf(poise / maxf(1.0, poise_max), 0.0, 1.0)
-		bar2_fill.scale.x = maxf(0.001, pr)
-		bar2_fill.position.x = -0.43 * (1.0 - pr)
