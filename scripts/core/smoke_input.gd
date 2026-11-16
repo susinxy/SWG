@@ -147,6 +147,20 @@ func _initialize():
 	sc.player.start_attack("jian_pi")
 	sc.ir.resolve_order(Vector3(-3.0, 0.0, -3.0))
 	_check(sc.player.state == sc.player.ATTACK, "T8g 重攻锁定拒移动令")
+	# T9 白棒子防复发闸(主人19:25二次报障后立): 有真3D资产(visual_root)的单位身上不许存在占位盒剑
+	for nd in sc.sv.get_children():
+		if "visual_root" in nd and nd.visual_root != null:
+			var found_box := false
+			var st9: Array = [nd]
+			while not st9.is_empty():
+				var c9 = st9.pop_back()
+				if c9 is MeshInstance3D and c9.mesh is BoxMesh:
+					var bs: BoxMesh = c9.mesh
+					if bs.size.y > 0.9 and bs.size.x < 0.15:
+						found_box = true
+				for cc9 in c9.get_children():
+					st9.append(cc9)
+			_check(not found_box, "T9 真资产单位无占位盒剑: " + String(nd.data.get("id", "?")))
 	print("INPUT_SMOKE fails=", fail)
 	print("RESULT ", "PASS" if fail == 0 else "FAIL")
 	quit(0 if fail == 0 else 1)

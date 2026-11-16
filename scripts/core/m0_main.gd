@@ -478,6 +478,11 @@ func _bone_global_rest(sk: Skeleton3D, idx: int) -> Transform3D:
 	return t
 
 func _equip_sword(u) -> void:
+	# v25结构修(主人19:25二次抓到白棒子): 判据=有真3D资产(visual_root)者永不挂占位盒剑。
+	# 教训: 先试过按网格命名探测(sword/axe...), 实测Barbarian武器融在身体网格"Ch19"里
+	# 名字探测必漏=又一处"凭猜施工"被取证拦回。占位盒剑只属于方块占位人, 结构上分家。
+	if u.visual_root != null:
+		return
 	var pivot := Node3D.new()
 	pivot.position = Vector3(0.45, 0.55, 0.0)
 	pivot.rotation = Vector3(0.85, 0.45, 0.0)
