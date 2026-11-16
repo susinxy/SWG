@@ -981,7 +981,8 @@ func _traj_points(from: Vector3, dest: Vector3, md: Dictionary) -> Array:
 	return pts
 
 func _update_aim_preview(mid: String, dest: Vector3) -> void:
-	if not style_cfg().get("debug_visuals", true):
+	# 开关分家(11-16 v13): 预览线=玩法UI(预览即承诺), 走自己的 aim_preview, 不随调试开关死
+	if not style_cfg().get("aim_preview", true):
 		return
 	var md: Dictionary = player.move_def(mid)
 	if md.is_empty():
