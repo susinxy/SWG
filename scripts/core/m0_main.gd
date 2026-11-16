@@ -8,6 +8,14 @@ var force_scale := -1.0
 var force_yaw := -999.0
 static var STYLE = null
 static func style_cfg() -> Dictionary:
+	# 闸门(主人11-16定): 调试可视化默认关; DEMO 渲染环境显式开启(验收片需要判定探针)
+	if OS.get_environment("DEMO") != "":
+		var c: Dictionary = _style_cfg_cache()
+		c["debug_visuals"] = true
+		return c
+	return _style_cfg_cache()
+
+static func _style_cfg_cache() -> Dictionary:
 	if STYLE == null:
 		var f := FileAccess.open("res://data/config/style.json", FileAccess.READ)
 		STYLE = JSON.parse_string(f.get_as_text())
@@ -300,6 +308,8 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 			# 资产前向校正: 游戏约定面朝=-Z, glTF/FBX资产各有习惯(±Z/-X), 用yaw补
 			# 骨骼场景必须整体转(骨+皮+武器锚点同步), 只转mesh会骨肉分离; 由 _visual 每帧合成 yaw+offset
 			u.visual_root = inst
+			if not raw.has("visual_yaw"):
+				push_warning("YAW_UNDECLARED: %s 缺 visual_yaw 声明(默认0)! 新真资产必须过E10朝向闸: 截正面图对移动方向" % vp)
 			u.visual_yaw_offset = deg_to_rad(float(raw.get("visual_yaw", 0)))
 			u.add_child(inst)
 			# 播 idle 动画(不播会定格T-pose, 俯视下像"躺倒")

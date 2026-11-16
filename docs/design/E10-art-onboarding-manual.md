@@ -38,7 +38,18 @@ timeout 60 ~/godot/godot --headless --path . -s scripts/core/check_asset.gd res:
 ```
 手感调优同理：改招式 JSON 的帧数/hitstop → `./preview_skin.sh` 或让我出双版视频对比。
 
-## 六、Mixamo 到货标准动作
-1. 下载：角色 glTF Binary + With Skin；动画 Without Skin 或一体包
+## 六、Mixamo 到货标准动作（v2 修正：以实测界面为准）
+1. 下载：角色与动画均 **FBX Binary**（Mixamo 无 glTF 选项；Godot 通吃 FBX）。角色页无"With Skin"开关——角色 FBX 天生带皮肤骨骼。动画勾选 **"In Place"（原地）** 可不带位移，但仍要跑第七节闸门2兜底。
 2. 丢同步盘 00-inbox/mixamo/
-3. 跑第四节验货 → 填四件套 → 跑第五节预览 → 通过即上岗
+3. 跑第四节验货 → 填四件套 → 跑第五节预览 → 过第七节硬闸门 → 上岗
+
+## 七、换装硬闸门 v2（Maria 血泪史焊死的，五关全绿才算接入）
+| # | 关卡 | 症状若不过 | 做法 |
+|---|---|---|---|
+| 1 | **前向轴声明** | 背对目标攻击（FBX 前向 +Z 与约定 -Z 相反） | JSON 必填 `visual_yaw`；缺声明 loader 报 YAW_UNDECLARED；验证=截正面图对移动方向 |
+| 2 | **root motion 展平** | 身体视觉滑离碰撞节点，"打着打着人跑了" | 全 clip 髋骨位移轨 x/z 归零保 y（scripts/core/fix_rootmotion_sword.gd 同款） |
+| 3 | **武器运行时装备** | 灰棒子/武器脱手飞 | 真剑走 `_equip_real_sword`（运行时挂骨锚点）；**勿把新节点存进 tscn**——本 Godot build 的 PackedScene.pack 会静默丢节点（连 owner 都设了也丢） |
+| 4 | **旋转分层** | 骨肉分离、剑身错位 | 朝向/翻滚旋转必须打在场景根（visual_root），不许打网格节点 |
+| 5 | **三证据验收** | 静帧正常连播散架 | 完整连播视频 + 逐帧程序量坐标（角色/参照物钉死与否）+ ≥320px 高清帧带逐格目检，缺一不发片 |
+
+> 调试可视化（判定扇形/弧光）默认关；DEMO 环境变量渲染验收片时自动开。真剑光=美术 VFX 资产位，将来走招式表接入。

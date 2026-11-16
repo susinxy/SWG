@@ -3,7 +3,7 @@
   960,
   540
  ],
- "debug_visuals": true,
+ "debug_visuals": false,
  "grade": {
   "dark_sat": 0.85,
   "danger_boost": 1.2,
