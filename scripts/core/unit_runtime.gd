@@ -212,6 +212,8 @@ func order_attack(target, source := "script") -> bool:
 		return false
 	if state == DEAD or state == STAGGER or state == KNOCKDOWN or target == null:
 		return false
+	if target.state == target.DEAD:
+		return false  # 第三层补洞(14:05): 死亡目标不进命令槽
 	attack_target = target
 	return true
 
