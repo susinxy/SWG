@@ -446,7 +446,12 @@ func _step_move(delta: float, in_tree: bool) -> void:
 		position += Vector3(velocity2.x, 0.0, velocity2.y) * delta
 
 func _check_engage() -> void:
-	if attack_target == null or attack_target.state == DEAD:
+	if attack_target == null:
+		return
+	if attack_target.state == attack_target.DEAD:
+		# 主人13:53规则: 目标阵亡=指令作废(清令停追, 不再押着旧目标走向尸体)
+		attack_target = null
+		state = IDLE
 		return
 	var d3: Vector3 = attack_target.position - position
 	var dist := Vector2(d3.x, d3.z).length()

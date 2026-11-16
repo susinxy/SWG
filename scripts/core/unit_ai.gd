@@ -12,7 +12,10 @@ func think(delta: float) -> void:
 		print("AI_THINK id=", u.data.get("id", "?"), " state=", u.state, " ai_t0=", u._ai_t + delta)
 	var prefs: Array = u.data.get("ai", {}).get("prefs", [])
 	u._ai_t = float(u.data.get("ai", {}).get("think_interval_s", 0.4))
-	if u.ai_target == null or u.ai_target.state == u.DEAD:
+	if u.ai_target == null:
+		return
+	if u.ai_target.state == u.DEAD:
+		u.ai_target = null  # 目标阵亡即弃(主人13:53规则)
 		return
 	if u.state in [u.DEAD, u.STAGGER, u.KNOCKDOWN, u.HITLIGHT, u.ATTACK, u.MOBILITY]:
 		return  # 忙时不决策(状态机自身接管)
