@@ -4,10 +4,6 @@
  "kind": "enemy",
  "display_name": "群狼剑客",
  "input_source": "ai",
- "model": {
-  "mesh": "",
-  "scale": 1.0
- },
  "resources": {
   "hp": {
    "max": 30
@@ -45,11 +41,7 @@
    "cancels_into": [
     "shenling"
    ],
-   "ai_usage": {
-    "min_dist": 1.0,
-    "max_dist": 2.2,
-    "weight": 1.0
-   }
+   "cancelable": true
   },
   {
    "id": "shenling",
@@ -65,49 +57,13 @@
     "distance": 2.2,
     "wall_bounce": true
    },
-   "guidance": {
-    "mode": "ai_preset",
-    "anchor": "nearest_wall"
-   },
-   "coupling": "end_window",
-   "traversal_protection": "vulnerable",
-   "qte_intercept": null,
    "cost": {
     "inner": 25,
     "cooldown_s": 3.5
-   },
-   "ai_usage": {
-    "react_delay_ms": [
-     250,
-     400
-    ],
-    "use_prob": 0.7,
-    "when": [
-     "player_behind",
-     "encircled"
-    ]
    }
   }
  ],
- "ai": {
-  "brain": "encircler",
-  "preferred_distance": [
-   1.2,
-   2.5
-  ],
-  "aggro_share": 0.8,
-  "reaction_delay_ms": [
-   250,
-   400
-  ],
-  "qte_accuracy": 0.35
- },
- "drops": [
-  {
-   "item": "jingqi_sui",
-   "prob": 0.3
-  }
- ],
+ "ai": {},
  "speed": 3.8,
  "knock_resist": 60,
  "group": 2

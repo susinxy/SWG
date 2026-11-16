@@ -443,6 +443,7 @@ func _equip_real_sword(u) -> bool:
 	sw.mesh = mesh
 	att.add_child(sw)
 	sw.transform = hr.affine_inverse() * T_sk
+	u.weapon_anchor = att  # 判定锥实读真剑位置(anchor=weapon)
 	print("REAL_SWORD on grip=", grip, " blade=", d, " hr_org=", hr.origin)
 	return true
 
@@ -470,6 +471,7 @@ func _equip_sword(u) -> void:
 	sw.rotation.x = -PI / 2.0
 	pivot.add_child(sw)
 	u.swing_pivot = pivot
+	u.weapon_anchor = pivot  # 盒剑单位同接判定锚(雷②全量焊响)
 
 func _equip_wedge(u, radius: float, angle_deg: float) -> void:
 	var mi := MeshInstance3D.new()
@@ -1065,13 +1067,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 			q.collision_mask = 1
 			var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
 			if not hit.is_empty() and hit["collider"] is URScript:
-				player.order_attack(hit["collider"])
+				player.order_attack(hit["collider"], "human")
 			else:
 				var pt := _ground_point(o, d)
 				if pt != Vector3.INF:
 					_resolve_order(pt)
 	if ev is InputEventMouseMotion:
 		_mouse_pos = ev.position
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_SPACE:
+		player.respond("human")  # 雷③焊响: 轻功QTE续飞接空格(之前无任何按键能触发)
 
 func _resolve_order(pt: Vector3) -> void:
 	# 指令意图解析(SC2/MOBA点容差): 地面点0.5m内有可攻击活体=攻击令, 否则移动令(永远响应=明确取消)
@@ -1085,9 +1089,9 @@ func _resolve_order(pt: Vector3) -> void:
 				bestd = dd
 				best = node
 	if best != null:
-		player.order_attack(best)
+		player.order_attack(best, "human")
 	else:
-		player.move_to(pt)
+		player.move_to(pt, "human")
 
 func _rmb_follow(delta: float) -> void:
 	# 主人11-16定: 按住右键=持续追最新光标地面点(免点击点击点击)
@@ -1099,7 +1103,7 @@ func _rmb_follow(delta: float) -> void:
 	q.collision_mask = 1
 	var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty() and hit["collider"] is URScript:
-		player.order_attack(hit["collider"])
+		player.order_attack(hit["collider"], "human")
 		return
 	var pt := _ground_point(o, d)
 	if pt != Vector3.INF:

@@ -182,18 +182,40 @@ func attack_range() -> float:
 	var m := move_def(basic_attack_id())
 	return float(m.get("hitbox", {}).get("radius", 1.5)) - 0.2
 
+var weapon_anchor: Node3D = null  # 真武器挂点(hitbox anchor=weapon 消费; 11-16盘点雷②焊响)
+
+# ---------- 指令层(11-16 v11 业界重构) ----------
+# 指令入口统一带来源标签; input_source 运行时执法(雷①焊响); 替换规则集中一处
+const ORDER_SOURCES := {"human": ["human", "script"], "ai": ["ai", "script"], "none": []}
+
+func _accept(source: String) -> bool:
+	var allowed: Array = ORDER_SOURCES.get(String(data.get("input_source", "none")), [])
+	if allowed.has(source):
+		return true
+	push_warning("ORDER_REJECT id=%s input_source=%s 拒收来源=%s" % [data.get("id", "?"), data.get("input_source", "none"), source])
+	return false
+
 # ---------- 指令 ----------
-func move_to(p: Vector3) -> void:
+func move_to(p: Vector3, source := "script") -> bool:
+	if not _accept(source):
+		return false
 	if state == DEAD or state == STAGGER or state == KNOCKDOWN or state == MOBILITY:
-		return
+		return false
+	# 雷④焊响: 打断规则表域化 cancelable(轻攻可断/重攻锁定, 缺省可断)
+	if state == ATTACK and runner != null and not bool(runner.move.get("cancelable", true)):
+		return false
 	attack_target = null
 	move_target = p
 	state = MOVE
+	return true
 
-func order_attack(target) -> void:
+func order_attack(target, source := "script") -> bool:
+	if not _accept(source):
+		return false
 	if state == DEAD or state == STAGGER or state == KNOCKDOWN or target == null:
-		return
+		return false
 	attack_target = target
+	return true
 
 func start_attack(mid: String) -> bool:
 	var m := move_def(mid)
@@ -245,7 +267,9 @@ func start_mobility(mid: String, to_point: Vector3) -> bool:
 	runner.start(m)
 	return true
 
-func respond() -> void:
+func respond(source := "script") -> void:
+	if not _accept(source):
+		return
 	if state == MOBILITY and mob_qte_t > 0.0:
 		mob_qte_t = 0.0
 
@@ -421,7 +445,7 @@ func _ai_think(delta: float) -> void:
 				continue
 			return
 		elif w == "out_of_range" and dist > attack_range():
-			move_to(ai_target.position)
+			move_to(ai_target.position, "ai")
 			return
 		elif w == "in_range" and dist <= attack_range():
 			var roll: Dictionary = p.get("roll", {})
@@ -539,11 +563,21 @@ func _try_hits() -> void:
 	for node in cands:
 		var tgt: Vector3 = node.global_position if node.is_inside_tree() else node.position
 		var me: Vector3 = global_position if is_inside_tree() else position
+		# 雷②焊响: anchor=weapon 用真武器挂点当判定圆心(剑在哪从哪砍)
+		if String(hb.get("anchor", "")) == "weapon" and weapon_anchor != null:
+			me = weapon_anchor.global_position if weapon_anchor.is_inside_tree() else weapon_anchor.position
+		var shape := String(hb.get("shape", "arc"))
+		var dirv := Vector3(facing.x, 0.0, facing.y)
 		var d3: Vector3 = tgt - me
 		d3.y = 0.0
-		if d3.length() > float(hb.get("radius", 1.4)) + 0.4:
-			continue
-		if not HS.point_in_arc(me, Vector3(facing.x, 0.0, facing.y), float(hb.get("radius", 1.4)) + 0.4, float(hb.get("angle_deg", 140.0)), tgt):
+		var in_shape := false
+		if shape == "rect":
+			var sz: Array = hb.get("size", [2.0, 0.5])
+			in_shape = HS.point_in_rect(me, dirv, float(sz[0]), float(sz[1]), tgt)
+		else:
+			if d3.length() <= float(hb.get("radius", 1.4)) + 0.4:
+				in_shape = HS.point_in_arc(me, dirv, float(hb.get("radius", 1.4)) + 0.4, float(hb.get("angle_deg", 140.0)), tgt)
+		if not in_shape:
 			continue
 		swing_hit_ids[node.get_instance_id()] = true
 		var dmg := float(m.get("damage", 1.0))

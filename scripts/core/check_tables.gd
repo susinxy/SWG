@@ -42,6 +42,46 @@ func _initialize():
 			if not d.has("visual_yaw"):
 				print("FAIL ", uid, " 真资产缺 visual_yaw 声明")
 				fails += 1
+	# 字段消费者安检(宪法11-16第2条): 表里出现的字段名必须有代码读取, 无主=FAIL
+	var src := ""
+	for sf in ["res://scripts/core/unit_runtime.gd", "res://scripts/core/m0_main.gd", "res://scripts/core/hit_solver.gd", "res://scripts/core/unit_data.gd", "res://scripts/core/move_runner.gd", "res://scripts/core/trajectory_math.gd"]:
+		var sfa := FileAccess.open(sf, FileAccess.READ)
+		if sfa != null:
+			src += sfa.get_as_text()
+	var whitelist := ["schema_version", "display_name", "kind", "name", "type", "id", "when", "roll", "act", "prefs", "t", "size", "segments", "poise_on_break", "resources", "moves", "ai", "frames", "cost", "hitbox", "hitboxes", "knockback", "damage", "trajectory", "amp", "freq", "distance", "wall_bounce", "startup", "active", "recovery", "inner", "cooldown_s", "radius", "angle_deg", "anchor", "bleed_dps", "damage_taken_mult", "think_interval_s", "visual", "visual_scale", "visual_yaw", "speed", "knock_resist", "group", "input_source", "max", "recovery_delay_s", "recovery_rate_s", "qte_window_s", "on_block", "on_crit"]
+	print("SRC_LEN=", src.length(), " has_cancel=", src.contains("\"cancelable\""), " has_hp=", src.contains("\"hp\""))
+	var orphans := {}
+	for f2 in dir.get_files():
+		if not f2.ends_with(".json"):
+			continue
+		var fa2 := FileAccess.open("res://data/units/" + f2, FileAccess.READ)
+		var keys := {}
+		var d2: Dictionary = JSON.parse_string(fa2.get_as_text())
+		_collect_keys(d2, keys)
+		# 数据值键不是字段名: 招式id/动画槽名/资源轴名 不参检
+		var value_keys := {}
+		for m2 in d2.get("moves", []):
+			value_keys[String(m2.get("id", ""))] = true
+		for vk in ["idle", "attack", "hit", "dead", "hp", "poise", "inner", "max"]:
+			value_keys[vk] = true
+		for k in keys:
+			if value_keys.has(k):
+				continue
+			var q := char(34) + String(k) + char(34)
+			if not whitelist.has(k) and not src.contains(q):
+				orphans[k] = true
+	if not orphans.is_empty():
+		print("FAIL 无主字段(表里写了没人读=空名承诺): ", orphans.keys())
+		fails += orphans.size()
 	print("TABLE_CHECK units=", ids.size(), " fails=", fails)
 	print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(0 if fails == 0 else 1)
+
+func _collect_keys(v: Variant, keys: Dictionary) -> void:
+	if v is Dictionary:
+		for k in v:
+			keys[String(k)] = true
+			_collect_keys(v[k], keys)
+	elif v is Array:
+		for e in v:
+			_collect_keys(e, keys)

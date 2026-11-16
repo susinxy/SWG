@@ -4,13 +4,6 @@
  "kind": "player",
  "display_name": "主角",
  "input_source": "human",
- "loadout": {
-  "slots": 3
- },
- "model": {
-  "mesh": "",
-  "scale": 1.0
- },
  "resources": {
   "hp": {
    "max": 100
@@ -48,7 +41,8 @@
    "cancels_into": [
     "yiwei",
     "shenling"
-   ]
+   ],
+   "cancelable": true
   },
   {
    "id": "jian_ci",
@@ -69,7 +63,8 @@
      0.5
     ],
     "anchor": "weapon"
-   }
+   },
+   "cancelable": true
   },
   {
    "id": "jian_pi",
@@ -88,7 +83,8 @@
     "radius": 1.8,
     "angle_deg": 140,
     "anchor": "weapon"
-   }
+   },
+   "cancelable": false
   },
   {
    "id": "yiwei",
@@ -105,11 +101,6 @@
     "amp": 0.0,
     "freq": 0.0
    },
-   "guidance": {
-    "mode": "mouse_point"
-   },
-   "coupling": "auto_hit",
-   "traversal_protection": "vulnerable",
    "damage": 2.0,
    "poise_damage": 8,
    "hitbox": {
@@ -124,9 +115,6 @@
     "inner": 25,
     "cooldown_s": 1.2
    },
-   "env_rules": [
-    "water_walk"
-   ],
    "knockback": 260
   },
   {
@@ -145,33 +133,13 @@
     "amp": 0.7,
     "freq": 1.5
    },
-   "guidance": {
-    "mode": "mouse_dir"
-   },
-   "coupling": "end_window",
-   "traversal_protection": "qte",
-   "qte_intercept": {
-    "window_when": "on_intercepted",
-    "window_len_s": 0.35,
-    "expects": "respond",
-    "effect_ok": "continue",
-    "effect_fail": "knockdown"
-   },
    "cost": {
     "inner": 30,
     "cooldown_s": 1.5
    },
-   "cancel_window": {
-    "boost_id": "shenling_bite",
-    "window_after_s": 0.3
-   },
    "knockback": 40
   }
  ],
- "ext": {
-  "placeholder": "§6命名空间扩展位示例，加载器应忽略不报错"
- },
- "weight": 1.0,
  "poise_on_break": {
   "bleed_dps": 4.0,
   "damage_taken_mult": 1.25
