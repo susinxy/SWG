@@ -25,6 +25,7 @@ var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
 var _rmb_held := false
 var feedback_label: Label = null
+var _fatal_assets: Array = []
 var fx: FxSpawner = null
 var demos: DemoRunners = null
 var ir: InputRouter = null
@@ -221,6 +222,12 @@ func _ready() -> void:
 		print("DBG_PLAYER hp=", player.hp, " state=", player.state, " pos=", player.global_position)
 		for u in units_all:
 			print("DBG_FOE id=", u.data.get("id","?"), " hp=", u.hp, " state=", u.state, " pos=", u.global_position)
+	if not _fatal_assets.is_empty() and OS.get_environment("DEMO") == "":
+		var fl := Label.new()
+		fl.text = "FATAL: 资产缺失, 拒绝启动(发布版不回退占位):\n" + "\n".join(_fatal_assets)
+		fl.add_theme_color_override("font_color", Color(1, 0.2, 0.2))
+		fl.position = Vector2(20, 20)
+		add_child(fl)
 	if OS.get_environment("AI_DEBUG") != "" and player.body_mesh != null:
 		await get_tree().process_frame
 		var a: AABB = player.body_mesh.global_transform * player.body_mesh.get_aabb()
@@ -307,8 +314,15 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 		if force_yaw > -99.0:
 			raw["visual_yaw"] = force_yaw
 	var used_glb := false
+	if vp != "" and not ResourceLoader.exists(vp):
+		if OS.get_environment("DEMO") != "":
+			push_warning("ASSET_MISSING(开发模式回退占位): " + vp)
+		else:
+			_fatal_assets.append(vp)
 	if vp != "" and ResourceLoader.exists(vp):
 		var ps := load(vp) as PackedScene
+		if ps == null and OS.get_environment("DEMO") == "":
+			_fatal_assets.append(vp + " (加载失败)")
 		if ps != null:
 			var inst := ps.instantiate()
 			var vs := float(raw.get("visual_scale", 1.0))
@@ -630,6 +644,8 @@ func _spawn_foe(path: String, col: Color, pos: Vector3):
 	return u
 
 func _physics_process(delta: float) -> void:
+	if not _fatal_assets.is_empty():
+		return  # 发布版缺资产: 红字界面已挂, 玩法拒绝启动(结构上不允许静默带病出厂)
 	ir.rmb_follow(delta)
 	for r in units_all:
 		r.step(delta, true)

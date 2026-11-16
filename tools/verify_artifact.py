@@ -18,4 +18,11 @@ if '--baseline' in sys.argv:
 for must in ['maria_0', 'maria_2', 'maria_scene']:
     if not any(must in x for x in m_new):
         print("!!!关键资源缺失:", must); sys.exit(1)
-print("ARTIFACT_VERIFY PASS")
+# .import 漂移检查: 导出/导入流程若改写了 art 下 .import(如etc2重写事故), 必须人工确认
+import subprocess
+drift = subprocess.run(['git', 'status', '--porcelain', 'art/'], capture_output=True, text=True).stdout.strip()
+if drift:
+    print("!!!IMPORT漂移(导出流程改写了资产配置, 需人工确认再出厂):")
+    print(drift)
+    sys.exit(2)
+print("ARTIFACT_VERIFY PASS (无.import漂移)")
