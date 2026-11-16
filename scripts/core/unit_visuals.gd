@@ -10,7 +10,8 @@ func tick(delta: float) -> void:
 		var yaw: float = atan2(-u.facing.x, -u.facing.y) + u.visual_yaw_offset
 		rn.rotation.y = lerp_angle(rn.rotation.y, yaw, minf(1.0, 20.0 * delta))
 		# 击退翻滚: 绕飞行轴向侧滚(俯视可读), 停稳缓起回正
-		if u.kb.length() > 1.0:
+		# v19(主人14:17): 侧滚只给占位方块人(俯视可读性设计); 真人翻滚=翻跟斗, 表现改由受击动画承担
+		if u.kb.length() > 1.0 and u.visual_root == null:
 			rn.rotation.z += minf(3.5, u.kb.length()) * delta * 1.1
 		elif u._knocked:
 			u._knocked = false

@@ -355,6 +355,9 @@ func step(delta: float, in_tree: bool) -> void:
 		MOVE: _set_anim("move")
 		MOBILITY: _set_anim("move")
 		_: _set_anim("idle")
+	# v19(主人14:17): 击飞滑行全程放受击动画(Reaction), 治"站着滑翔"; KNOCKDOWN/DEAD/MOBILITY自有动画不抢
+	if kb.length() > 1.0 and state != KNOCKDOWN and state != DEAD and state != MOBILITY:
+		_set_anim("hit")
 	# E5 抗击槽恢复
 	if knock_resist < knock_resist_max:
 		if _kr_wait > 0.0:
