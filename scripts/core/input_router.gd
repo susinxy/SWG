@@ -25,11 +25,12 @@ func resolve_order(pt: Vector3) -> void:
 	# 指令意图解析(SC2/MOBA点容差): 地面点0.5m内有可攻击活体=攻击令, 否则移动令(永远响应=明确取消)
 	# v9教训回滚: 不用"攻击令粘住"保护攻击意图, 那牺牲移动控制感
 	var best = null
-	var bestd := 0.5
+	var bestd := 9999.0
 	for node in m.sv.get_children():
 		if "state" in node and node != m.player and node.state != node.DEAD and node.group != m.player.group:
 			var dd: float = Vector2(node.position.x - pt.x, node.position.z - pt.z).length()
-			if dd < bestd:
+			var rr: float = m._click_r(node)
+			if dd <= rr and dd < bestd:
 				bestd = dd
 				best = node
 	if best != null:

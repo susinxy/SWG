@@ -147,6 +147,20 @@ func _initialize():
 	sc.player.start_attack("jian_pi")
 	sc.ir.resolve_order(Vector3(-3.0, 0.0, -3.0))
 	_check(sc.player.state == sc.player.ATTACK, "T8g 重攻锁定拒移动令")
+	# T10 体型感知点击容差(主人19:44: 点Barbarian胳膊不再误判为点地面)
+	var foe10 = null
+	for nd4 in sc.sv.get_children():
+		if "click_radius" in nd4 and nd4 != sc.player and String(nd4.data.get("id", "")) == "shanzei":
+			foe10 = nd4
+			break
+	_check(foe10 != null and sc._click_r(foe10) > 0.7, "T10a Barbarian点击半径按体型(实测半宽≈0.74)")
+	sc.player.state = sc.player.IDLE
+	sc.player.attack_target = null
+	foe10.state = foe10.IDLE  # T8f曾判它死刑, 复活复用
+	sc.ir.resolve_order(foe10.position + Vector3(0.5, 0.0, 0.35))
+	_check(sc.player.attack_target == foe10, "T10b 点其边缘=攻击令(旧0.5容差会跑过去)")
+	sc.ir.resolve_order(sc.player.position + Vector3(0.0, 0.0, -6.0))
+	_check(sc.player.attack_target == null and sc.player.state == sc.player.MOVE, "T10c 空地仍是移动令")
 	# T9 白棒子防复发闸(主人19:25二次报障后立): 有真3D资产(visual_root)的单位身上不许存在占位盒剑
 	for nd in sc.sv.get_children():
 		if "visual_root" in nd and nd.visual_root != null:

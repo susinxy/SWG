@@ -25,6 +25,7 @@ var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
 var _rmb_held := false
 var feedback_label: Label = null
+var hover_ring: MeshInstance3D = null
 var _fatal_assets: Array = []
 var fx: FxSpawner = null
 var demos: DemoRunners = null
@@ -656,7 +657,80 @@ func _spawn_foe(path: String, col: Color, pos: Vector3):
 	units_all.append(u)
 	return u
 
+func _click_r(node) -> float:
+	# 点击容差=体型半径(主人19:44): 本build无global_aabb(590错实锤), 用check_asset同款 global_transform*get_aabb
+	if node.visual_root != null and node.body_mesh != null:
+		var ab: AABB = node.body_mesh.global_transform * node.body_mesh.get_aabb()
+		return maxf(0.75, maxf(ab.size.x, ab.size.z) * 0.5)
+	return 0.6
+
+func _update_hover() -> void:
+	# 主人19:44体验修: 鼠标移到可攻击单位=红圈+手型光标(点击意图先可见); 与点击解析共用同一体型容差
+	if _demo or player == null:
+		return
+	var mp := ir.sv_mouse(get_viewport().get_mouse_position())
+	var o: Vector3 = cam.project_ray_origin(mp)
+	var d: Vector3 = cam.project_ray_normal(mp)
+	var tgt = null
+	var pt := ir.ground_point(o, d)
+	if pt != Vector3.INF:
+		var bestd := 9999.0
+		for node in sv.get_children():
+			if "state" in node and node != player and node.state != node.DEAD and node.group != player.group:
+				var dd: float = Vector2(node.position.x - pt.x, node.position.z - pt.z).length()
+				var rr: float = _click_r(node)
+				if dd <= rr and dd < bestd:
+					bestd = dd
+					tgt = node
+	if tgt != null:
+		if hover_ring == null:
+			hover_ring = MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.5
+			tm.outer_radius = 0.62
+			hover_ring.mesh = tm
+			var hm := StandardMaterial3D.new()
+			hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			hm.albedo_color = Color(1.0, 0.35, 0.2, 0.85)
+			hover_ring.material_override = hm
+			sv.add_child(hover_ring)
+		hover_ring.visible = true
+		hover_ring.global_position = tgt.position + Vector3(0, 0.07, 0)
+		var hr: float = _click_r(tgt)
+		hover_ring.scale = Vector3(hr / 0.55, 1.0, hr / 0.55)
+		_set_cursor(true)
+	else:
+		if hover_ring != null:
+			hover_ring.visible = false
+		_set_cursor(false)
+
+var _cursor_hand: Texture2D = null
+
+func _set_cursor(hand: bool) -> void:
+	# 本build无Input.set_mouse_cursor(探测实锤), 走set_custom_mouse_cursor官方替代; 传null=恢复系统默认
+	if _cursor_hand == null:
+		var im := Image.create(14, 16, false, Image.FORMAT_RGBA8)
+		im.fill(Color(0, 0, 0, 0))
+		for i in 10:
+			var px := 4 + i / 2
+			var py := 2 + i
+			if px < 14 and py < 16:
+				im.set_pixel(px, py, Color(1, 1, 1, 1))
+				if px + 1 < 14:
+					im.set_pixel(px + 1, py, Color(0.1, 0.1, 0.1, 1))
+		for xx in range(3, 10):
+			im.set_pixel(xx, 13, Color(1, 1, 1, 1))
+			if xx + 1 < 10:
+				im.set_pixel(xx, 14, Color(0.1, 0.1, 0.1, 1))
+		_cursor_hand = ImageTexture.create_from_image(im)
+	if hand:
+		Input.set_custom_mouse_cursor(_cursor_hand, Input.CURSOR_POINTING_HAND, Vector2(4, 2))
+	else:
+		Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
+
 func _physics_process(delta: float) -> void:
+	_update_hover()
 	if not _fatal_assets.is_empty():
 		return  # 发布版缺资产: 红字界面已挂, 玩法拒绝启动(结构上不允许静默带病出厂)
 	ir.rmb_follow(delta)

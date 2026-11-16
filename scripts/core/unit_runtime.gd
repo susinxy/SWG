@@ -18,6 +18,7 @@ var poise_max := 0.0
 var inner := 0.0
 var inner_max := 0.0
 var speed := 4.2
+var click_radius := 0.6  # 可攻击点击半径(体型感知, _make_unit按网格实算)
 var state: int = IDLE
 var prev_state: int = IDLE
 var state_t := 0.0
