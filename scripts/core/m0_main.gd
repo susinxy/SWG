@@ -212,9 +212,10 @@ func _ready() -> void:
 		dummy.is_ai = false
 		dummy.group = URScript.GRP_PROP
 		units_all.erase(dummy)
-		# v15主人指令: 基础移动手感未验收前, 敌人全撤场只留木桩(干扰项清零, 一单一验)
-		# 回归待主人点头: shanzei/tiezhang/yesha 三敌见 git 历史
-		pass
+		# v18主人验收通过(14:13), 三敌归队(山贼/铁塔汉/夜煞)
+		_spawn_foe("res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(-4.0, 0.0, 3.0))
+		_spawn_foe("res://data/units/tiezhang.json", Color(0.55, 0.45, 0.6), Vector3(4.5, 0.0, 4.0))
+		_spawn_foe("res://data/units/yesha.json", Color(0.35, 0.35, 0.38), Vector3(0.0, 0.0, 6.5))
 	if OS.get_environment("AI_DEBUG") != "" and player != null:
 		await get_tree().create_timer(10.0).timeout
 		print("DBG_PLAYER hp=", player.hp, " state=", player.state, " pos=", player.global_position)
