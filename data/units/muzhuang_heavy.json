@@ -29,5 +29,6 @@
  },
  "knock_resist": 200,
  "name": "tiezhan",
- "group": 0
+ "group": 0,
+ "speed": 0.0
 }

@@ -533,6 +533,9 @@ func _try_hits() -> void:
 	else:
 		if attack_target != null and attack_target.state != attack_target.DEAD and attack_target.group != group and not swing_hit_ids.has(attack_target.get_instance_id()):
 			cands.append(attack_target)
+		# 裸模拟补腿(11-16冒烟门抓到): AI敌人用 ai_target 不用 attack_target, 否则树外永远并不到人
+		if ai_target != null and ai_target != attack_target and ai_target.state != ai_target.DEAD and ai_target.group != group and not swing_hit_ids.has(ai_target.get_instance_id()):
+			cands.append(ai_target)
 	for node in cands:
 		var tgt: Vector3 = node.global_position if node.is_inside_tree() else node.position
 		var me: Vector3 = global_position if is_inside_tree() else position

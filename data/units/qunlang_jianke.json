@@ -1,36 +1,114 @@
 {
-  "schema_version": "1.0",
-  "id": "qunlang_jianke",
-  "kind": "enemy",
-  "display_name": "群狼剑客",
-  "input_source": "ai",
-  "model": {"mesh": "", "scale": 1.0},
-  "resources": {
-    "hp": {"max": 30},
-    "poise": {"max": 25, "recovery_delay_s": 4.0, "recovery_rate_s": 10},
-    "inner": {"max": 60, "recovery_delay_s": 2.0, "recovery_rate_s": 8}
+ "schema_version": "1.0",
+ "id": "qunlang_jianke",
+ "kind": "enemy",
+ "display_name": "群狼剑客",
+ "input_source": "ai",
+ "model": {
+  "mesh": "",
+  "scale": 1.0
+ },
+ "resources": {
+  "hp": {
+   "max": 30
   },
-  "moves": [
-    {
-      "id": "lian3", "type": "attack", "name": "三连刺",
-      "frames": {"startup": 5, "active": 3, "recovery": 7},
-      "damage": 1.0, "poise_damage": 4, "knockback": 60,
-      "hitbox": {"shape": "arc", "radius": 1.4, "angle_deg": 120, "anchor": "weapon"},
-      "cancels_into": ["shenling"],
-      "ai_usage": {"min_dist": 1.0, "max_dist": 2.2, "weight": 1.0}
-    },
-    {
-      "id": "shenling", "type": "mobility", "name": "蛇灵游身(敌版)",
-      "frames": {"startup": 4, "active": 14, "recovery": 6},
-      "trajectory": {"primitive": "s_curve", "distance": 2.2, "wall_bounce": true},
-      "guidance": {"mode": "ai_preset", "anchor": "nearest_wall"},
-      "coupling": "end_window",
-      "traversal_protection": "vulnerable",
-      "qte_intercept": null,
-      "cost": {"inner": 25, "cooldown_s": 3.5},
-      "ai_usage": {"react_delay_ms": [250, 400], "use_prob": 0.7, "when": ["player_behind", "encircled"]}
-    }
+  "poise": {
+   "max": 25,
+   "recovery_delay_s": 4.0,
+   "recovery_rate_s": 10
+  },
+  "inner": {
+   "max": 60,
+   "recovery_delay_s": 2.0,
+   "recovery_rate_s": 8
+  }
+ },
+ "moves": [
+  {
+   "id": "lian3",
+   "type": "attack",
+   "name": "三连刺",
+   "frames": {
+    "startup": 5,
+    "active": 3,
+    "recovery": 7
+   },
+   "damage": 1.0,
+   "poise_damage": 4,
+   "knockback": 60,
+   "hitbox": {
+    "shape": "arc",
+    "radius": 1.4,
+    "angle_deg": 120,
+    "anchor": "weapon"
+   },
+   "cancels_into": [
+    "shenling"
+   ],
+   "ai_usage": {
+    "min_dist": 1.0,
+    "max_dist": 2.2,
+    "weight": 1.0
+   }
+  },
+  {
+   "id": "shenling",
+   "type": "mobility",
+   "name": "蛇灵游身(敌版)",
+   "frames": {
+    "startup": 4,
+    "active": 14,
+    "recovery": 6
+   },
+   "trajectory": {
+    "primitive": "s_curve",
+    "distance": 2.2,
+    "wall_bounce": true
+   },
+   "guidance": {
+    "mode": "ai_preset",
+    "anchor": "nearest_wall"
+   },
+   "coupling": "end_window",
+   "traversal_protection": "vulnerable",
+   "qte_intercept": null,
+   "cost": {
+    "inner": 25,
+    "cooldown_s": 3.5
+   },
+   "ai_usage": {
+    "react_delay_ms": [
+     250,
+     400
+    ],
+    "use_prob": 0.7,
+    "when": [
+     "player_behind",
+     "encircled"
+    ]
+   }
+  }
+ ],
+ "ai": {
+  "brain": "encircler",
+  "preferred_distance": [
+   1.2,
+   2.5
   ],
-  "ai": {"brain": "encircler", "preferred_distance": [1.2, 2.5], "aggro_share": 0.8, "reaction_delay_ms": [250, 400], "qte_accuracy": 0.35},
-  "drops": [{"item": "jingqi_sui", "prob": 0.3}]
+  "aggro_share": 0.8,
+  "reaction_delay_ms": [
+   250,
+   400
+  ],
+  "qte_accuracy": 0.35
+ },
+ "drops": [
+  {
+   "item": "jingqi_sui",
+   "prob": 0.3
+  }
+ ],
+ "speed": 3.8,
+ "knock_resist": 60,
+ "group": 2
 }

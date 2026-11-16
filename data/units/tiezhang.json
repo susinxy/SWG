@@ -65,7 +65,7 @@
   "prefs": [
    {
     "when": "target_stagger",
-    "move": "smash_h"
+    "move": "club_h"
    },
    {
     "when": "out_of_range",

@@ -28,5 +28,6 @@
   "damage_taken_mult": 1.25
  },
  "knock_resist": 300,
- "group": 0
+ "group": 0,
+ "speed": 0.0
 }
