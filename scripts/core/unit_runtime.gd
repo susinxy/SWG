@@ -478,7 +478,7 @@ func _step_move(delta: float, in_tree: bool) -> void:
 		return
 	var dir2 := Vector2(to.x, to.z).normalized()
 	velocity2 = dir2 * speed
-	facing = snap8(dir2)
+	facing = dir2.normalized()
 	if not in_tree:
 		position += Vector3(velocity2.x, 0.0, velocity2.y) * delta
 
@@ -488,7 +488,7 @@ func _check_engage() -> void:
 	var d3: Vector3 = attack_target.position - position
 	var dist := Vector2(d3.x, d3.z).length()
 	if dist <= attack_range():
-		facing = snap8(Vector2(d3.x, d3.z))
+		facing = Vector2(d3.x, d3.z).normalized()
 		start_attack(basic_attack_id())
 	else:
 		move_target = attack_target.position
@@ -518,7 +518,7 @@ func _mob_advance() -> void:
 				mob_total = mob_total * (1.0 - t)
 	var fdelta := Vector2(np.x - position.x, np.z - position.z)
 	if fdelta.length() > 0.001:
-		facing = snap8(fdelta)
+		facing = fdelta.normalized()
 	position = np
 
 static func traj_pos(md: Dictionary, t: float, total: float) -> Vector2:
@@ -606,7 +606,7 @@ func _visual(delta: float) -> void:
 	if body_mesh != null:
 		var rn: Node3D = visual_root if visual_root != null else body_mesh
 		var yaw := atan2(-facing.x, -facing.y) + visual_yaw_offset
-		rn.rotation.y = lerp_angle(rn.rotation.y, yaw, minf(1.0, 12.0 * delta))
+		rn.rotation.y = lerp_angle(rn.rotation.y, yaw, minf(1.0, 20.0 * delta))
 		# 击退翻滚: 绕飞行轴向侧滚(俯视可读), 停稳缓起回正
 		if kb.length() > 1.0:
 			rn.rotation.z += minf(3.5, kb.length()) * delta * 1.1

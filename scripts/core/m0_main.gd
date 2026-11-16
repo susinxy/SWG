@@ -1107,10 +1107,7 @@ func _rmb_follow(delta: float) -> void:
 		return
 	var pt := _ground_point(o, d)
 	if pt != Vector3.INF:
-		_rmb_t -= delta
-		if _rmb_t <= 0.0:
-			_rmb_t = 0.15
-			_resolve_order(pt)
+		_resolve_order(pt)  # 逐帧重定向(v12跟手: 0.15s节流=台阶感来源, 业界按住=每帧)
 
 func _ground_point(o: Vector3, d: Vector3) -> Vector3:
 	if absf(d.y) < 0.0001:
