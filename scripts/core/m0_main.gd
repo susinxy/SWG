@@ -27,6 +27,7 @@ var _rmb_held := false
 var feedback_label: Label = null
 var hover_ring: MeshInstance3D = null
 var _fatal_assets: Array = []
+var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动出手, F9全场激活/收回
 var fx: FxSpawner = null
 var demos: DemoRunners = null
 var ir: InputRouter = null
@@ -218,6 +219,9 @@ func _ready() -> void:
 		_spawn_foe("res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(-4.0, 0.0, 3.0))
 		_spawn_foe("res://data/units/tiezhang.json", Color(0.55, 0.45, 0.6), Vector3(4.5, 0.0, 4.0))
 		_spawn_foe("res://data/units/yesha.json", Color(0.35, 0.35, 0.38), Vector3(0.0, 0.0, 6.5))
+		for u0 in units_all:
+			if "is_ai" in u0 and u0.is_ai:
+				u0.ai_target = null  # 切磋开关默认关: 站桩陪练, F9激活
 	if OS.get_environment("AI_DEBUG") != "" and player != null:
 		await get_tree().create_timer(10.0).timeout
 		print("DBG_PLAYER hp=", player.hp, " state=", player.state, " pos=", player.global_position)
@@ -880,6 +884,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_mouse_pos = ev.position
 	if ev is InputEventMouseButton:
 		_mouse_pos = ev.position  # 点击同帧刷新(按住/瞄准路径共用最新指针位)
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F9 and not _demo:
+		_combat = not _combat
+		for u1 in sv.get_children():
+			if "is_ai" in u1 and u1.is_ai:
+				u1.ai_target = player if _combat else null
+		ir.show_feedback("切磋模式：敌人激活，全力进攻" if _combat else "切磋模式：敌人收回，站桩陪练")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_SPACE:
 		player.respond("human")  # 雷③焊响: 轻功QTE续飞接空格(之前无任何按键能触发)
 

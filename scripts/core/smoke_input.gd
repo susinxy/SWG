@@ -193,6 +193,20 @@ func _initialize():
 	sc._unhandled_input(mv)
 	sc._update_hover()
 	_check(sc.hover_ring != null and sc.hover_ring.visible and sc.hover_ring.global_position.distance_to(foe11.position + Vector3(0, 0.07, 0)) < 0.35, "T11 悬停胸口=立即可选")
+	# T12 切磋开关(主人16:02提案): 默认被动, F9激活, 再按收回
+	var any_foe = null
+	for nd7 in sc.sv.get_children():
+		if "is_ai" in nd7 and nd7.is_ai:
+			any_foe = nd7
+			break
+	_check(any_foe != null and any_foe.ai_target == null, "T12a 默认站桩(自由模式敌人不主动出手)")
+	var fk := InputEventKey.new()
+	fk.pressed = true
+	fk.physical_keycode = KEY_F9
+	sc._unhandled_input(fk)
+	_check(any_foe.ai_target == sc.player, "T12b F9=全场激活")
+	sc._unhandled_input(fk)
+	_check(any_foe.ai_target == null, "T12c 再按=收回站桩")
 	print("INPUT_SMOKE fails=", fail)
 	print("RESULT ", "PASS" if fail == 0 else "FAIL")
 	quit(0 if fail == 0 else 1)
