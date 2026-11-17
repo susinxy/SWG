@@ -38,6 +38,16 @@ func tick(delta: float) -> void:
 			else:
 				m.albedo_color = m.albedo_color.lerp(u.base_color, minf(1.0, 10.0 * delta))
 				rn.rotation.z = lerp_angle(rn.rotation.z, 0.0, minf(1.0, 10.0 * delta))
+		# 叠加受击闪光(11-17洞①深层修复): 任何状态挨打都闪; 真3D=emission脉冲(保贴图), 方块人=albedo lerp
+		if m is StandardMaterial3D:
+			if u._flash_t > 0.0 and u.state != u.HITLIGHT:
+				if u.textured_hit:
+					var k: float = u._flash_t / 0.12
+					m.emission = Color(k * 0.95, k * 0.55, k * 0.55)
+				elif not u.textured_hit:
+					m.albedo_color = u.base_color.lerp(Color(1.0, 0.55, 0.55), u._flash_t / 0.12 * 0.7)
+			elif u.textured_hit and u.state != u.HITLIGHT:
+				m.emission = Color(0, 0, 0)
 		var swn: Node3D = u.swing_pivot
 		if swn != null and u.runner != null:
 			var ph: String = u.runner.phase if (u.state == u.ATTACK or u.state == u.MOBILITY) else ""

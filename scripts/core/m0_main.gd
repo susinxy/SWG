@@ -363,6 +363,16 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 				u.body_mesh = mesh
 				u.base_color = col
 				used_glb = true
+				# 11-17洞①深层修复: 真3D角色此前无material_override→受击闪从未生效("叠加表现"空话)。
+				# 复制surface材质(保贴图)作override, 基色=白(乘算中性), 受击走emission脉冲(业界hit-flash)
+				if mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+					var sm: Material = mesh.mesh.surface_get_material(0)
+					if sm is StandardMaterial3D:
+						var mo: StandardMaterial3D = sm.duplicate() as StandardMaterial3D
+						mo.emission_enabled = true
+						mo.emission = Color(0, 0, 0)
+						mesh.material_override = mo
+						u.textured_hit = true
 	if not used_glb:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()

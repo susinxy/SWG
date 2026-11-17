@@ -48,6 +48,8 @@ var chain_pending := false
 var chain_pending_t := 0.0
 var _knocked := false
 var _hitstop_t := 0.0
+var _flash_t := 0.0  # E2"叠加表现"补全(11-17主人抓洞): 受击闪光不依赖状态, 出招中挨打也闪
+var textured_hit := false  # 真3D角色走emission脉冲闪, 方块人走albedo lerp
 var swing_hit_ids := {}
 var cooldowns := {}
 var body_mesh: MeshInstance3D = null
@@ -322,6 +324,8 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 	var remain_kb := kb_amount
 	var mult := stat_mult("damage_taken", 1.0)
 	hp = maxf(0.0, hp - dmg * mult)
+	if dmg > 0.0 or poise_dmg > 0.0:
+		_flash_t = 0.12  # 叠加表现: 不论何状态挨打都闪
 	poise -= poise_dmg
 	# E5: 击打量 vs 抗击槽, 一条减法
 	_kr_wait = float(impulse_cfg()["recover_delay_s"])
@@ -373,6 +377,7 @@ func step(delta: float, in_tree: bool) -> void:
 			_visual(0.0)
 		return
 	state_t = maxf(0.0, state_t - delta)
+	_flash_t = maxf(0.0, _flash_t - delta)
 	if is_ai:
 		_ai_think(delta)
 	# E9-B铁律①: 攻击/轻功期间动画进度锁死招式进度(整段clip映射招式时长, 拳头必落判定窗)
@@ -397,6 +402,14 @@ func step(delta: float, in_tree: bool) -> void:
 		MOVE: _set_anim("move")
 		MOBILITY: _set_anim("move")
 		_: _set_anim("idle")
+	# 段级动画槽(E11 11-17): combo[i].anim 指定clip名覆盖attack槽(资产到位即插即用)
+	if state == ATTACK and chain_active and runner != null:
+		var sa := String(runner.move.get("anim", ""))
+		if sa != "" and _ap != null and _anim_map.has(sa):
+			var clip2 := String(_anim_map[sa])
+			if clip2 != "" and clip2 != _anim_now:
+				_anim_now = clip2
+				_ap.play(clip2)
 	# v19(主人14:17): 击飞滑行全程放受击动画(Reaction), 治"站着滑翔"; KNOCKDOWN/DEAD/MOBILITY自有动画不抢
 	if kb.length() > 1.0 and state != KNOCKDOWN and state != DEAD and state != MOBILITY:
 		_set_anim("hit")
