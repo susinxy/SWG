@@ -389,6 +389,7 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	var shp := BoxShape3D.new()
 	shp.size = Vector3(0.7, 1.6, 0.5)
 	cs.shape = shp
+	cs.position.y = 0.8  # 11-17跟手案伴生洞: 碰撞体原以脚底为中心, 上半身没有碰撞 → 点头/胸点不中; 抬到占位躯干
 	u.add_child(cs)
 	var bg := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -682,23 +683,32 @@ func _click_r(node) -> float:
 	return 0.6
 
 func _update_hover() -> void:
-	# 主人19:44体验修: 鼠标移到可攻击单位=红圈+手型光标(点击意图先可见); 与点击解析共用同一体型容差
+	# 主人19:44体验修; 11-17跟手二次修: 悬停与点击判据同源——先打碰撞体(身体任意处=立即可选),
+	# 地面容差仅兜底(此前只用地面投影, 60°俯角下鼠标停胸口=落点飘到身后 → "看着在敌人上却选不中")
 	if _demo or player == null:
 		return
-	var mp := ir.sv_mouse(get_viewport().get_mouse_position())
+	var mp := ir.sv_mouse(_mouse_pos)
 	var o: Vector3 = cam.project_ray_origin(mp)
 	var d: Vector3 = cam.project_ray_normal(mp)
 	var tgt = null
-	var pt := ir.ground_point(o, d)
-	if pt != Vector3.INF:
-		var bestd := 9999.0
-		for node in sv.get_children():
-			if "state" in node and node != player and node.state != node.DEAD and node.group != player.group:
-				var dd: float = Vector2(node.position.x - pt.x, node.position.z - pt.z).length()
-				var rr: float = _click_r(node)
-				if dd <= rr and dd < bestd:
-					bestd = dd
-					tgt = node
+	var q := PhysicsRayQueryParameters3D.create(o, o + d * 60.0)
+	q.collision_mask = 1
+	var hit = sv.find_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit["collider"] is URScript:
+		var hc = hit["collider"]
+		if hc != player and hc.state != hc.DEAD and hc.group != player.group:
+			tgt = hc
+	if tgt == null:
+		var pt := ir.ground_point(o, d)
+		if pt != Vector3.INF:
+			var bestd := 9999.0
+			for node in sv.get_children():
+				if "state" in node and node != player and node.state != node.DEAD and node.group != player.group:
+					var dd: float = Vector2(node.position.x - pt.x, node.position.z - pt.z).length()
+					var rr: float = _click_r(node)
+					if dd <= rr and dd < bestd:
+						bestd = dd
+						tgt = node
 	if tgt != null:
 		if hover_ring == null:
 			hover_ring = MeshInstance3D.new()
@@ -774,7 +784,7 @@ func _physics_process(delta: float) -> void:
 				player.move_to(player.global_position, "human")
 			_aiming = "shenling"
 		elif _aiming != "":
-			var mp := ir.sv_mouse(get_viewport().get_mouse_position())
+			var mp := ir.sv_mouse(_mouse_pos)
 			var o: Vector3 = cam.project_ray_origin(mp)
 			var d3: Vector3 = cam.project_ray_normal(mp)
 			var pt := ir.ground_point(o, d3)
@@ -786,7 +796,7 @@ func _physics_process(delta: float) -> void:
 			_aiming = ""
 			fx.clear_aim()
 		if _aiming != "" and player.state != player.MOBILITY:
-			var mp2 := ir.sv_mouse(get_viewport().get_mouse_position())
+			var mp2 := ir.sv_mouse(_mouse_pos)
 			var o2: Vector3 = cam.project_ray_origin(mp2)
 			var d2: Vector3 = cam.project_ray_normal(mp2)
 			var pt2 := ir.ground_point(o2, d2)
@@ -868,6 +878,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 					ir.resolve_order(pt)
 	if ev is InputEventMouseMotion:
 		_mouse_pos = ev.position
+	if ev is InputEventMouseButton:
+		_mouse_pos = ev.position  # 点击同帧刷新(按住/瞄准路径共用最新指针位)
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_SPACE:
 		player.respond("human")  # 雷③焊响: 轻功QTE续飞接空格(之前无任何按键能触发)
 

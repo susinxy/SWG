@@ -175,6 +175,24 @@ func _initialize():
 				for cc9 in c9.get_children():
 					st9.append(cc9)
 			_check(not found_box, "T9 真资产单位无占位盒剑: " + String(nd.data.get("id", "?")))
+	# T11 悬停即选(11-17跟手修): 鼠标停在敌人胸口(非地面投影)立刻亮圈
+	var foe11 = null
+	for nd5 in sc.sv.get_children():
+		if "state" in nd5 and nd5 != sc.player and nd5.group != sc.player.group and nd5.state != nd5.DEAD and String(nd5.data.get("id", "")) == "tiezhang":
+			foe11 = nd5
+			break
+	if foe11 == null:
+		for nd6 in sc.sv.get_children():
+			if "state" in nd6 and nd6 != sc.player and nd6.group != sc.player.group and nd6.state != nd6.DEAD:
+				foe11 = nd6
+				break
+	var rs2: Vector2 = sc.get_viewport().get_visible_rect().size
+	var ss2: Vector2 = sc.sv.size
+	var mv := InputEventMouseMotion.new()
+	mv.position = sc.cam.unproject_position(foe11.position + Vector3(0, 1.0, 0)) * (rs2 / ss2)
+	sc._unhandled_input(mv)
+	sc._update_hover()
+	_check(sc.hover_ring != null and sc.hover_ring.visible and sc.hover_ring.global_position.distance_to(foe11.position + Vector3(0, 0.07, 0)) < 0.35, "T11 悬停胸口=立即可选")
 	print("INPUT_SMOKE fails=", fail)
 	print("RESULT ", "PASS" if fail == 0 else "FAIL")
 	quit(0 if fail == 0 else 1)
