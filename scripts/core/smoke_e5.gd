@@ -5,6 +5,9 @@ func _initialize():
 	var fail := 0
 	var atk = _mk("res://data/units/zhujiao.json", Vector3.ZERO)
 	var soft = _mk("res://data/units/muzhuang.json", Vector3(1, 0, 0))
+	# 场景自声明(11-17修): 本门测啃穿机制, 抗击值由场景定, 不依赖表(muzhuang已按主人令改300)
+	soft.knock_resist_max = 40.0
+	soft.knock_resist = 40.0
 	# 1) 啃穿: 普攻80 vs 轻桩40 → 桩抗击清零有击退, 攻方剩余40
 	var rem: float = soft.take_hit(5.0, 3.0, Vector2(1, 0), 80.0)
 	if rem < 39.9 or rem > 40.1:

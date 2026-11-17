@@ -86,6 +86,9 @@ func _initialize():
 	var dummy2 = UR.new()
 	dummy2.setup(td)
 	dummy2.position = Vector3(0, 0, 0)
+	# 场景自声明(11-17修): 本段测击退位移物理, 抗击按场景压低(muzhuang表现在是300)
+	dummy2.knock_resist_max = 40.0
+	dummy2.knock_resist = 40.0
 	dummy2.take_hit(1.0, 1.0, Vector2(1, 0), 240.0)
 	for i in 30:
 		dummy2.step(1.0 / 60.0, false)
