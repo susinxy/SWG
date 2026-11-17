@@ -382,7 +382,7 @@ func step(delta: float, in_tree: bool) -> void:
 		_ai_think(delta)
 	# E9-B铁律①: 攻击/轻功期间动画进度锁死招式进度(整段clip映射招式时长, 拳头必落判定窗)
 	var busy := state == ATTACK or state == MOBILITY
-	if busy and _ap != null and _anim_now != "" and runner != null and OS.get_environment("NOLOCK") == "":
+	if busy and _ap != null and _anim_now != "" and runner != null and OS.get_environment("NOLOCK") == "" and _flash_t <= 0.0:
 		var clip: Animation = _ap.get_animation(_anim_now)
 		if clip != null and clip.length > 0.01:
 			var f: Dictionary = runner.move.get("frames", {})
@@ -402,8 +402,11 @@ func step(delta: float, in_tree: bool) -> void:
 		MOVE: _set_anim("move")
 		MOBILITY: _set_anim("move")
 		_: _set_anim("idle")
+	# E2"叠加表现"补全(11-17主人第二刀): 出招中挨打→动画层临时切受击clip, 逻辑帧照常=不夺权
+	if state == ATTACK and _flash_t > 0.0:
+		_set_anim("hit")
 	# 段级动画槽(E11 11-17): combo[i].anim 指定clip名覆盖attack槽(资产到位即插即用)
-	if state == ATTACK and chain_active and runner != null:
+	if state == ATTACK and chain_active and runner != null and _flash_t <= 0.0:
 		var sa := String(runner.move.get("anim", ""))
 		if sa != "" and _ap != null and _anim_map.has(sa):
 			var clip2 := String(_anim_map[sa])
