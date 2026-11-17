@@ -98,6 +98,22 @@ func _run_tour_demo() -> void:
 	await m.get_tree().create_timer(0.8).timeout                     # 起身 IDLE
 	m.player.take_hit(9999.0, 0.0, Vector2(0, -1), 0.0)
 	await m.get_tree().create_timer(2.0).timeout                     # DEAD 压扁
+func run_e7y() -> void:
+	# 夜煞1v1: 快频率连刺(验证Shinobi模型+帧数倍率手感)
+	await m.get_tree().create_timer(0.8).timeout
+	m.dummy.free()
+	m.dummy = m._make_unit(preload("res://scripts/core/unit_data.gd"), "res://data/units/yesha.json", Color(0.35, 0.35, 0.38), Vector3(2.5, 0.0, 0.0))
+	m.dummy.scene_ref = m.sv
+	m._equip_sword(m.dummy)
+	if m.style_cfg().get("debug_visuals", true):
+		m._equip_wedge(m.dummy)
+	m._equip_poise_bar(m.dummy)
+	m.dummy.is_ai = true
+	m.dummy.ai_target = m.player
+	await m.get_tree().create_timer(6.0).timeout
+	m.player.order_attack(m.dummy)
+	await m.get_tree().create_timer(6.0).timeout
+
 func _run_mob_demo() -> void:
 	await m.get_tree().create_timer(0.4).timeout
 	# 幕1: 一苇渡江直线突进(自动命中)

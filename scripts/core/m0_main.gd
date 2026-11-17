@@ -239,6 +239,13 @@ func _ready() -> void:
 		_shot_dir = "hit"
 		DirAccess.make_dir_recursive_absolute("res://shots/hit")
 		demos._run_demo()
+	if demomode == "e7y":
+		_shot_dir = "e7y"
+		cap_every = 3
+		cap_total = 420
+		_demo = true
+		DirAccess.make_dir_recursive_absolute("res://shots/e7y")
+		demos.run_e7y()
 	if demomode == "mob" or demomode == "mobn":
 		_normal = (demomode == "mobn")
 		_demo = true
