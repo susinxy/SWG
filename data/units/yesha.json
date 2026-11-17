@@ -56,7 +56,8 @@
      "damage": 4,
      "poise_damage": 2,
      "knockback": 10,
-     "refund_inner": 4
+     "refund_inner": 4,
+     "anim": "attack_g"
     },
     {
      "frames": {
@@ -67,7 +68,8 @@
      "damage": 4,
      "poise_damage": 2,
      "knockback": 10,
-     "refund_inner": 4
+     "refund_inner": 4,
+     "anim": "attack_b"
     },
     {
      "frames": {
@@ -78,7 +80,8 @@
      "damage": 9,
      "poise_damage": 7,
      "knockback": 30,
-     "refund_inner": 6
+     "refund_inner": 6,
+     "anim": "attack_c"
     }
    ]
   }
@@ -118,6 +121,9 @@
   "attack": "Attack",
   "move": "Run",
   "hit": "Reaction",
-  "dead": "Death"
+  "dead": "Death",
+  "attack_g": "AtkG",
+  "attack_b": "AtkB",
+  "attack_c": "AtkC"
  }
 }

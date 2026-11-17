@@ -202,7 +202,7 @@ func _initialize():
 	_check(any_foe != null and any_foe.ai_target == null, "T12a 默认站桩(自由模式敌人不主动出手)")
 	var fk := InputEventKey.new()
 	fk.pressed = true
-	fk.physical_keycode = KEY_F9
+	fk.physical_keycode = KEY_T
 	sc._unhandled_input(fk)
 	_check(any_foe.ai_target == sc.player, "T12b F9=全场激活")
 	sc._unhandled_input(fk)

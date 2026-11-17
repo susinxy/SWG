@@ -62,6 +62,8 @@ func _initialize():
 		var value_keys := {}
 		for m2 in d2.get("moves", []):
 			value_keys[String(m2.get("id", ""))] = true
+		for ak in d2.get("anim_map", {}):
+			value_keys[String(ak)] = true
 		for vk in ["idle", "attack", "hit", "dead", "hp", "poise", "inner", "max"]:
 			value_keys[vk] = true
 		for k in keys:

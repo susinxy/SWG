@@ -56,7 +56,8 @@
      "damage": 5,
      "poise_damage": 3,
      "knockback": 40,
-     "refund_inner": 8
+     "refund_inner": 8,
+     "anim": "attack_c"
     }
    ]
   },
@@ -120,6 +121,7 @@
   "attack": "Attack",
   "move": "Run",
   "hit": "Reaction",
-  "dead": "Death"
+  "dead": "Death",
+  "attack_c": "AtkC"
  }
 }

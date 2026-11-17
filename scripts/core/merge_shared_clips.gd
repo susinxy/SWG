@@ -43,8 +43,9 @@ func _initialize():
 				bad.append(ti); continue
 			var bone := full.substr(cpos + 1).split(".")[0]
 			if not bone_idx.has(bone):
-				if dst_prefix != src_prefix and bone.begins_with(src_prefix):
-					var alt := dst_prefix + bone.substr(src_prefix.length())
+				var m2 := RegEx.create_from_string("^mixamorig\\d*_").search(bone)
+				if m2 != null:
+					var alt := dst_prefix + bone.substr(m2.strings[0].length())
 					if bone_idx.has(alt):
 						var prop := full.substr(full.find(".", cpos))
 						dst.track_set_path(ti, NodePath("Skeleton3D:" + alt + prop))

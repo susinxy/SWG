@@ -27,7 +27,8 @@ var _rmb_held := false
 var feedback_label: Label = null
 var hover_ring: MeshInstance3D = null
 var _fatal_assets: Array = []
-var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动出手, F9全场激活/收回
+var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动出手, T全场激活/收回
+var legend_label: Label = null
 var fx: FxSpawner = null
 var demos: DemoRunners = null
 var ir: InputRouter = null
@@ -762,6 +763,12 @@ func _set_cursor(hand: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_hover()
+	if OS.get_environment("DEMO") == "" and legend_label == null:
+		legend_label = Label.new()
+		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F11=全屏"
+		legend_label.position = Vector2(12, 10)
+		legend_label.modulate = Color(1, 1, 1, 0.72)
+		add_child(legend_label)
 	if not _fatal_assets.is_empty():
 		return  # 发布版缺资产: 红字界面已挂, 玩法拒绝启动(结构上不允许静默带病出厂)
 	ir.rmb_follow(delta)
@@ -884,7 +891,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_mouse_pos = ev.position
 	if ev is InputEventMouseButton:
 		_mouse_pos = ev.position  # 点击同帧刷新(按住/瞄准路径共用最新指针位)
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F9 and not _demo:
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_T and not _demo:
 		_combat = not _combat
 		for u1 in sv.get_children():
 			if "is_ai" in u1 and u1.is_ai:

@@ -64,7 +64,8 @@
      "damage": 1.0,
      "poise_damage": 3,
      "knockback": 20,
-     "refund_inner": 6
+     "refund_inner": 6,
+     "anim": "attack_s"
     },
     {
      "frames": {
@@ -75,7 +76,8 @@
      "damage": 14,
      "poise_damage": 10,
      "knockback": 80,
-     "refund_inner": 10
+     "refund_inner": 10,
+     "anim": "attack_b"
     }
    ]
   },
@@ -188,7 +190,9 @@
   "move": "Run",
   "attack": "Slash",
   "hit": "Reaction",
-  "dead": "Death"
+  "dead": "Death",
+  "attack_s": "AtkS",
+  "attack_b": "AtkB"
  },
  "visual_yaw": 180,
  "speed": 4.2
