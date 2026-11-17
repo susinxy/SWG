@@ -361,7 +361,7 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 			var mesh := _find_mesh_instance(inst)
 			if mesh != null:
 				u.body_mesh = mesh
-				u.base_color = col
+				u.base_color = Color(1, 1, 1)  # 贴图角色基色=乘法中性(11-17泛蓝案: 槽位调试色曾渗进贴图)
 				used_glb = true
 				# 11-17洞①深层修复: 真3D角色此前无material_override→受击闪从未生效("叠加表现"空话)。
 				# 复制surface材质(保贴图)作override, 基色=白(乘算中性), 受击走emission脉冲(业界hit-flash)
