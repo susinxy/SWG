@@ -47,6 +47,10 @@ func think(delta: float) -> void:
 				if r <= acc:
 					pick = k
 					break
+			# 11-17连招冒烟门逮案: AI出招前校正朝向(玩家_check_engage有此步,AI缺=统一单位动词不对称)
+			var fd: Vector2 = Vector2(u.ai_target.position.x - u.position.x, u.ai_target.position.z - u.position.z)
+			if fd.length() > 0.01:
+				u.facing = fd.normalized()
 			var okp: bool = u.start_attack(String(pick))
 			if OS.get_environment("AI_DEBUG") != "":
 				print("AI_ROLL pick=", pick, " ok=", okp, " u.cooldowns=", u.cooldowns)

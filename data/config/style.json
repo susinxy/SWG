@@ -123,5 +123,11 @@
   ],
   "metallic": 0.25,
   "roughness": 0.35
+ },
+ "cancel_matrix": {
+  "挥": true,
+  "刺": true,
+  "重劈": false,
+  "掌": true
  }
 }

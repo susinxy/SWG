@@ -39,6 +39,13 @@ var _ai_rng := RandomNumberGenerator.new()
 var runner = null
 var attack_target = null
 var swing_open := false
+# E11连招链上下文(零新状态, 主人11-17批准: 命中自动推进/落空断链/2帧呼吸)
+var chain_active := false
+var chain_base: Dictionary = {}
+var chain_idx := 0
+var chain_armed := false
+var chain_pending := false
+var chain_pending_t := 0.0
 var _knocked := false
 var _hitstop_t := 0.0
 var swing_hit_ids := {}
@@ -200,12 +207,16 @@ func move_to(p: Vector3, source := "script") -> bool:
 		return false
 	if state == DEAD or state == STAGGER or state == KNOCKDOWN or state == MOBILITY:
 		return false
-	# 雷④焊响: 打断规则表域化 cancelable(轻攻可断/重攻锁定, 缺省可断)
-	if state == ATTACK and runner != null and not bool(runner.move.get("cancelable", true)):
-		return false
+	# 打断=分类取消矩阵(蓝图二原案"白名单按分类, 禁逐招手配"; 11-17安检门逮出category无主后归位)
+	if state == ATTACK and runner != null:
+		var cat := String(runner.move.get("category", ""))
+		var cm: Dictionary = GameCfg.style_cfg().get("cancel_matrix", {})
+		if cat in cm and not bool(cm[cat]):
+			return false
 	attack_target = null
 	move_target = p
 	state = MOVE
+	chain_active = false
 	return true
 
 func order_attack(target, source := "script") -> bool:
@@ -233,8 +244,35 @@ func start_attack(mid: String) -> bool:
 	state = ATTACK
 	swing_hit_ids.clear()
 	swing_open = false
+	if m.get("combo", []) is Array and (m.get("combo", []) as Array).size() > 1:
+		chain_active = true
+		chain_base = m
+		chain_idx = 0
+		chain_armed = false
+		chain_pending = false
+		_begin_segment(m, 0)
+		return true
 	runner.start(m)
 	return true
+
+func _begin_segment(base: Dictionary, idx: int) -> void:
+	# 段数据=基础招式+combo[idx]覆盖(frames逐键覆盖), 交给runner当有效move(_try_hits读runner.move)
+	var seg: Dictionary = base.duplicate(true)
+	var combo: Array = base.get("combo", [])
+	if idx < combo.size():
+		var ov: Dictionary = combo[idx]
+		for k in ov:
+			if k == "frames":
+				var fr: Dictionary = seg.get("frames", {}).duplicate()
+				for fk in ov[k]:
+					fk = String(fk)
+					fr[fk] = ov[k][fk]
+				seg["frames"] = fr
+			else:
+				seg[k] = ov[k]
+	kb_pool = float(seg.get("knockback", 0))
+	swing_hit_ids.clear()
+	runner.start(seg)
 
 func start_mobility(mid: String, to_point: Vector3) -> bool:
 	var m := move_def(mid)
@@ -253,6 +291,7 @@ func start_mobility(mid: String, to_point: Vector3) -> bool:
 	inner -= cost
 	cooldowns[mid] = float(m.get("cost", {}).get("cooldown_s", 1.0))
 	kb_pool = float(m.get("knockback", 0))
+	chain_active = false
 	mob_move = m
 	mob_from = position
 	mob_bounced = false
@@ -300,6 +339,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 	if poise <= 0.0 and state != STAGGER and state != MOBILITY:
 		poise = 0.0
 		state = STAGGER
+		chain_active = false
 		state_t = 0.8
 		var pob: Dictionary = data.get("poise_on_break", {})
 		var bd := float(pob.get("bleed_dps", 0.0))
@@ -312,6 +352,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 			state = HITLIGHT
 			state_t = 0.12
 	if hp <= 0.0:
+		chain_active = false
 		state = DEAD
 		state_t = 0.0
 		died.emit(self)
@@ -388,7 +429,29 @@ func step(delta: float, in_tree: bool) -> void:
 			runner.advance(delta)
 			if swing_open:
 				_try_hits()
-			if runner.phase == "done":
+			if chain_active:
+				if chain_pending:
+					chain_pending_t -= delta
+					if chain_pending_t <= 0.0:
+						chain_pending = false
+						chain_armed = false
+						_begin_segment(chain_base, chain_idx)
+				elif runner.phase == "done":
+					# 11-17延伸: 链中途目标阵亡→段边界即断(链不为尸体续航, 正在挥的段=承诺保留)
+					var ctgt = attack_target if attack_target != null else ai_target
+					if ctgt != null and ctgt.state == ctgt.DEAD:
+						attack_target = null
+						chain_active = false
+						state = IDLE
+					var cnum: Array = chain_base.get("combo", [])
+					if chain_active and chain_armed and chain_idx + 1 < cnum.size():
+						chain_idx += 1
+						chain_pending = true
+						chain_pending_t = 2.0 / 60.0  # 待判②定案: 2帧呼吸
+					else:
+						chain_active = false  # 尾段完成或落空断链(待判①)
+						state = IDLE
+			elif runner.phase == "done":
 				state = IDLE
 		MOBILITY:
 			velocity2 = Vector2.ZERO
@@ -508,8 +571,9 @@ func _try_hits() -> void:
 			state = IDLE
 			runner.active = false
 		return
-	var mid := String(runner.move.get("id", "")) if runner != null else ""
-	var m := move_def(mid)
+	if runner == null:
+		return
+	var m: Dictionary = runner.move  # E11: 有效段数据(含combo覆盖)
 	if m.is_empty():
 		return
 	var hb: Dictionary = m.get("hitbox", {})
@@ -554,6 +618,8 @@ func _try_hits() -> void:
 		if not in_shape:
 			continue
 		swing_hit_ids[node.get_instance_id()] = true
+		if chain_active:
+			chain_armed = true
 		var dmg := float(m.get("damage", 1.0))
 		var pd := float(m.get("poise_damage", 3))
 		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool)

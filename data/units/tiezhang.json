@@ -35,7 +35,31 @@
     "cooldown_s": 1.0
    },
    "cooldown_s": 1.0,
-   "cancelable": true
+   "category": "挥",
+   "combo": [
+    {
+     "frames": {
+      "startup": 8,
+      "active": 4,
+      "recovery": 12
+     },
+     "damage": 6,
+     "poise_damage": 3,
+     "knockback": 50,
+     "refund_inner": 10
+    },
+    {
+     "frames": {
+      "startup": 9,
+      "active": 4,
+      "recovery": 16
+     },
+     "damage": 14,
+     "poise_damage": 12,
+     "knockback": 100,
+     "refund_inner": 14
+    }
+   ]
   },
   {
    "id": "club_h",
@@ -58,7 +82,7 @@
     "inner": 0,
     "cooldown_s": 4.0
    },
-   "cancelable": false
+   "category": "重劈"
   }
  ],
  "ai": {

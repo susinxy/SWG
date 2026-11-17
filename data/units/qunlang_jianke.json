@@ -40,8 +40,7 @@
    },
    "cancels_into": [
     "shenling"
-   ],
-   "cancelable": true
+   ]
   },
   {
    "id": "shenling",

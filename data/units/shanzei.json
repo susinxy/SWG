@@ -34,7 +34,31 @@
     "inner": 0,
     "cooldown_s": 0.7
    },
-   "cancelable": true
+   "category": "挥",
+   "combo": [
+    {
+     "frames": {
+      "startup": 5,
+      "active": 3,
+      "recovery": 9
+     },
+     "damage": 5,
+     "poise_damage": 3,
+     "knockback": 25,
+     "refund_inner": 8
+    },
+    {
+     "frames": {
+      "startup": 5,
+      "active": 3,
+      "recovery": 12
+     },
+     "damage": 5,
+     "poise_damage": 3,
+     "knockback": 40,
+     "refund_inner": 8
+    }
+   ]
   },
   {
    "id": "smash_h",
@@ -57,7 +81,7 @@
     "inner": 0,
     "cooldown_s": 2.5
    },
-   "cancelable": false
+   "category": "重劈"
   }
  ],
  "ai": {

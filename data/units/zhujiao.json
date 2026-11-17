@@ -42,7 +42,42 @@
     "yiwei",
     "shenling"
    ],
-   "cancelable": true
+   "category": "挥",
+   "combo": [
+    {
+     "frames": {
+      "startup": 4,
+      "active": 3,
+      "recovery": 8
+     },
+     "damage": 1.0,
+     "poise_damage": 3,
+     "knockback": 20,
+     "refund_inner": 6
+    },
+    {
+     "frames": {
+      "startup": 3,
+      "active": 3,
+      "recovery": 8
+     },
+     "damage": 1.0,
+     "poise_damage": 3,
+     "knockback": 20,
+     "refund_inner": 6
+    },
+    {
+     "frames": {
+      "startup": 5,
+      "active": 4,
+      "recovery": 14
+     },
+     "damage": 14,
+     "poise_damage": 10,
+     "knockback": 80,
+     "refund_inner": 10
+    }
+   ]
   },
   {
    "id": "jian_ci",
@@ -64,7 +99,7 @@
     ],
     "anchor": "weapon"
    },
-   "cancelable": true
+   "category": "刺"
   },
   {
    "id": "jian_pi",
@@ -84,7 +119,7 @@
     "angle_deg": 140,
     "anchor": "weapon"
    },
-   "cancelable": false
+   "category": "重劈"
   },
   {
    "id": "yiwei",

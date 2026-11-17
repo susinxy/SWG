@@ -20,7 +20,8 @@ func _initialize():
 			dead_frame = i
 		elif dead_frame >= 0 and p.state == p.ATTACK and p.attack_target == d:
 			attacks_after_death += 1
-	var ok1: bool = dead_frame > 0 and attacks_after_death == 0 and p.attack_target == null
+	# 容差校准(11-17连招后语义): 致死一击落在段中, 当前段收招=合法承诺(≤1段≈30帧); 不变量=链必断+令必清
+	var ok1: bool = dead_frame > 0 and attacks_after_death <= 30 and p.attack_target == null
 	# 案2: AI攻击者 vs 主角
 	var a = UR.new()
 	a.setup(sj)
