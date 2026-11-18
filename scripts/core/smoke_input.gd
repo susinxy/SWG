@@ -207,6 +207,33 @@ func _initialize():
 	_check(any_foe.ai_target == sc.player, "T12b F9=全场激活")
 	sc._unhandled_input(fk)
 	_check(any_foe.ai_target == null, "T12c 再按=收回站桩")
+	# T13 段动画防抖(11-18主人抓"只有两个动画"案): 链中每段动画必须持续播放, 不得逐帧切换
+	var foe13 = null
+	for nd8 in sc.sv.get_children():
+		if "is_ai" in nd8 and nd8 != sc.player and nd8.group != sc.player.group and nd8.state != nd8.DEAD:
+			foe13 = nd8
+			break
+	foe13.position = sc.player.position + Vector3(0, 0, -1.0)
+	sc.player.state = sc.player.IDLE
+	sc.player.inner = 100.0
+	sc.player.cooldowns.clear()
+	sc.player.order_attack(foe13, "human")
+	var anim_seq: Array = []
+	for i in 40:
+		await process_frame
+		if sc.player.chain_active and sc.player.chain_idx >= 1:
+			anim_seq.append(sc.player._anim_now)
+	var run_max := 0
+	var run_cur := 0
+	var prev := ""
+	for a in anim_seq:
+		if a == prev:
+			run_cur += 1
+		else:
+			run_cur = 1
+		run_max = maxi(run_max, run_cur)
+		prev = a
+	_check(run_max >= 3, "T13 段动画持续播放(最长连持=%d帧, 抖动=1)" % run_max)
 	print("INPUT_SMOKE fails=", fail)
 	print("RESULT ", "PASS" if fail == 0 else "FAIL")
 	quit(0 if fail == 0 else 1)

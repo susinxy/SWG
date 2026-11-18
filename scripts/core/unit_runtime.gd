@@ -398,21 +398,20 @@ func step(delta: float, in_tree: bool) -> void:
 		DEAD: _set_anim("dead")
 		KNOCKDOWN: _set_anim("dead")
 		STAGGER: _set_anim("hit")
-		ATTACK: _set_anim("attack")
+		ATTACK:
+			var sa := ""
+			if chain_active and runner != null and _flash_t <= 0.0:
+				sa = String(runner.move.get("anim", ""))
+			if sa != "" and _anim_map.has(sa):
+				_set_anim(sa)
+			else:
+				_set_anim("attack")
 		MOVE: _set_anim("move")
 		MOBILITY: _set_anim("move")
 		_: _set_anim("idle")
 	# E2"叠加表现"补全(11-17主人第二刀): 出招中挨打→动画层临时切受击clip, 逻辑帧照常=不夺权
 	if state == ATTACK and _flash_t > 0.0:
 		_set_anim("hit")
-	# 段级动画槽(E11 11-17): combo[i].anim 指定clip名覆盖attack槽(资产到位即插即用)
-	if state == ATTACK and chain_active and runner != null and _flash_t <= 0.0:
-		var sa := String(runner.move.get("anim", ""))
-		if sa != "" and _ap != null and _anim_map.has(sa):
-			var clip2 := String(_anim_map[sa])
-			if clip2 != "" and clip2 != _anim_now:
-				_anim_now = clip2
-				_ap.play(clip2)
 	# v19(主人14:17): 击飞滑行全程放受击动画(Reaction), 治"站着滑翔"; KNOCKDOWN/DEAD/MOBILITY自有动画不抢
 	if kb.length() > 1.0 and state != KNOCKDOWN and state != DEAD and state != MOBILITY:
 		_set_anim("hit")
