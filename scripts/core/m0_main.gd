@@ -121,7 +121,8 @@ func _ready() -> void:
 	# ——验收容器640x360全数落此分支, 颗粒旋钮从未生效。改一律 窗口÷ps: 颗粒物理粗细全窗口一致
 	# E13v11(主人14:53判v43视野随窗口缩水=体验崩): 内部分辨率焊死960x540(业界Pixel Perfect正解),
 	# 窗口只做整数倍放大, 视野/PPU/角色大小与窗口彻底解耦
-	sv.size = Vector2i(int(cv[0]), int(cv[1]))
+	# E13v12(主人判960画布无2D感): 内部480x270, 窗口4x放大=块粒4物理像素; 贴图64:画布32=2:1无shimmer
+	sv.size = Vector2i(int(cv[0] / 2.0), int(cv[1] / 2.0))
 	sv.transparent_bg = false
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
@@ -229,7 +230,7 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	# E13v10(主人14:50判v42仍闪): 视野=画布px÷64 → 屏幕PPU=贴图PPU=64整数比, 根治crawling; 吸附网格同步变真实
-	cam.size = float(sv.size.x) / 64.0  # 960/64=15m固定视野, PPU=64=贴图1:1
+	cam.size = float(sv.size.x) / 32.0  # 480/32=15m视野不变; 画布PPU32, 贴图PPU64=2:1
 	sv.add_child(cam)
 	cam.current = true
 	var demomode := OS.get_environment("DEMO")

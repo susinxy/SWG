@@ -261,7 +261,8 @@ func _initialize():
 	sc._unhandled_input(fk15)
 	# T17 画风基线v1执法(主人11-18拍板): 出厂参数必须=验收货, 改画风须重走判图
 	var st17: Dictionary = GameCfg.style_cfg()
-	_check(int(st17.get("pixel_scale", 0)) == 2, "T17 pixel_scale=2(基线v1)")
+	_check(int(st17.get("pixel_scale", 0)) == 4, "T17 窗口放大=4x(基线v1.2)")
+	_check(sc.sv.size == Vector2i(480, 270), "T17 内部分辨率=480x270(2D感平衡点)")
 	_check(String(st17.get("lut", "")) == "res://art/luts/quarantine.cube", "T17 LUT=quarantine(基线v1)")
 	_check(String(st17.get("ground_tile", "")) == "res://art/tiles/grass64.png", "T17 地表贴图在位(基线v1)")
 	_check(ResourceLoader.exists(String(st17.get("ground_tile", ""))), "T17 地表贴图在盘(基线v1)")

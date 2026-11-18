@@ -52,7 +52,7 @@
  },
  "lut": "res://art/luts/quarantine.cube",
  "lut_intensity": 1.0,
- "pixel_scale": 2,
+ "pixel_scale": 4,
  "time_of_day": "day",
  "light_presets": {
   "day": {
