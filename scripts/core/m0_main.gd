@@ -170,7 +170,7 @@ func _ready() -> void:
 		var gm2 := ShaderMaterial.new()
 		gm2.shader = load("res://shaders/ground.gdshader")
 		gm2.set_shader_parameter("tex", load(gt))
-		gm2.set_shader_parameter("tiles", 22.0)  # 44m铺22块=2m/块, 64px贴图→32PPU
+		gm2.set_shader_parameter("tiles", float(st.get("ground_tiles", 22.0)))  # 44m铺N块; 44=1m/块(PPU64配方值)
 		gi.material_override = gm2
 		gi.position.y = 0.012  # 11-18: 地面实为BoxMesh顶面y=0, 共面=Z战斗条纹; 抬1.2cm压过它
 		sv.add_child(gi)

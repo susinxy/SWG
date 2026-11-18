@@ -43,6 +43,26 @@ static func style_cfg() -> Dictionary:
 			gg["quantize"] = 8
 			gg["dither"] = 1.0
 			c["grade"] = gg
+		if ld == "hd1" or ld == "hd2":
+			# E13v8(主人令"更细腻"): 贴图密度PPU64(1m/块); hd1=画布ps1, hd2=画布ps2
+			c["ground_tile"] = "res://art/tiles/grass64.png"
+			c["ground_tiles"] = 44.0
+			c["lut"] = "res://art/luts/quarantine.cube"
+			c["time_of_day"] = "night"
+			c["pixel_scale"] = 1 if ld == "hd1" else 2
+			var lp0: Dictionary = c.get("light_presets", {})
+			var p0: Dictionary = lp0.get("night", {}).duplicate(true)
+			p0["flicker"] = true
+			var fs0: Array = []
+			for f0 in p0.get("fires", []):
+				var fd0: Dictionary = f0.duplicate(true)
+				fd0["energy"] = float(fd0.get("energy", 2.0)) * 0.55
+				fd0["range"] = float(fd0.get("range", 5.0)) * 0.6
+				fd0["attenuation"] = 2.0
+				fs0.append(fd0)
+			p0["fires"] = fs0
+			lp0["night"] = p0
+			c["light_presets"] = lp0
 		if ld == "daytile" or ld == "redplane":
 			# 诊断档: 白天+贴图, 排除"夜里太黑看不见草地"假象
 			c["ground_tile"] = "res://art/tiles/grass64.png"
