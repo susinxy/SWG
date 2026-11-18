@@ -888,7 +888,10 @@ func _physics_process(delta: float) -> void:
 	shake_t = maxf(0.0, shake_t - delta)
 	var p: Vector3 = player.global_position
 	var jit := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake_t * 0.9 if shake_t > 0.0 else Vector3.ZERO
-	cam.position = p + Vector3(0, 14.0, 8.1) + jit
+	# E13v9(主人14:33判v41移动抖动): 像素画布上亚像素相机=整屏跳格judder, 相机吸附到画布像素格(业界像素游戏标准解)
+	var pxw := cam.size / float(sv.size.x)
+	var cam_p := p + Vector3(0, 14.0, 8.1) + jit
+	cam.position = Vector3(round(cam_p.x / pxw) * pxw, cam_p.y, round(cam_p.z / pxw) * pxw)
 	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
