@@ -259,6 +259,15 @@ func _initialize():
 	_check(hud_seen, "T15 自由模式HUD常显(敌人出招即现帧数据)")
 	_check(sc.hud.visible and String(sc.hud_label.text).length() > 0, "T16 HUD常驻不闪没(待招态也显示)")
 	sc._unhandled_input(fk15)
+	# T17 画风基线v1执法(主人11-18拍板): 出厂参数必须=验收货, 改画风须重走判图
+	var st17: Dictionary = GameCfg.style_cfg()
+	_check(int(st17.get("pixel_scale", 0)) == 2, "T17 pixel_scale=2(基线v1)")
+	_check(String(st17.get("lut", "")) == "res://art/luts/quarantine.cube", "T17 LUT=quarantine(基线v1)")
+	_check(String(st17.get("ground_tile", "")) == "res://art/tiles/grass64.png", "T17 地表贴图在位(基线v1)")
+	_check(ResourceLoader.exists(String(st17.get("ground_tile", ""))), "T17 地表贴图在盘(基线v1)")
+	_check(absf(float(st17.get("ground_tiles", 0.0)) - 44.0) < 0.01, "T17 密度=PPU64(基线v1)")
+	_check(absf(float(st17.get("grade", {}).get("quantize", 9.0))) < 0.01, "T17 量化归零(布艺教训)")
+	_check(absf(float(st17.get("grade", {}).get("dither", 9.0))) < 0.01, "T17 抖动归零(布艺教训)")
 	# T14 中文字体接线(11-18豆腐块案): 所有露出Label必须挂CJK字体覆盖
 	for lab_name in ["hud_label", "state_label", "feedback_label", "legend_label"]:
 		var lab = sc.get(lab_name)

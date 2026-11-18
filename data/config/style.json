@@ -7,7 +7,8 @@
  "grade": {
   "dark_sat": 0.85,
   "danger_boost": 1.2,
-  "quantize": 0
+  "quantize": 0,
+  "dither": 0
  },
  "sky": {
   "top": [
@@ -49,9 +50,9 @@
    "life": 0.35
   }
  },
- "lut": "res://art/luts/neutral.cube",
+ "lut": "res://art/luts/quarantine.cube",
  "lut_intensity": 1.0,
- "pixel_scale": 3,
+ "pixel_scale": 2,
  "time_of_day": "day",
  "light_presets": {
   "day": {
@@ -94,8 +95,9 @@
       0.55,
       0.2
      ],
-     "energy": 2.2,
-     "range": 6.0
+     "energy": 1.21,
+     "range": 3.6,
+     "attenuation": 2.0
     },
     {
      "pos": [
@@ -108,10 +110,12 @@
       0.5,
       0.15
      ],
-     "energy": 1.8,
-     "range": 5.0
+     "energy": 0.99,
+     "range": 3.0,
+     "attenuation": 2.0
     }
-   ]
+   ],
+   "flicker": true
   }
  },
  "aim_preview": true,
@@ -130,5 +134,8 @@
   "重劈": false,
   "掌": true
  },
- "frame_hud": true
+ "frame_hud": true,
+ "ground_tile": "res://art/tiles/grass64.png",
+ "ground_tiles": 44.0,
+ "style_baseline": "v1-2026-11-18"
 }

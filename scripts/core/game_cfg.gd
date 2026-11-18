@@ -43,13 +43,15 @@ static func style_cfg() -> Dictionary:
 			gg["quantize"] = 8
 			gg["dither"] = 1.0
 			c["grade"] = gg
-		if ld == "hd1" or ld == "hd2":
+		if ld in ["hd1", "hd2", "hdday", "hdday1"]:
 			# E13v8(主人令"更细腻"): 贴图密度PPU64(1m/块); hd1=画布ps1, hd2=画布ps2
 			c["ground_tile"] = "res://art/tiles/grass64.png"
 			c["ground_tiles"] = 44.0
 			c["lut"] = "res://art/luts/quarantine.cube"
 			c["time_of_day"] = "night"
-			c["pixel_scale"] = 1 if ld == "hd1" else 2
+			c["pixel_scale"] = 1 if (ld == "hd1" or ld == "hdday1") else 2
+			if ld == "hdday" or ld == "hdday1":
+				c["time_of_day"] = "day"
 			var lp0: Dictionary = c.get("light_presets", {})
 			var p0: Dictionary = lp0.get("night", {}).duplicate(true)
 			p0["flicker"] = true
