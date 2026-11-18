@@ -119,10 +119,9 @@ func _ready() -> void:
 	var cv: Array = st.get("canvas", [960, 540])
 	# E13v2(主人13:01判"1/2/3无差异"剥出第三案): 旧分支窗口<960时 pixel_scale 轮空
 	# ——验收容器640x360全数落此分支, 颗粒旋钮从未生效。改一律 窗口÷ps: 颗粒物理粗细全窗口一致
-	if wsize.x >= 64 and wsize.y >= 64:
-		sv.size = Vector2i(maxi(160, int(wsize.x / ps)), maxi(90, int(wsize.y / ps)))
-	else:
-		sv.size = Vector2i(int(cv[0]), int(cv[1]))
+	# E13v11(主人14:53判v43视野随窗口缩水=体验崩): 内部分辨率焊死960x540(业界Pixel Perfect正解),
+	# 窗口只做整数倍放大, 视野/PPU/角色大小与窗口彻底解耦
+	sv.size = Vector2i(int(cv[0]), int(cv[1]))
 	sv.transparent_bg = false
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
@@ -157,7 +156,7 @@ func _ready() -> void:
 	var sc := {}
 	if FileAccess.file_exists("user://settings.cfg"):
 		sc = JSON.parse_string(FileAccess.open("user://settings.cfg", FileAccess.READ).get_as_text())
-	var wsz: Array = sc.get("window", [int(cv[0]) * 2, int(cv[1]) * 2])
+	var wsz: Array = sc.get("window", [int(cv[0]) * ps, int(cv[1]) * ps])  # pixel_scale新语义=窗口放大倍数(画布焊死后)
 	DisplayServer.window_set_size(Vector2i(int(wsz[0]), int(wsz[1])))
 	if bool(sc.get("fullscreen", false)):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -230,7 +229,7 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	# E13v10(主人14:50判v42仍闪): 视野=画布px÷64 → 屏幕PPU=贴图PPU=64整数比, 根治crawling; 吸附网格同步变真实
-	cam.size = float(sv.size.x) / 64.0
+	cam.size = float(sv.size.x) / 64.0  # 960/64=15m固定视野, PPU=64=贴图1:1
 	sv.add_child(cam)
 	cam.current = true
 	var demomode := OS.get_environment("DEMO")
