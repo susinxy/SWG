@@ -257,6 +257,7 @@ func _initialize():
 			hud_seen = true
 			break
 	_check(hud_seen, "T15 自由模式HUD常显(敌人出招即现帧数据)")
+	_check(sc.hud.visible and String(sc.hud_label.text).length() > 0, "T16 HUD常驻不闪没(待招态也显示)")
 	sc._unhandled_input(fk15)
 	# T14 中文字体接线(11-18豆腐块案): 所有露出Label必须挂CJK字体覆盖
 	for lab_name in ["hud_label", "state_label", "feedback_label", "legend_label"]:

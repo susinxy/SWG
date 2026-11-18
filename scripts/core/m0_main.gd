@@ -666,6 +666,27 @@ func _update_hud() -> void:
 			break
 	if atkr == null and player.state == player.ATTACK:
 		atkr = player
+	if atkr == null:
+		# 常驻参照(主人10:43令): 无人出招时显示玩家主招静止帧数据, 训练器不该闪没
+		var bm: Dictionary = player.move_def(player.basic_attack_id())
+		if bm.is_empty():
+			hud.visible = false
+			return
+		hud.visible = true
+		var fb: Dictionary = bm.get("frames", {})
+		var su0: float = float(fb.get("startup", 4))
+		var ac0: float = float(fb.get("active", 3))
+		var rc0: float = float(fb.get("recovery", 8))
+		var tot0: float = maxf(1.0, su0 + ac0 + rc0)
+		seg_a.position.x = 12
+		seg_a.size = Vector2(200.0 * su0 / tot0, 18)
+		seg_b.position.x = 12 + 200.0 * su0 / tot0
+		seg_b.size = Vector2(200.0 * ac0 / tot0, 18)
+		seg_c.position.x = 12 + 200.0 * (su0 + ac0) / tot0
+		seg_c.size = Vector2(200.0 * rc0 / tot0, 18)
+		playhead.position.x = 12
+		hud_label.text = "%s · 待招: startup %df | hit %df | recover %df" % [String(player.data.get("display_name", "?")), int(su0), int(ac0), int(rc0)]
+		return
 	if atkr != null and atkr.runner != null:
 		hud.visible = true
 		var f: Dictionary = atkr.runner.move.get("frames", {})
