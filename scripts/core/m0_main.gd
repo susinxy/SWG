@@ -849,14 +849,8 @@ func _physics_process(delta: float) -> void:
 	ir.rmb_follow(delta)
 	for r in units_all:
 		r.step(delta, true)
-	# E13v13(主人15:09判血条闪烁): 3D薄片条浮点定位在低分画布上边缘爬格, 条体吸附画布像素格
-	if units_all.size() > 0:
-		var pxw13 := cam.size / float(sv.size.x)
-		for r in units_all:
-			for c in r.get_children():
-				if c is MeshInstance3D and c.position.y > 1.5:
-					var gp: Vector3 = c.global_position
-					c.global_position = Vector3(round(gp.x / pxw13) * pxw13, gp.y, round(gp.z / pxw13) * pxw13)
+	# E13v14撤v13条吸附(主人判v46血条移动变黑): bg/fill宽度不同各自round错位, 黑框吞红条=我引入的bug。
+	# 条闪烁的正解在精灵化路线A3(条UI层化, CanvasLayer窗口分辨率绘制, 永不爬格), 不在3D薄片上打补丁。
 	# 轻功: 进入状态当帧先画预期轨迹(线头钉在起手位), 再推进移动
 	if player.state == player.MOBILITY:
 		if not _mob_in:
