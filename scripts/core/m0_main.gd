@@ -29,6 +29,7 @@ var hover_ring: MeshInstance3D = null
 var _fatal_assets: Array = []
 var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动出手, T全场激活/收回
 var legend_label: Label = null
+var _ui_font: Font = null  # 中文字体子集(11-18主人"没看见HUD"案: 默认字体无CJK=汉字全豆腐块)
 var fx: FxSpawner = null
 var demos: DemoRunners = null
 var ir: InputRouter = null
@@ -230,6 +231,7 @@ func _ready() -> void:
 			print("DBG_FOE id=", u.data.get("id","?"), " hp=", u.hp, " state=", u.state, " pos=", u.global_position)
 	if not _fatal_assets.is_empty() and OS.get_environment("DEMO") == "":
 		var fl := Label.new()
+		_ui(fl)
 		fl.text = "FATAL: 资产缺失, 拒绝启动(发布版不回退占位):\n" + "\n".join(_fatal_assets)
 		fl.add_theme_color_override("font_color", Color(1, 0.2, 0.2))
 		fl.position = Vector2(20, 20)
@@ -624,6 +626,12 @@ func _equip_mob_box(u) -> void:
 	u.add_child(mi)
 	u.body_box_mesh = mi
 
+func _ui(l: Control) -> void:
+	if _ui_font == null:
+		_ui_font = load("res://fonts/ui.woff2") as Font
+	if _ui_font != null:
+		l.add_theme_font_override("font", _ui_font)
+
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
 	add_child(hud)
@@ -636,10 +644,11 @@ func _build_hud() -> void:
 	seg_b = ColorRect.new(); seg_b.color = Color(1.0, 0.25, 0.2); seg_b.position = Vector2(12, 13); hud.add_child(seg_b)
 	seg_c = ColorRect.new(); seg_c.color = Color(0.55, 0.55, 0.6); seg_c.position = Vector2(12, 13); hud.add_child(seg_c)
 	playhead = ColorRect.new(); playhead.color = Color(1, 1, 1); playhead.size = Vector2(2, 28); playhead.position = Vector2(12, 11); hud.add_child(playhead)
-	hud_label = Label.new(); hud_label.position = Vector2(12, 36); hud.add_child(hud_label)
-	state_label = Label.new(); state_label.position = Vector2(12, 62); add_child(state_label)
+	hud_label = Label.new(); _ui(hud_label); hud_label.position = Vector2(12, 36); hud.add_child(hud_label)
+	state_label = Label.new(); _ui(state_label); state_label.position = Vector2(12, 62); add_child(state_label)
 	hud.visible = false
 	feedback_label = Label.new()
+	_ui(feedback_label)
 	feedback_label.position = Vector2(14, 96)
 	feedback_label.modulate.a = 0.0
 	add_child(feedback_label)
@@ -765,6 +774,7 @@ func _physics_process(delta: float) -> void:
 	_update_hover()
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
+		_ui(legend_label)
 		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F11=全屏"
 		legend_label.position = Vector2(12, 10)
 		legend_label.modulate = Color(1, 1, 1, 0.72)

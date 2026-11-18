@@ -245,6 +245,11 @@ func _initialize():
 		run_max = maxi(run_max, run_cur)
 		prev = a
 	_check(run_max >= 3, "T13 段动画持续播放(最长连持=%d帧, 抖动=1)" % run_max)
+	# T14 中文字体接线(11-18豆腐块案): 所有露出Label必须挂CJK字体覆盖
+	for lab_name in ["hud_label", "state_label", "feedback_label", "legend_label"]:
+		var lab = sc.get(lab_name)
+		if lab != null:
+			_check(lab.has_theme_font_override("font"), "T14 " + lab_name + " 中文字体已挂")
 	print("INPUT_SMOKE fails=", fail)
 	print("RESULT ", "PASS" if fail == 0 else "FAIL")
 	quit(0 if fail == 0 else 1)
