@@ -634,6 +634,7 @@ func _ui(l: Control) -> void:
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
+	hud.offset = Vector2(0, 54)  # 11-18排版: 让开顶部布局牌(10~60), 消除叠字
 	add_child(hud)
 	var bg := ColorRect.new()
 	bg.position = Vector2(10, 10)
@@ -645,19 +646,26 @@ func _build_hud() -> void:
 	seg_c = ColorRect.new(); seg_c.color = Color(0.55, 0.55, 0.6); seg_c.position = Vector2(12, 13); hud.add_child(seg_c)
 	playhead = ColorRect.new(); playhead.color = Color(1, 1, 1); playhead.size = Vector2(2, 28); playhead.position = Vector2(12, 11); hud.add_child(playhead)
 	hud_label = Label.new(); _ui(hud_label); hud_label.position = Vector2(12, 36); hud.add_child(hud_label)
-	state_label = Label.new(); _ui(state_label); state_label.position = Vector2(12, 62); add_child(state_label)
+	state_label = Label.new(); _ui(state_label); state_label.position = Vector2(12, 116); add_child(state_label)
 	hud.visible = false
 	feedback_label = Label.new()
 	_ui(feedback_label)
-	feedback_label.position = Vector2(14, 96)
+	feedback_label.position = Vector2(14, 150)
 	feedback_label.modulate.a = 0.0
 	add_child(feedback_label)
 
 func _update_hud() -> void:
-	if not style_cfg().get("debug_visuals", true):
+	# 11-18主人定装: 帧数据HUD=玩法级看招训练器(README自v15就在宣传它), 独立开关frame_hud常开, 不再搭debug车
+	if not style_cfg().get("frame_hud", true):
 		hud.visible = false
 		return
-	var atkr = player if player.state == player.ATTACK else (dummy if (dummy != null and dummy.state == dummy.ATTACK and is_instance_valid(dummy)) else null)
+	var atkr = null
+	for u2 in units_all:
+		if u2.state == u2.ATTACK and is_instance_valid(u2):
+			atkr = u2
+			break
+	if atkr == null and player.state == player.ATTACK:
+		atkr = player
 	if atkr != null and atkr.runner != null:
 		hud.visible = true
 		var f: Dictionary = atkr.runner.move.get("frames", {})

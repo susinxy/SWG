@@ -245,6 +245,19 @@ func _initialize():
 		run_max = maxi(run_max, run_cur)
 		prev = a
 	_check(run_max >= 3, "T13 段动画持续播放(最长连持=%d帧, 抖动=1)" % run_max)
+	# T15 帧数据HUD玩法级常显(主人11-18"还是没看见"定装): 切磋激活后敌人出招→HUD自动浮现其帧数据
+	var fk15 := InputEventKey.new()
+	fk15.pressed = true
+	fk15.physical_keycode = KEY_T
+	sc._unhandled_input(fk15)
+	var hud_seen := false
+	for i in 600:
+		await physics_frame
+		if sc.hud.visible and String(sc.hud_label.text).contains("startup"):
+			hud_seen = true
+			break
+	_check(hud_seen, "T15 自由模式HUD常显(敌人出招即现帧数据)")
+	sc._unhandled_input(fk15)
 	# T14 中文字体接线(11-18豆腐块案): 所有露出Label必须挂CJK字体覆盖
 	for lab_name in ["hud_label", "state_label", "feedback_label", "legend_label"]:
 		var lab = sc.get(lab_name)

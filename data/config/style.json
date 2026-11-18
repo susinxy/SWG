@@ -129,5 +129,6 @@
   "刺": true,
   "重劈": false,
   "掌": true
- }
+ },
+ "frame_hud": true
 }
