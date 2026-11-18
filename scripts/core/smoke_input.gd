@@ -210,17 +210,28 @@ func _initialize():
 	# T13 段动画防抖(11-18主人抓"只有两个动画"案): 链中每段动画必须持续播放, 不得逐帧切换
 	var foe13 = null
 	for nd8 in sc.sv.get_children():
-		if "is_ai" in nd8 and nd8 != sc.player and nd8.group != sc.player.group and nd8.state != nd8.DEAD:
+		if "is_ai" in nd8 and nd8 != sc.player and String(nd8.data.get("id", "")) == "muzhuang":
 			foe13 = nd8
 			break
+	if foe13 == null:
+		for nd9 in sc.sv.get_children():
+			if "is_ai" in nd9 and nd9 != sc.player and nd9.group != sc.player.group and nd9.state != nd9.DEAD:
+				foe13 = nd9
+				break
+	var lift := InputEventMouseButton.new()
+	lift.button_index = MOUSE_BUTTON_RIGHT
+	lift.pressed = false
+	sc._unhandled_input(lift)  # 消T8f遗留按住态(子测试间状态卫生)
+	sc.player.move_target = sc.player.position
 	foe13.position = sc.player.position + Vector3(0, 0, -1.0)
 	sc.player.state = sc.player.IDLE
+	sc.player.facing = Vector2(0, -1)
 	sc.player.inner = 100.0
 	sc.player.cooldowns.clear()
 	sc.player.order_attack(foe13, "human")
 	var anim_seq: Array = []
 	for i in 40:
-		await process_frame
+		await physics_frame
 		if sc.player.chain_active and sc.player.chain_idx >= 1:
 			anim_seq.append(sc.player._anim_now)
 	var run_max := 0
