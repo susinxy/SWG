@@ -664,7 +664,7 @@ func _update_hud() -> void:
 		seg_c.size = Vector2(200.0 * rc / tot, 18)
 		var prog: float = clampf(atkr.runner._t * 60.0 / tot, 0.0, 1.0)
 		playhead.position.x = 12 + 200.0 * prog
-		hud_label.text = "%s: startup %df | hit %df | recover %df" % [String(atkr.data.get("id", "?")), int(su), int(ac), int(rc)]
+		hud_label.text = "%s: startup %df | hit %df | recover %df" % [String(atkr.data.get("display_name", atkr.data.get("id", "?"))), int(su), int(ac), int(rc)]
 	else:
 		hud.visible = false
 

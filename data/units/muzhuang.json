@@ -2,7 +2,7 @@
  "schema_version": "1.0",
  "id": "muzhuang",
  "kind": "prop",
- "display_name": "练功木桩",
+ "display_name": "木桩",
  "input_source": "none",
  "resources": {
   "hp": {

@@ -2,7 +2,7 @@
  "schema_version": "1.0",
  "id": "zhujiao",
  "kind": "player",
- "display_name": "主角",
+ "display_name": "女剑士",
  "input_source": "human",
  "resources": {
   "hp": {
