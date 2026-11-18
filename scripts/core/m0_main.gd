@@ -157,7 +157,14 @@ func _ready() -> void:
 	var sc := {}
 	if FileAccess.file_exists("user://settings.cfg"):
 		sc = JSON.parse_string(FileAccess.open("user://settings.cfg", FileAccess.READ).get_as_text())
-	var wsz: Array = sc.get("window", [int(cv[0]) * ps, int(cv[1]) * ps])  # pixel_scale新语义=窗口放大倍数(画布焊死后)
+	# E13v13(主人判v45窗口超屏): 旧算法拿旧内部尺寸960xps=3840宽; 正解=内部480x倍数, 且不超过屏幕可用区
+	var scr := DisplayServer.screen_get_size()
+	var want_w := 480 * ps
+	var want_h := 270 * ps
+	if want_w > scr.x - 60 or want_h > scr.y - 60:
+		want_w = int(scr.x * 0.8)
+		want_h = int(want_w * 9.0 / 16.0)
+	var wsz: Array = sc.get("window", [want_w, want_h])
 	DisplayServer.window_set_size(Vector2i(int(wsz[0]), int(wsz[1])))
 	if bool(sc.get("fullscreen", false)):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -842,6 +849,14 @@ func _physics_process(delta: float) -> void:
 	ir.rmb_follow(delta)
 	for r in units_all:
 		r.step(delta, true)
+	# E13v13(主人15:09判血条闪烁): 3D薄片条浮点定位在低分画布上边缘爬格, 条体吸附画布像素格
+	if units_all.size() > 0:
+		var pxw13 := cam.size / float(sv.size.x)
+		for r in units_all:
+			for c in r.get_children():
+				if c is MeshInstance3D and c.position.y > 1.5:
+					var gp: Vector3 = c.global_position
+					c.global_position = Vector3(round(gp.x / pxw13) * pxw13, gp.y, round(gp.z / pxw13) * pxw13)
 	# 轻功: 进入状态当帧先画预期轨迹(线头钉在起手位), 再推进移动
 	if player.state == player.MOBILITY:
 		if not _mob_in:

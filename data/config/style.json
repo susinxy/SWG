@@ -136,6 +136,6 @@
  },
  "frame_hud": true,
  "ground_tile": "res://art/tiles/grass64.png",
- "ground_tiles": 44.0,
+ "ground_tiles": 22.0,
  "style_baseline": "v1-2026-11-18"
 }
