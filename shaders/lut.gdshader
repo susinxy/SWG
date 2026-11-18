@@ -26,7 +26,19 @@ void fragment() {
 	vec3 outc = mix(c, graded, intensity);
 	if (quantize > 0.5) {
 		vec2 pc = floor(UV / TEXTURE_PIXEL_SIZE);
-		if (dither > 0.01) { outc += (bayer4(pc) - 0.5) / quantize * dither; }
+		if (dither > 0.01) {
+			// E13v3(主人13:07判"布艺纹"): 抖动只许长在渐变过渡带, 平涂区必须纯色
+			vec3 L = vec3(0.299, 0.587, 0.114);
+			vec2 tp = TEXTURE_PIXEL_SIZE;
+			float l0 = dot(outc, L);
+			float l1 = dot(texture(TEXTURE, UV + vec2(tp.x, 0.0)).rgb, L);
+			float l2 = dot(texture(TEXTURE, UV - vec2(tp.x, 0.0)).rgb, L);
+			float l3 = dot(texture(TEXTURE, UV + vec2(0.0, tp.y)).rgb, L);
+			float l4 = dot(texture(TEXTURE, UV - vec2(0.0, tp.y)).rgb, L);
+			float spread = max(max(max(l0, l1), max(l2, l3)), l4) - min(min(min(l0, l1), min(l2, l3)), l4);
+			float gw = clamp((spread - 0.015) * 30.0, 0.0, 1.0);
+			outc += (bayer4(pc) - 0.5) / quantize * dither * gw;
+		}
 		outc = floor(outc * quantize) / quantize;
 	}
 	COLOR = vec4(outc, t.a);

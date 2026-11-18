@@ -25,6 +25,16 @@ static func style_cfg() -> Dictionary:
 		elif ld == "full":
 			c["lut"] = "res://art/luts/quarantine.cube"
 			c["time_of_day"] = "night"
+		elif ld == "fine" or ld == "q12" or ld == "night3":
+			# E13v3(主人令颗粒更细腻): HD档 ps=2
+			c["pixel_scale"] = 2
+			c["lut"] = "res://art/luts/quarantine.cube"
+			c["time_of_day"] = "night" if ld == "night3" else "day"
+			if ld != "fine":
+				var g2: Dictionary = c.get("grade", {}).duplicate(true)
+				g2["quantize"] = 16
+				g2["dither"] = 0.6
+				c["grade"] = g2
 		elif ld == "flat" or ld == "n2":
 			# E13v2: 2D感=色阶量化+有序抖动 (flat=白天档, n2=夜档全开)
 			c["lut"] = "res://art/luts/quarantine.cube"
@@ -37,7 +47,7 @@ static func style_cfg() -> Dictionary:
 		var lp: Dictionary = c.get("light_presets", {})
 		if lp.has(key):
 			var p: Dictionary = lp[key].duplicate(true)
-			p["flicker"] = (ld == "full" or ld == "n2")
+			p["flicker"] = (ld == "full" or ld == "n2" or ld == "night3")
 			lp[key] = p
 			c["light_presets"] = lp
 		return c
