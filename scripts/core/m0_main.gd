@@ -138,6 +138,10 @@ func _ready() -> void:
 		gm.shader = load("res://shaders/lut.gdshader")
 		gm.set_shader_parameter("lut", preload("res://scripts/core/lut_loader.gd").load_cube(lut_path))
 		gm.set_shader_parameter("intensity", float(st.get("lut_intensity", 1.0)))
+		# E13v2(11-18主人判1-3档"无2D感"剥出): LUT与量化原为二选一, 量化轮空——改单链串接
+		var gl: Dictionary = st.get("grade", {})
+		gm.set_shader_parameter("quantize", float(gl.get("quantize", 0)))
+		gm.set_shader_parameter("dither", float(gl.get("dither", 0)))
 	else:
 		# 回退: 三参数简化档(中性默认)
 		gm.shader = load("res://shaders/grade.gdshader")
@@ -145,6 +149,7 @@ func _ready() -> void:
 		gm.set_shader_parameter("dark_sat", float(g.get("dark_sat", 1.0)))
 		gm.set_shader_parameter("danger_boost", float(g.get("danger_boost", 1.0)))
 		gm.set_shader_parameter("quantize", float(g.get("quantize", 0)))
+		gm.set_shader_parameter("dither", float(g.get("dither", 0)))
 	blit.material = gm
 	add_child(blit)
 	# D1 显示设置: user://settings.cfg (窗口尺寸/全屏), 与风格画布互不干扰

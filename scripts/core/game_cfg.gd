@@ -25,11 +25,19 @@ static func style_cfg() -> Dictionary:
 		elif ld == "full":
 			c["lut"] = "res://art/luts/quarantine.cube"
 			c["time_of_day"] = "night"
+		elif ld == "flat" or ld == "n2":
+			# E13v2: 2D感=色阶量化+有序抖动 (flat=白天档, n2=夜档全开)
+			c["lut"] = "res://art/luts/quarantine.cube"
+			c["time_of_day"] = "day" if ld == "flat" else "night"
+			var gg: Dictionary = c.get("grade", {}).duplicate(true)
+			gg["quantize"] = 8
+			gg["dither"] = 1.0
+			c["grade"] = gg
 		var key := String(c.get("time_of_day", "day"))
 		var lp: Dictionary = c.get("light_presets", {})
 		if lp.has(key):
 			var p: Dictionary = lp[key].duplicate(true)
-			p["flicker"] = (ld == "full")
+			p["flicker"] = (ld == "full" or ld == "n2")
 			lp[key] = p
 			c["light_presets"] = lp
 		return c
