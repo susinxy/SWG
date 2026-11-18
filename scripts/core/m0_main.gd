@@ -229,7 +229,8 @@ func _ready() -> void:
 	_build_hud()
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 11.0
+	# E13v10(主人14:50判v42仍闪): 视野=画布px÷64 → 屏幕PPU=贴图PPU=64整数比, 根治crawling; 吸附网格同步变真实
+	cam.size = float(sv.size.x) / 64.0
 	sv.add_child(cam)
 	cam.current = true
 	var demomode := OS.get_environment("DEMO")
