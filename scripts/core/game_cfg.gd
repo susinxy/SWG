@@ -43,6 +43,33 @@ static func style_cfg() -> Dictionary:
 			gg["quantize"] = 8
 			gg["dither"] = 1.0
 			c["grade"] = gg
+		if ld == "daytile" or ld == "redplane":
+			# 诊断档: 白天+贴图, 排除"夜里太黑看不见草地"假象
+			c["ground_tile"] = "res://art/tiles/grass64.png"
+			c["lut"] = "res://art/luts/quarantine.cube"
+			c["time_of_day"] = "day"
+		if ld == "night7":
+			# E13v7(主人判D/E"布艺粗糙"根因=场景最大面是背景纯色): 像素草地贴图+连续色光照, 零噪点零量化零抖动
+			c["ground_tile"] = "res://art/tiles/grass64.png"
+			c["lut"] = "res://art/luts/quarantine.cube"
+			c["time_of_day"] = "night"
+			var g7: Dictionary = c.get("grade", {}).duplicate(true)
+			g7["quantize"] = 0
+			g7["dither"] = 0
+			c["grade"] = g7
+			var lp7: Dictionary = c.get("light_presets", {})
+			var p7: Dictionary = lp7.get("night", {}).duplicate(true)
+			p7["flicker"] = true
+			var fs7: Array = []
+			for f7 in p7.get("fires", []):
+				var fd7: Dictionary = f7.duplicate(true)
+				fd7["energy"] = float(fd7.get("energy", 2.0)) * 0.55
+				fd7["range"] = float(fd7.get("range", 5.0)) * 0.6
+				fd7["attenuation"] = 2.0
+				fs7.append(fd7)
+			p7["fires"] = fs7
+			lp7["night"] = p7
+			c["light_presets"] = lp7
 		if ld == "night6":
 			# E13v6: 光池硬环=8bit色带, 药方=衰减5.0→2.0调缓 + 亚色阶噪点1.5
 			ld = "night5"

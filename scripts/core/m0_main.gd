@@ -161,6 +161,19 @@ func _ready() -> void:
 	DisplayServer.window_set_size(Vector2i(int(wsz[0]), int(wsz[1])))
 	if bool(sc.get("fullscreen", false)):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	var gt := String(st.get("ground_tile", ""))
+	if gt != "" and ResourceLoader.exists(gt):
+		var gi := MeshInstance3D.new()
+		var gp := PlaneMesh.new()
+		gp.size = Vector2(44, 44)
+		gi.mesh = gp
+		var gm2 := ShaderMaterial.new()
+		gm2.shader = load("res://shaders/ground.gdshader")
+		gm2.set_shader_parameter("tex", load(gt))
+		gm2.set_shader_parameter("tiles", 22.0)  # 44m铺22块=2m/块, 64px贴图→32PPU
+		gi.material_override = gm2
+		gi.position.y = 0.012  # 11-18: 地面实为BoxMesh顶面y=0, 共面=Z战斗条纹; 抬1.2cm压过它
+		sv.add_child(gi)
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
