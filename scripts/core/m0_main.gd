@@ -116,13 +116,12 @@ func _ready() -> void:
 		ps = 1
 	var wsize := DisplayServer.window_get_size()
 	var cv: Array = st.get("canvas", [960, 540])
-	var cw := int(cv[0])
-	if wsize.x >= cv[0]:
-		cw = int(wsize.x / ps)
-		var chh := int(wsize.y / ps)
-		sv.size = Vector2i(cw, chh)
+	# E13v2(主人13:01判"1/2/3无差异"剥出第三案): 旧分支窗口<960时 pixel_scale 轮空
+	# ——验收容器640x360全数落此分支, 颗粒旋钮从未生效。改一律 窗口÷ps: 颗粒物理粗细全窗口一致
+	if wsize.x >= 64 and wsize.y >= 64:
+		sv.size = Vector2i(maxi(160, int(wsize.x / ps)), maxi(90, int(wsize.y / ps)))
 	else:
-		sv.size = Vector2i(cw, int(cv[1]))
+		sv.size = Vector2i(int(cv[0]), int(cv[1]))
 	sv.transparent_bg = false
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
