@@ -76,6 +76,7 @@ func _build_lights() -> void:
 		ol.light_color = Color(float(fc[0]), float(fc[1]), float(fc[2]))
 		ol.light_energy = float(fire.get("energy", 2.0))
 		ol.omni_range = float(fire.get("range", 5.0))
+		ol.omni_attenuation = float(fire.get("attenuation", 5.0))
 		sv.add_child(ol)
 		# 火堆本体占位(发光小方块)
 		var fm := MeshInstance3D.new()
@@ -141,6 +142,7 @@ func _ready() -> void:
 		var gl: Dictionary = st.get("grade", {})
 		gm.set_shader_parameter("quantize", float(gl.get("quantize", 0)))
 		gm.set_shader_parameter("dither", float(gl.get("dither", 0)))
+		gm.set_shader_parameter("noise", float(gl.get("noise", 0)))
 	else:
 		# 回退: 三参数简化档(中性默认)
 		gm.shader = load("res://shaders/grade.gdshader")

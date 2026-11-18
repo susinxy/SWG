@@ -4,6 +4,7 @@ uniform float intensity : hint_range(0.0, 1.0) = 1.0;
 uniform int slices = 32;
 uniform float quantize : hint_range(0.0, 64.0) = 0.0;
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
+uniform float noise : hint_range(0.0, 4.0) = 0.0;
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 float bayer4(vec2 pc) {
 	int x = int(mod(pc.x, 4.0));
@@ -24,6 +25,12 @@ void fragment() {
 	vec3 g1 = texture(lut, uv1).rgb;
 	vec3 graded = mix(g0, g1, fw);
 	vec3 outc = mix(c, graded, intensity);
+	if (noise > 0.01) {
+		// E13v6(主人判"光渐变硬环"真凶=8bit色带非量化): 亚色阶随机噪点化环, 无规律=不成布艺
+		vec2 np = floor(UV / TEXTURE_PIXEL_SIZE);
+		float h = fract(sin(dot(np, vec2(12.9898, 78.233))) * 43758.5453);
+		outc += (h - 0.5) * noise / 255.0;
+	}
 	if (quantize > 0.5) {
 		vec2 pc = floor(UV / TEXTURE_PIXEL_SIZE);
 		if (dither > 0.01) {

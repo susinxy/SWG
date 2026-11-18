@@ -25,11 +25,11 @@ static func style_cfg() -> Dictionary:
 		elif ld == "full":
 			c["lut"] = "res://art/luts/quarantine.cube"
 			c["time_of_day"] = "night"
-		elif ld == "fine" or ld == "q12" or ld == "night3" or ld == "night4":
+		elif ld in ["fine", "q12", "night3", "night4", "night5", "night6"]:
 			# E13v3(主人令颗粒更细腻): HD档 ps=2
 			c["pixel_scale"] = 2
 			c["lut"] = "res://art/luts/quarantine.cube"
-			c["time_of_day"] = "night" if (ld == "night3" or ld == "night4") else "day"
+			c["time_of_day"] = "night" if (ld in ["night3", "night4", "night5", "night6"]) else "day"
 			if ld != "fine":
 				var g2: Dictionary = c.get("grade", {}).duplicate(true)
 				g2["quantize"] = 16
@@ -43,6 +43,29 @@ static func style_cfg() -> Dictionary:
 			gg["quantize"] = 8
 			gg["dither"] = 1.0
 			c["grade"] = gg
+		if ld == "night6":
+			# E13v6: 光池硬环=8bit色带, 药方=衰减5.0→2.0调缓 + 亚色阶噪点1.5
+			ld = "night5"
+			var g6: Dictionary = c.get("grade", {}).duplicate(true)
+			g6["noise"] = 1.5
+			c["grade"] = g6
+			var lp6: Dictionary = c.get("light_presets", {})
+			var p6: Dictionary = lp6.get("night", {}).duplicate(true)
+			var fs6: Array = []
+			for f6 in p6.get("fires", []):
+				var fd6: Dictionary = f6.duplicate(true)
+				fd6["attenuation"] = 2.0
+				fs6.append(fd6)
+			p6["fires"] = fs6
+			lp6["night"] = p6
+			c["light_presets"] = lp6
+		if ld == "night5":
+			# E13v5(主人13:35两点判回配方原文"平涂底层+连续色光照"): 光池禁量化禁抖动=自然渐变, 只留颗粒+LUT+篝火
+			ld = "night4"
+			var g5: Dictionary = c.get("grade", {}).duplicate(true)
+			g5["quantize"] = 0
+			g5["dither"] = 0
+			c["grade"] = g5
 		if ld == "night4":
 			# E13v4(主人13:31判"光晕太明显"): 火=能量x0.55/半径x0.6, 色阶环加密到24级弱化圈感
 			var key4 := String(c.get("time_of_day", "night"))
