@@ -5,6 +5,34 @@ static var STYLE = null
 static var IMPULSE = null
 
 static func style_cfg() -> Dictionary:
+	# E13 look-dev: LOOKDEV=raw|pixel|lut|full 同机四档对比, 只在截片进程生效不落表
+	var ld := OS.get_environment("LOOKDEV")
+	if ld != "":
+		var c: Dictionary = _style_cache().duplicate(true)
+		c["debug_visuals"] = false
+		c["frame_hud"] = false
+		c["aim_preview"] = false
+		if ld == "raw":
+			c["pixel_scale"] = 1
+			c["lut"] = ""
+			c["time_of_day"] = "day"
+		elif ld == "pixel":
+			c["lut"] = ""
+			c["time_of_day"] = "day"
+		elif ld == "lut":
+			c["lut"] = "res://art/luts/quarantine.cube"
+			c["time_of_day"] = "day"
+		elif ld == "full":
+			c["lut"] = "res://art/luts/quarantine.cube"
+			c["time_of_day"] = "night"
+		var key := String(c.get("time_of_day", "day"))
+		var lp: Dictionary = c.get("light_presets", {})
+		if lp.has(key):
+			var p: Dictionary = lp[key].duplicate(true)
+			p["flicker"] = (ld == "full")
+			lp[key] = p
+			c["light_presets"] = lp
+		return c
 	# 闸门(主人11-16定): 调试可视化默认关; DEMO 渲染环境显式开启(验收片需要判定探针)
 	if OS.get_environment("DEMO") != "":
 		var c: Dictionary = _style_cache().duplicate(true)

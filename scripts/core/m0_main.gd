@@ -23,6 +23,7 @@ var base_ts := 1.0
 var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
+var _fire_lights: Array = []
 var _rmb_held := false
 var feedback_label: Label = null
 var hover_ring: MeshInstance3D = null
@@ -66,6 +67,7 @@ func _build_lights() -> void:
 		we.environment.ambient_light_energy = float(preset.get("ambient_energy", 0.7))
 		var bg: Array = preset.get("bg", [0.55, 0.65, 0.72])
 		we.environment.background_color = Color(float(bg[0]), float(bg[1]), float(bg[2]))
+	var flick: bool = bool(preset.get("flicker", false))
 	for fire in preset.get("fires", []):
 		var ol := OmniLight3D.new()
 		var fp: Array = fire["pos"]
@@ -86,6 +88,8 @@ func _build_lights() -> void:
 		fm.material_override = fmat
 		fm.position = ol.position
 		sv.add_child(fm)
+		if flick:
+			_fire_lights.append({"light": ol, "mesh": fmat, "base": float(fire.get("energy", 2.0))})
 
 func _ready() -> void:
 	fx = FxSpawner.new()
@@ -800,6 +804,11 @@ func _set_cursor(hand: bool) -> void:
 		Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
 
 func _physics_process(delta: float) -> void:
+	# E13 配方§4: 光源逐帧抖动(隔离区实测: 成本极低观感收益大)
+	for fl in _fire_lights:
+		var e := float(fl["base"]) * (0.8 + 0.4 * randf())
+		fl["light"].light_energy = e
+		fl["mesh"].albedo_color = Color(1.0, 0.6, 0.2).lerp(Color(1.0, 0.85, 0.4), (e - 0.8 * float(fl["base"])) / (0.4 * float(fl["base"]) + 0.001))
 	_update_hover()
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
