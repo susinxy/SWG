@@ -266,7 +266,7 @@ func _initialize():
 	_check(String(st17.get("lut", "")) == "res://art/luts/quarantine.cube", "T17 LUT=quarantine(基线v1)")
 	_check(String(st17.get("ground_tile", "")) == "res://art/tiles/grass64.png", "T17 地表贴图在位(基线v1)")
 	_check(ResourceLoader.exists(String(st17.get("ground_tile", ""))), "T17 地表贴图在盘(基线v1)")
-	_check(absf((44.0 / float(st17.get("ground_tiles", 1.0))) * 15.438 - roundf((44.0 / float(st17.get("ground_tiles", 1.0))) * 15.438)) < 0.05, "T17 地表屏幕周期整数(E17b: 沸腾数学门, ppu=15.438实测)")
+	_check(absf((64.0 * float(st17.get("ground_tiles", 1.0)) / 44.0) / 18.0 - roundf((64.0 * float(st17.get("ground_tiles", 1.0)) / 44.0) / 18.0)) < 0.02, "T17 纹理密度=屏幕x密度整数倍(E19g相位钉前提)")
 	_check(absf(float(st17.get("grade", {}).get("quantize", 9.0))) < 0.01, "T17 量化归零(布艺教训)")
 	_check(absf(float(st17.get("grade", {}).get("dither", 9.0))) < 0.01, "T17 抖动归零(布艺教训)")
 	# T14 中文字体接线(11-18豆腐块案): 所有露出Label必须挂CJK字体覆盖
