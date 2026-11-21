@@ -96,6 +96,8 @@ func tick(delta: float) -> void:
 			u.bar_mat.set_shader_parameter("flash", clampf(u._flash_t / 0.12, 0.0, 1.0) * 0.8 if u._flash_t > 0.0 else 0.0)  # 受击白闪进shader
 	if u.bar3_mat != null:
 		u.bar3_mat.set_shader_parameter("ratio", clampf(u.inner / maxf(1.0, u.inner_max), 0.0, 1.0))
+		if u.bar3_mat.get_shader_parameter("bar_color") == null:
+			u.bar3_mat.set_shader_parameter("bar_color", Color(0.3, 0.9, 0.45))  # 兜底(工厂已设, 双保险)
 	if u.bar2_mat != null:
 		u.bar2_mat.set_shader_parameter("ratio", clampf(u.poise / maxf(1.0, u.poise_max), 0.0, 1.0))
 

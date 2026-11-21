@@ -878,7 +878,9 @@ func _physics_process(delta: float) -> void:
 	# E17c吸附单位分轴: x=水平PPU(1/32m=1px), z=垂直PPU实测15.438px/m(斜俯视压缩)——旧统一1/32m网格让z每步0.48px非整=地面沸腾+血条爬动共因
 	var pxw_z: float = 1.0 / 15.438
 	cam.position = Vector3(round(cam_p.x / pxw) * pxw, cam_p.y, round(cam_p.z / pxw_z) * pxw_z)
-	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)
+	# E17d: look_at目标同步吸附——旧用未吸附p, 视线方向逐帧随亚像素漂, 吸附效果被look_at泄漏抵消=沸腾真身(修了吸附没修视线=修一半)
+	var ps := Vector3(round(p.x / pxw) * pxw, p.y, round(p.z / pxw_z) * pxw_z)
+	cam.look_at(ps + Vector3(0, 0.5, 0), Vector3.UP)
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
 		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}
