@@ -31,6 +31,7 @@ var _fatal_assets: Array = []
 var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动出手, T全场激活/收回
 var legend_label: Label = null
 var _sun_ref: DirectionalLight3D = null
+var _cf_fire: OmniLight3D = null
 var _grade_mat: ShaderMaterial = null
 var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
 var corner_hud: CanvasLayer = null
@@ -77,6 +78,36 @@ func _build_lights() -> void:
 		we.environment.ambient_light_energy = float(preset.get("ambient_energy", 0.7))
 		var bg: Array = preset.get("bg", [0.55, 0.65, 0.72])
 		we.environment.background_color = Color(float(bg[0]), float(bg[1]), float(bg[2]))
+	# E19d(主人17:13"没见篝火"真身: 白天preset无fires, 夜景档只翻不存在的灯): 训练角固定篝火一座, 无条件建造
+	var cf := OmniLight3D.new()
+	cf.add_to_group("campfire")
+	cf.position = Vector3(4.5, 0.6, -3.5)
+	cf.light_color = Color(1.0, 0.5, 0.2)
+	cf.light_energy = 2.2
+	cf.omni_range = 6.0
+	cf.omni_attenuation = 3.0
+	sv.add_child(cf)
+	_cf_fire = cf
+	var cfm := MeshInstance3D.new()
+	var cbm := BoxMesh.new()
+	cbm.size = Vector3(0.34, 0.5, 0.34)
+	cfm.mesh = cbm
+	var cfm2 := StandardMaterial3D.new()
+	cfm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cfm2.albedo_color = Color(1.0, 0.55, 0.18)
+	cfm.material_override = cfm2
+	cfm.position = Vector3(4.5, 0.25, -3.5)
+	cfm.add_to_group("campfire_mesh")
+	sv.add_child(cfm)
+	var cfw := MeshInstance3D.new()
+	var cwm := BoxMesh.new()
+	cwm.size = Vector3(0.5, 0.12, 0.5)
+	cfw.mesh = cwm
+	var cwm2 := StandardMaterial3D.new()
+	cwm2.albedo_color = Color(0.25, 0.2, 0.16)
+	cfw.material_override = cwm2
+	cfw.position = Vector3(4.5, 0.06, -3.5)
+	sv.add_child(cfw)
 	var flick: bool = bool(preset.get("flicker", false))
 	for fire in preset.get("fires", []):
 		var ol := OmniLight3D.new()
@@ -970,35 +1001,26 @@ func _notification(what: int) -> void:
 
 
 func _apply_light_stage() -> void:
-	# E19c(主人11-21 17:05"按键在哪/打开没光影"交付失误修正): 光影档做成游戏内F8循环+默认像素档, 配置文件路线作废
+	# E19d五档(主人17:13两问重排): 引擎投影影经主人GPU实锤可用→升为1/2/4档常开, 档3留"无投影影"对比位
 	if _grade_mat == null:
 		return
-	var q := 0.0
-	var d := 0.0
-	match _light_stage:
-		0:
-			pass  # 原3D
-		1:
-			q = 24.0
-			d = 0.6
-		2:
-			q = 24.0
-			d = 0.6
-		3:
-			q = 24.0
-			d = 0.6
+	var q := 0.0 if _light_stage == 0 else 24.0
+	var d := 0.0 if _light_stage == 0 else 0.6
 	_grade_mat.set_shader_parameter("quantize", q)
 	_grade_mat.set_shader_parameter("dither", d)
-	# 夜景档(2/3): 月光冷蓝低强度+篝火点亮; 0/1回白天
-	var night := _light_stage >= 2
-	if _sun_ref == null:
-		return
-	_sun_ref.light_color = Color(0.55, 0.62, 0.85) if night else Color(1.0, 0.96, 0.88)
-	_sun_ref.light_energy = 0.55 if night else 1.0
-	_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-35, 55, 0)
-	for om in get_tree().get_nodes_in_group("campfire"):
-		(om as OmniLight3D).visible = night
-	_sun_ref.shadow_enabled = _light_stage == 3  # B轨实机验证位: 只有3档开引擎投影影
+	var night := _light_stage == 2 or _light_stage == 4
+	var smap := _light_stage != 0 and _light_stage != 3
+	if _sun_ref != null:
+		_sun_ref.light_color = Color(0.55, 0.62, 0.85) if night else Color(1.0, 0.96, 0.88)
+		_sun_ref.light_energy = 0.55 if night else 1.0
+		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-35, 55, 0)
+		_sun_ref.shadow_enabled = smap
+		if smap:
+			_sun_ref.shadow_opacity = 0.62
+	if _cf_fire != null:
+		_cf_fire.light_energy = 3.2 if night else 1.6
+		_cf_fire.visible = _light_stage != 0
+
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
@@ -1032,10 +1054,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton:
 		_mouse_pos = ev.position  # 点击同帧刷新(按住/瞄准路径共用最新指针位)
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F8 and not _demo:
-		_light_stage = (_light_stage + 1) % 4
+		_light_stage = (_light_stage + 1) % 5
 		_apply_light_stage()
 		if state_label != null:
-			state_label.text = "光影档: %s" % ["原3D", "像素(quant24+抖动)", "像素+夜景(月光篝火)", "夜景+引擎投影影(shadowmap验证)"][_light_stage]
+			state_label.text = "光影档: %s" % ["原3D", "像素·白天·投影影", "像素·夜景·篝火·投影影", "像素·白天·无投影影(对比)", "像素·夜景·无投影影(对比)"][_light_stage]
 		return
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_T and not _demo:
 		_combat = not _combat
