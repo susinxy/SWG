@@ -912,19 +912,12 @@ func _physics_process(delta: float) -> void:
 	shake_t = maxf(0.0, shake_t - delta)
 	var p: Vector3 = player.global_position
 	var jit := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake_t * 0.9 if shake_t > 0.0 else Vector3.ZERO
-	# E13v9(主人14:33判v41移动抖动): 像素画布上亚像素相机=整屏跳格judder, 相机吸附到画布像素格(业界像素游戏标准解)
-	# E18h 沸腾第三层=最底层真身: 吸附网格用"假设PPU"(x按32, 实际18; z按15.438, 相机y未随pitch换算)——网格与真实像素不匹配, 每步跳0.78/1.01px, 永远对不齐
-	# 正解: PPU从引擎实测(unproject两点的px差), 网格=1/实测PPU——吸附真正落在整数像素
-	var s0v: Vector2 = cam.unproject_position(Vector3.ZERO)
-	var s1v: Vector2 = cam.unproject_position(Vector3(1, 0, 0))
-	var s2v: Vector2 = cam.unproject_position(Vector3(0, 0, 1))
-	var ppu_x: float = absf(s1v.x - s0v.x)  # 实测水平px/m(=18)
-	var ppu_z: float = absf(s2v.y - s0v.y)  # 实测纵深→屏幕y px/m(=15.44)
+	# E18k 沸腾终解(TRACE实锤: 吸附网格0.0648m/步, 角色每步0.05m→相机被round拽跳0.13m=2px, 步幅≠网格=±1px量化蹦极)
+	# 吸附网格方案宣告终结——任何网格都造不出"连续运动的整数像素"。正解=连续相机+固定视线:
+	# 整屏平移严格=玩家位移×PPU连续滑移, 纹理相位连续(视觉静止), 零蹦极。当年"几何死因"的真正出路在此。
 	var cam_p := p + Vector3(0, 14.0, 8.1) + jit
-	cam.position = Vector3(round(cam_p.x * ppu_x) / ppu_x, cam_p.y, round(cam_p.z * ppu_z) / ppu_z)
-	# E18g 沸腾第二层真身: look_at视线逐帧微旋(相机z与吸附目标z各自round, 相对差≠常数→±0.4°抖动=全画面亚像素旋转, 地面建筑一起沸)
-	# 正解=视线固定(相机只平移不转向)+位置分轴吸附: 整屏刚性整数平移, 沸腾结构性不可能
-	cam.rotation_degrees = Vector3(-59.05574, 0, 0)
+	cam.position = cam_p
+	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
 		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}
