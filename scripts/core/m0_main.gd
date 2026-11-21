@@ -915,7 +915,9 @@ func _physics_process(delta: float) -> void:
 	# E18k 沸腾终解(TRACE实锤: 吸附网格0.0648m/步, 角色每步0.05m→相机被round拽跳0.13m=2px, 步幅≠网格=±1px量化蹦极)
 	# 吸附网格方案宣告终结——任何网格都造不出"连续运动的整数像素"。正解=连续相机+固定视线:
 	# 整屏平移严格=玩家位移×PPU连续滑移, 纹理相位连续(视觉静止), 零蹦极。当年"几何死因"的真正出路在此。
-	var cam_p := p + Vector3(0, 14.0, 8.1) + jit
+	# E18l: 相机与角色视觉根同网格落格(18/15.438)——两者同格则round不再"拽"(上轮蹦极真身=步幅与网格失配), 整屏刚性整数平移
+	var pv := Vector3(round(p.x * 18.0) / 18.0, p.y, round(p.z * 15.438) / 15.438)
+	var cam_p := pv + Vector3(0, 14.0, 8.1) + jit
 	cam.position = cam_p
 	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)
 	_update_hud()
