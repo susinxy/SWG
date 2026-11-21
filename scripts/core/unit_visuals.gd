@@ -89,18 +89,15 @@ func tick(delta: float) -> void:
 			wm.albedo_color = Color(1.0, 0.25, 0.2, 0.6)
 		else:
 			u.wedge_mesh.visible = false
-	if u.bar_fill != null:
+	if u.bar_mat != null:
 		var ratio := clampf(u.hp / maxf(1.0, float(u.data["resources"]["hp"]["max"])), 0.0, 1.0)
-		u.bar_fill.scale.x = maxf(0.001, ratio)
-		u.bar_fill.position.x = -0.5 * (1.0 - ratio)
-	if u.bar3_fill != null:
-		var ir := clampf(u.inner / maxf(1.0, u.inner_max), 0.0, 1.0)
-		u.bar3_fill.scale.x = maxf(0.001, ir)
-		u.bar3_fill.position.x = -0.43 * (1.0 - ir)
-	if u.bar2_fill != null:
-		var pr := clampf(u.poise / maxf(1.0, u.poise_max), 0.0, 1.0)
-		u.bar2_fill.scale.x = maxf(0.001, pr)
-		u.bar2_fill.position.x = -0.43 * (1.0 - pr)
+		if true:
+			u.bar_mat.set_shader_parameter("ratio", ratio)  # E17b: 单quad直喂比例——scale/position两quad错位时代结束
+			u.bar_mat.set_shader_parameter("flash", clampf(u._flash_t / 0.12, 0.0, 1.0) * 0.8 if u._flash_t > 0.0 else 0.0)  # 受击白闪进shader
+	if u.bar3_mat != null:
+		u.bar3_mat.set_shader_parameter("ratio", clampf(u.inner / maxf(1.0, u.inner_max), 0.0, 1.0))
+	if u.bar2_mat != null:
+		u.bar2_mat.set_shader_parameter("ratio", clampf(u.poise / maxf(1.0, u.poise_max), 0.0, 1.0))
 
 func set_anim(state_key: String) -> void:
 	if u._ap == null:

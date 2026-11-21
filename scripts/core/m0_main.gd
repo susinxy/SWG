@@ -439,17 +439,12 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	bg.material_override = bgm
 	bg.position = Vector3(0, 2.0, 0)
 	u.add_child(bg)
-	var fill := MeshInstance3D.new()
-	var pm2 := PlaneMesh.new()
-	pm2.size = Vector2(0.86, 0.06)
-	fill.mesh = pm2
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.85, 0.2, 0.2)
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fill.material_override = fm
-	fill.position = Vector3(0, 2.01, 0.001)
-	u.add_child(fill)
-	u.bar_fill = fill
+	# E17b: fill独立quad退役——bg单quad吃bar_combined材质(黑框/红条/白闪全shader内算, 两quad错位结构性根除)
+	var barm: ShaderMaterial = ShaderMaterial.new()
+	barm.shader = load("res://shaders/bar_combined.gdshader")
+	bg.material_override = barm
+	bg.name = "HpBar"
+	u.bar_mat = barm
 	sv.add_child(u)
 	return u
 
@@ -594,6 +589,25 @@ func _equip_wedge(u, radius: float = 0.0, angle_deg: float = 0.0) -> void:
 	u.add_child(mi)
 	u.wedge_mesh = mi
 
+
+func _make_bar_quad(u, w: float, h: float, y: float, col: Color, slot: String) -> void:
+	# E17b: 单quad条(黑框/填充/闪全shader内)——bg/fill两quad错位时代结束
+	var bgq := MeshInstance3D.new()
+	var pmm := PlaneMesh.new()
+	pmm.size = Vector2(w, h)
+	bgq.mesh = pmm
+	var bm: ShaderMaterial = ShaderMaterial.new()
+	bm.shader = load("res://shaders/bar_combined.gdshader")
+	bm.set_shader_parameter("bar_color", col)
+	bgq.material_override = bm
+	bgq.position = Vector3(0, y, 0)
+	bgq.name = "Bar_" + slot
+	u.add_child(bgq)
+	match slot:
+		"hp": u.bar_mat = bm
+		"poise": u.bar2_mat = bm
+		"inner": u.bar3_mat = bm
+
 func _equip_poise_bar(u) -> void:
 	var bg := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -605,40 +619,10 @@ func _equip_poise_bar(u) -> void:
 	bg.material_override = bgm
 	bg.position = Vector3(0, 1.86, 0)
 	u.add_child(bg)
-	var fill := MeshInstance3D.new()
-	var pm2 := PlaneMesh.new()
-	pm2.size = Vector2(0.86, 0.045)
-	fill.mesh = pm2
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.35, 0.85, 0.9)
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fill.material_override = fm
-	fill.position = Vector3(0, 1.87, 0.001)
-	u.add_child(fill)
-	u.bar2_fill = fill
+	_make_bar_quad(u, 0.9, 0.06, 1.87, Color(0.35, 0.85, 0.9), "poise")  # E17b单quad
 
 func _equip_inner_bar(u) -> void:
-	var bg := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(0.9, 0.06)
-	bg.mesh = pm
-	var bgm := StandardMaterial3D.new()
-	bgm.albedo_color = Color(0.08, 0.08, 0.1)
-	bgm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bg.material_override = bgm
-	bg.position = Vector3(0, 1.72, 0)
-	u.add_child(bg)
-	var fill := MeshInstance3D.new()
-	var pm2 := PlaneMesh.new()
-	pm2.size = Vector2(0.86, 0.045)
-	fill.mesh = pm2
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.3, 0.9, 0.45)
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fill.material_override = fm
-	fill.position = Vector3(0, 1.73, 0.001)
-	u.add_child(fill)
-	u.bar3_fill = fill
+	_make_bar_quad(u, 0.9, 0.06, 1.73, Color(0.3, 0.9, 0.45), "inner")  # E17b单quad
 
 func _equip_mob_box(u) -> void:
 	var mi := MeshInstance3D.new()
