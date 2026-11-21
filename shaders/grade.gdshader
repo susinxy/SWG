@@ -3,11 +3,42 @@ uniform float dark_sat : hint_range(0.0, 2.0) = 1.0;
 uniform float danger_boost : hint_range(0.0, 3.0) = 1.0;
 uniform float quantize : hint_range(0.0, 64.0) = 0.0;
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
+// E21(主人22:36批准·纯加法): 美术色板档——palette_mode=0逐字节走旧路径(验收态保护), =1走OKLab最近色
+uniform int palette_mode = 0;
+uniform vec4 pal[24];
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 float bayer4(vec2 pc) {
 	int x = int(mod(pc.x, 4.0));
 	int y = int(mod(pc.y, 4.0));
 	return BAYER[y * 4 + x] / 16.0;
+}
+vec3 srgb2lin(vec3 c) {
+	return mix(c / 12.92, pow((c + vec3(0.055)) / vec3(1.055), vec3(2.4)), step(vec3(0.04045), c));
+}
+vec3 to_oklab(vec3 srgb) {
+	vec3 l = srgb2lin(srgb);
+	vec3 m = vec3(0.4122214708 * l.r + 0.5363325363 * l.g + 0.0514459929 * l.b,
+		0.2119034982 * l.r + 0.6806995451 * l.g + 0.1073969566 * l.b,
+		0.0883024619 * l.r + 0.2817188376 * l.g + 0.6299787005 * l.b);
+	m = vec3(sign(m.x) * pow(abs(m.x), 1.0 / 3.0), sign(m.y) * pow(abs(m.y), 1.0 / 3.0), sign(m.z) * pow(abs(m.z), 1.0 / 3.0));  // Godot4着色器无cbrt(编译失败静默回退=色板失效真身), 用sign+pow立方根
+	return vec3(0.2104542553 * m.x + 0.7936177850 * m.y - 0.0040720468 * m.z,
+		1.9779984951 * m.x - 2.4285922050 * m.y + 0.4505937099 * m.z,
+		0.0259040371 * m.x + 0.7827717662 * m.y - 0.8086757660 * m.z);
+}
+vec3 nearest_pal(vec3 c) {
+	vec3 lab = to_oklab(c);
+	float bd = 1e20;
+	vec3 best = pal[0].rgb;
+	for (int i = 0; i < 24; i++) {
+		vec3 p = to_oklab(pal[i].rgb);
+		vec3 dd = lab - p;
+		float d = dot(dd, dd) + 0.35 * abs(lab.x - p.x);  // 明度加权(业界: 优先保明度)
+		if (d < bd) {
+			bd = d;
+			best = pal[i].rgb;
+		}
+	}
+	return best;
 }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
@@ -19,7 +50,17 @@ void fragment() {
 	c.r *= 1.0 + redness * (danger_boost - 1.0);
 	c.g *= 1.0 - redness * (danger_boost - 1.0) * 0.25;
 	c.b *= 1.0 - redness * (danger_boost - 1.0) * 0.25;
-	if (quantize > 0.5) {
+	if (palette_mode == 1) {
+		// 色板档: Bayer明度微扰(渐变带感知)→OKLab最近色(量化=最后一步, 输出必落板内)
+		vec2 pc = floor(UV / TEXTURE_PIXEL_SIZE);
+		vec3 L = vec3(0.299, 0.587, 0.114);
+		vec2 tp = TEXTURE_PIXEL_SIZE;
+		float l0 = dot(c, L);
+		float spread = max(max(max(l0, dot(texture(TEXTURE, UV + vec2(tp.x, 0.0)).rgb, L)), dot(texture(TEXTURE, UV - vec2(tp.x, 0.0)).rgb, L)), max(dot(texture(TEXTURE, UV + vec2(0.0, tp.y)).rgb, L), dot(texture(TEXTURE, UV - vec2(0.0, tp.y)).rgb, L))) - min(min(min(l0, dot(texture(TEXTURE, UV + vec2(tp.x, 0.0)).rgb, L)), dot(texture(TEXTURE, UV - vec2(tp.x, 0.0)).rgb, L)), min(dot(texture(TEXTURE, UV + vec2(0.0, tp.y)).rgb, L), dot(texture(TEXTURE, UV - vec2(0.0, tp.y)).rgb, L)));
+		float gw = clamp((spread - 0.015) * 30.0, 0.0, 1.0);
+		c += (bayer4(pc) - 0.5) * 0.06 * dither * gw;
+		c = nearest_pal(clamp(c, vec3(0.0), vec3(1.0)));
+	} else if (quantize > 0.5) {
 		vec2 pc = floor(UV / TEXTURE_PIXEL_SIZE);
 		if (dither > 0.01) { c += (bayer4(pc) - 0.5) / quantize * dither; }
 		c = floor(c * quantize) / quantize;

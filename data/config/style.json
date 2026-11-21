@@ -138,5 +138,32 @@
  "ground_tile": "res://art/tiles/grass64.png",
  "ground_tiles": 21.912,
  "style_baseline": "v1-2026-11-18",
- "shadow_map": false
+ "shadow_map": false,
+ "palette_mode": 1,
+ "palette": [
+  "#0d1117",
+  "#1a2332",
+  "#2b3a4a",
+  "#46586b",
+  "#6b7f94",
+  "#8a93a0",
+  "#c0c8d4",
+  "#eef0f2",
+  "#26321f",
+  "#3a4a2c",
+  "#4d5e38",
+  "#62734a",
+  "#8a4a1f",
+  "#b5691f",
+  "#d98e2b",
+  "#f2b93b",
+  "#ffd97a",
+  "#c9976a",
+  "#e0b58a",
+  "#7a1f1f",
+  "#a82c2c",
+  "#d44a4a",
+  "#5a4a3a",
+  "#9a8a6a"
+ ]
 }

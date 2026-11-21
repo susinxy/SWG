@@ -176,7 +176,18 @@ func _ready() -> void:
 	blit.texture = sv.get_texture()
 	var gm := ShaderMaterial.new()
 	var lut_path := String(st.get("lut", ""))
-	if lut_path != "" and FileAccess.file_exists(lut_path):
+	if int(st.get("palette_mode", 0)) == 1:
+		# E21b(主人22:36批准色板档): 走grade.gdshader的OKLab最近色分支; LUT暂跳过(串接顺序=待代码检视议题, 不带病跑)
+		gm.shader = load("res://shaders/grade.gdshader")
+		gm.set_shader_parameter("palette_mode", 1)
+		gm.set_shader_parameter("dither", float(st.get("grade", {}).get("dither", 0.6)))
+		gm.set_shader_parameter("dark_sat", float(st.get("grade", {}).get("dark_sat", 0.85)))
+		gm.set_shader_parameter("danger_boost", float(st.get("grade", {}).get("danger_boost", 1.2)))
+		var parr := PackedColorArray()
+		for hx in st.get("palette", []):
+			parr.append(Color(String(hx)))
+		gm.set_shader_parameter("pal", parr)
+	elif lut_path != "" and FileAccess.file_exists(lut_path):
 		# LUT 路线(业界标准): 美术在调色软件出 .cube, 换表即换风格
 		gm.shader = load("res://shaders/lut.gdshader")
 		gm.set_shader_parameter("lut", preload("res://scripts/core/lut_loader.gd").load_cube(lut_path))
