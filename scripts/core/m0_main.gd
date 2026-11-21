@@ -184,9 +184,17 @@ func _ready() -> void:
 		gm.set_shader_parameter("dark_sat", float(st.get("grade", {}).get("dark_sat", 0.85)))
 		gm.set_shader_parameter("danger_boost", float(st.get("grade", {}).get("danger_boost", 1.2)))
 		var parr := PackedColorArray()
+		var labr := PackedColorArray()
 		for hx in st.get("palette", []):
-			parr.append(Color(String(hx)))
-		gm.set_shader_parameter("pal", parr)
+			var col := Color(String(hx))
+			parr.append(col)
+			labr.append(oklab_of(col))  # E21 P0: 板色OKLab加载时CPU算一次(shader循环零pow)
+		if parr.size() != 24:
+			push_error("PALETTE 板长=%d≠24契约, 色板档禁用回旧路径(零静默)" % parr.size())
+			gm.set_shader_parameter("palette_mode", 0)
+		else:
+			gm.set_shader_parameter("pal_rgb", parr)
+			gm.set_shader_parameter("pal_lab", labr)
 	elif lut_path != "" and FileAccess.file_exists(lut_path):
 		# LUT 路线(业界标准): 美术在调色软件出 .cube, 换表即换风格
 		gm.shader = load("res://shaders/lut.gdshader")
@@ -655,6 +663,19 @@ func _equip_wedge(u, radius: float = 0.0, angle_deg: float = 0.0) -> void:
 	u.wedge_mesh = mi
 
 
+func oklab_of(c: Color) -> Color:
+	# E21 P0: 与grade.gdshader to_oklab同公式(sRGB→linear→LMS→cbrt→Lab)
+	var lr: float = c.r / 12.92 if c.r <= 0.04045 else pow((c.r + 0.055) / 1.055, 2.4)
+	var lg: float = c.g / 12.92 if c.g <= 0.04045 else pow((c.g + 0.055) / 1.055, 2.4)
+	var lb: float = c.b / 12.92 if c.b <= 0.04045 else pow((c.b + 0.055) / 1.055, 2.4)
+	var ml: float = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
+	var mm: float = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
+	var ms: float = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
+	ml = pow(maxf(ml, 0.0), 1.0 / 3.0); mm = pow(maxf(mm, 0.0), 1.0 / 3.0); ms = pow(maxf(ms, 0.0), 1.0 / 3.0)
+	return Color(0.2104542553 * ml + 0.7936177850 * mm - 0.0040720468 * ms,
+		1.9779984951 * ml - 2.4285922050 * mm + 0.4505937099 * ms,
+		0.0259040371 * ml + 0.7827717662 * mm - 0.8086757660 * ms, 1.0)
+
 func _make_bar_quad(u, w: float, h: float, y: float, col: Color, slot: String) -> void:
 	# E17b: 单quad条(黑框/填充/闪全shader内)——bg/fill两quad错位时代结束
 	var bgq := MeshInstance3D.new()
@@ -1044,6 +1065,9 @@ func _apply_light_stage() -> void:
 	var d := 0.0 if _light_stage == 0 else 0.6
 	_grade_mat.set_shader_parameter("quantize", q)
 	_grade_mat.set_shader_parameter("dither", d)
+	# E21 P1-1: 色板模式下F8档0(原3D)关色板, 其余档开——五档可辨
+	if int(style_cfg().get("palette_mode", 0)) == 1 and _grade_mat.get_shader_parameter("pal_rgb") != null:
+		_grade_mat.set_shader_parameter("palette_mode", 0 if _light_stage == 0 else 1)
 	var night := _light_stage == 2 or _light_stage == 4
 	var smap := _light_stage != 0 and _light_stage != 3
 	if _sun_ref != null:

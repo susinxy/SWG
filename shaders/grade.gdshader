@@ -5,7 +5,8 @@ uniform float quantize : hint_range(0.0, 64.0) = 0.0;
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
 // E21(主人22:36批准·纯加法): 美术色板档——palette_mode=0逐字节走旧路径(验收态保护), =1走OKLab最近色
 uniform int palette_mode = 0;
-uniform vec4 pal[24];
+uniform vec4 pal_rgb[24];   // 板原色(输出用)
+uniform vec4 pal_lab[24];   // E21 P0修: 板色OKLab加载时CPU预计算(旧版每像素重算24次=150pow/片元, 4x窗口必掉帧)
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 float bayer4(vec2 pc) {
 	int x = int(mod(pc.x, 4.0));
@@ -26,19 +27,18 @@ vec3 to_oklab(vec3 srgb) {
 		0.0259040371 * m.x + 0.7827717662 * m.y - 0.8086757660 * m.z);
 }
 vec3 nearest_pal(vec3 c) {
-	vec3 lab = to_oklab(c);
+	vec3 lab = to_oklab(c);  // 每片元仅此一次(6 pow)
 	float bd = 1e20;
-	vec3 best = pal[0].rgb;
-	for (int i = 0; i < 24; i++) {
-		vec3 p = to_oklab(pal[i].rgb);
-		vec3 dd = lab - p;
-		float d = dot(dd, dd) + 0.35 * abs(lab.x - p.x);  // 明度加权(业界: 优先保明度)
+	int bi = 0;
+	for (int i = 0; i < pal_lab.length(); i++) {  // P1-2: 上界用length()不硬编码
+		vec3 dd = lab - pal_lab[i].xyz;
+		float d = dot(dd, dd) + 0.35 * dd.x * dd.x;  // P2-1修: 纯平方加权(量纲一致)
 		if (d < bd) {
 			bd = d;
-			best = pal[i].rgb;
+			bi = i;
 		}
 	}
-	return best;
+	return pal_rgb[bi].rgb;
 }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
