@@ -57,6 +57,11 @@ func _build_lights() -> void:
 	var preset: Dictionary = st.get("light_presets", {}).get(String(st.get("time_of_day", "day")), {})
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 35, 0)
+	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
+	sun.shadow_enabled = bool(st.get("shadow_map", false))
+	if sun.shadow_enabled:
+		sun.shadow_filter = DirectionalLight3D.SHADOW_FILTER_PCF_UNIFORM
+		print("SHADOWMAP ON (实机验证模式)")
 	sun.light_energy = float(preset.get("sun_energy", 0.9))
 	var sc: Array = preset.get("sun_color", [1, 1, 0.95])
 	sun.light_color = Color(float(sc[0]), float(sc[1]), float(sc[2]))
