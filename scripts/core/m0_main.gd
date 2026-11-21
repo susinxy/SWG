@@ -30,6 +30,8 @@ var hover_ring: MeshInstance3D = null
 var _fatal_assets: Array = []
 var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动出手, T全场激活/收回
 var legend_label: Label = null
+var corner_hud: CanvasLayer = null
+var corner_fills: Array = []
 var _ui_font: Font = null  # 中文字体子集(11-18主人"没看见HUD"案: 默认字体无CJK=汉字全豆腐块)
 var fx: FxSpawner = null
 var demos: DemoRunners = null
@@ -226,6 +228,11 @@ func _ready() -> void:
 	_equip_poise_bar(player)
 	_equip_poise_bar(dummy)
 	_equip_inner_bar(player)
+	# E18(主人11-21终拍): 玩家头顶三槽隐形——3D条移动抖动顽疾交左下角2D HUD; 敌人保留头顶条
+	for hn in ["HpBar", "Bar_poise", "Bar_inner"]:
+		var hq = player.get_node_or_null(hn)
+		if hq != null:
+			hq.visible = false
 	if style_cfg().get("debug_visuals", true):
 		_equip_mob_box(player)
 	player.scene_ref = sv
@@ -658,8 +665,41 @@ func _build_hud() -> void:
 	feedback_label.position = Vector2(14, 150)
 	feedback_label.modulate.a = 0.0
 	add_child(feedback_label)
+	# E18: 左下角玩家状态HUD(名字+血/韧性/内力三槽)——2D层, 结构性免疫3D吸附抖动
+	corner_hud = CanvasLayer.new()
+	corner_hud.layer = 2
+	add_child(corner_hud)
+	# E18f: 删overscale setter——Godot4.7 CanvasLayer无此属性(运行时invalid get报错致本函数中断, 三槽全丢真身; 上轮"顺序修"改的是不存在的属性=瞎修)
+	var cname := Label.new()
+	_ui(cname)
+	cname.text = "女剑士"
+	cname.position = Vector2(8, 214)  # E18d: 窗口÷ps=480x270画布, 底部留白(232太靠边被裁)
+	corner_hud.add_child(cname)
+	var rows := [["hp", Color(0.85, 0.2, 0.2), 512], ["poise", Color(0.35, 0.85, 0.9), 524], ["inner", Color(0.3, 0.9, 0.45), 536]]
+	corner_fills = []
+	for rr in rows:
+		var bgr := ColorRect.new()
+		bgr.color = Color(0.05, 0.05, 0.08, 0.85)
+		bgr.position = Vector2(8, float(rr[2]) / 2.0 - 18.0)
+		bgr.size = Vector2(120, 8)
+		corner_hud.add_child(bgr)
+		var fr2 := ColorRect.new()
+		fr2.color = rr[1]
+		fr2.position = Vector2(9, float(rr[2]) / 2.0 - 17.0)
+		fr2.size = Vector2(59, 4)
+		corner_hud.add_child(fr2)
+		corner_fills.append(fr2)
 
 func _update_hud() -> void:
+	# E18: 左下角三槽每帧刷(2D整数宽度, 无3D相位问题)
+	# (兜底挪到函数首行——旧版在frame_hud早退之后, 开关一关三槽永不刷新=您截图"槽乱变"的当下真身)
+	if corner_fills.size() == 3 and player != null:
+		var rr0 := clampf(player.hp / maxf(1.0, float(player.data["resources"]["hp"]["max"])), 0.0, 1.0)
+		var rr1 := clampf(player.poise / maxf(1.0, player.poise_max), 0.0, 1.0)
+		var rr2 := clampf(player.inner / maxf(1.0, player.inner_max), 0.0, 1.0)
+		corner_fills[0].size.x = 59.0 * rr0
+		corner_fills[1].size.x = 59.0 * rr1
+		corner_fills[2].size.x = 59.0 * rr2
 	# 11-18主人定装: 帧数据HUD=玩法级看招训练器(README自v15就在宣传它), 独立开关frame_hud常开, 不再搭debug车
 	if not style_cfg().get("frame_hud", true):
 		hud.visible = false
