@@ -686,7 +686,7 @@ func _build_hud() -> void:
 		var fr2 := ColorRect.new()
 		fr2.color = rr[1]
 		fr2.position = Vector2(9, float(rr[2]) / 2.0 - 17.0)
-		fr2.size = Vector2(59, 4)
+		fr2.size = Vector2(118, 4)  # E18g: 满格=bg内宽118(旧59=血条永远只有一半真身)
 		corner_hud.add_child(fr2)
 		corner_fills.append(fr2)
 
@@ -697,9 +697,9 @@ func _update_hud() -> void:
 		var rr0 := clampf(player.hp / maxf(1.0, float(player.data["resources"]["hp"]["max"])), 0.0, 1.0)
 		var rr1 := clampf(player.poise / maxf(1.0, player.poise_max), 0.0, 1.0)
 		var rr2 := clampf(player.inner / maxf(1.0, player.inner_max), 0.0, 1.0)
-		corner_fills[0].size.x = 59.0 * rr0
-		corner_fills[1].size.x = 59.0 * rr1
-		corner_fills[2].size.x = 59.0 * rr2
+		corner_fills[0].size.x = 118.0 * rr0
+		corner_fills[1].size.x = 118.0 * rr1
+		corner_fills[2].size.x = 118.0 * rr2
 	# 11-18主人定装: 帧数据HUD=玩法级看招训练器(README自v15就在宣传它), 独立开关frame_hud常开, 不再搭debug车
 	if not style_cfg().get("frame_hud", true):
 		hud.visible = false
@@ -913,14 +913,18 @@ func _physics_process(delta: float) -> void:
 	var p: Vector3 = player.global_position
 	var jit := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake_t * 0.9 if shake_t > 0.0 else Vector3.ZERO
 	# E13v9(主人14:33判v41移动抖动): 像素画布上亚像素相机=整屏跳格judder, 相机吸附到画布像素格(业界像素游戏标准解)
-	var pxw := cam.size / float(sv.size.x)
+	# E18h 沸腾第三层=最底层真身: 吸附网格用"假设PPU"(x按32, 实际18; z按15.438, 相机y未随pitch换算)——网格与真实像素不匹配, 每步跳0.78/1.01px, 永远对不齐
+	# 正解: PPU从引擎实测(unproject两点的px差), 网格=1/实测PPU——吸附真正落在整数像素
+	var s0v: Vector2 = cam.unproject_position(Vector3.ZERO)
+	var s1v: Vector2 = cam.unproject_position(Vector3(1, 0, 0))
+	var s2v: Vector2 = cam.unproject_position(Vector3(0, 0, 1))
+	var ppu_x: float = absf(s1v.x - s0v.x)  # 实测水平px/m(=18)
+	var ppu_z: float = absf(s2v.y - s0v.y)  # 实测纵深→屏幕y px/m(=15.44)
 	var cam_p := p + Vector3(0, 14.0, 8.1) + jit
-	# E17c吸附单位分轴: x=水平PPU(1/32m=1px), z=垂直PPU实测15.438px/m(斜俯视压缩)——旧统一1/32m网格让z每步0.48px非整=地面沸腾+血条爬动共因
-	var pxw_z: float = 1.0 / 15.438
-	cam.position = Vector3(round(cam_p.x / pxw) * pxw, cam_p.y, round(cam_p.z / pxw_z) * pxw_z)
-	# E17d: look_at目标同步吸附——旧用未吸附p, 视线方向逐帧随亚像素漂, 吸附效果被look_at泄漏抵消=沸腾真身(修了吸附没修视线=修一半)
-	var ps := Vector3(round(p.x / pxw) * pxw, p.y, round(p.z / pxw_z) * pxw_z)
-	cam.look_at(ps + Vector3(0, 0.5, 0), Vector3.UP)
+	cam.position = Vector3(round(cam_p.x * ppu_x) / ppu_x, cam_p.y, round(cam_p.z * ppu_z) / ppu_z)
+	# E18g 沸腾第二层真身: look_at视线逐帧微旋(相机z与吸附目标z各自round, 相对差≠常数→±0.4°抖动=全画面亚像素旋转, 地面建筑一起沸)
+	# 正解=视线固定(相机只平移不转向)+位置分轴吸附: 整屏刚性整数平移, 沸腾结构性不可能
+	cam.rotation_degrees = Vector3(-59.05574, 0, 0)
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
 		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}
