@@ -1020,6 +1020,9 @@ func _apply_light_stage() -> void:
 	if _cf_fire != null:
 		_cf_fire.light_energy = 3.2 if night else 1.6
 		_cf_fire.visible = _light_stage != 0
+		# E19e(主人17:30物理直觉正确: 点光也该投影): 篝火真阴影(6面cubemap, 贵)——夜景档开, 交主人实机A/B定夺存废
+		_cf_fire.omni_shadow_enabled = night and _light_stage != 3
+		_cf_fire.omni_shadow_max_distance = 10.0
 
 
 func _unhandled_input(ev: InputEvent) -> void:
