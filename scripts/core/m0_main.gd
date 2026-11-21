@@ -30,6 +30,9 @@ var hover_ring: MeshInstance3D = null
 var _fatal_assets: Array = []
 var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动出手, T全场激活/收回
 var legend_label: Label = null
+var _sun_ref: DirectionalLight3D = null
+var _grade_mat: ShaderMaterial = null
+var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
 var corner_hud: CanvasLayer = null
 var corner_fills: Array = []
 var _ui_font: Font = null  # 中文字体子集(11-18主人"没看见HUD"案: 默认字体无CJK=汉字全豆腐块)
@@ -56,6 +59,7 @@ func _build_lights() -> void:
 	var st := style_cfg()
 	var preset: Dictionary = st.get("light_presets", {}).get(String(st.get("time_of_day", "day")), {})
 	var sun := DirectionalLight3D.new()
+	_sun_ref = sun  # E19c: F8光影档需引用
 	sun.rotation_degrees = Vector3(-50, 35, 0)
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
@@ -76,6 +80,7 @@ func _build_lights() -> void:
 	var flick: bool = bool(preset.get("flicker", false))
 	for fire in preset.get("fires", []):
 		var ol := OmniLight3D.new()
+		ol.add_to_group("campfire")  # E19c: F8夜景档开关点光
 		var fp: Array = fire["pos"]
 		ol.position = Vector3(float(fp[0]), float(fp[1]), float(fp[2]))
 		var fc: Array = fire.get("color", [1, 0.5, 0.2])
@@ -159,6 +164,7 @@ func _ready() -> void:
 		gm.set_shader_parameter("dither", float(g.get("dither", 0)))
 	blit.material = gm
 	add_child(blit)
+	_grade_mat = gm  # E19c: F8光影档需要运行时改量化参数
 	# D1 显示设置: user://settings.cfg (窗口尺寸/全屏), 与风格画布互不干扰
 	var sc := {}
 	if FileAccess.file_exists("user://settings.cfg"):
@@ -245,6 +251,7 @@ func _ready() -> void:
 	player.bleed_tick.connect(_on_bleed)
 	dummy.bleed_tick.connect(_on_bleed)
 	_build_hud()
+	_apply_light_stage()  # E19c: 启动默认像素档(主人"打开没有光影"=默认档失误, 像素感应为出厂默认)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	# E13v10(主人14:50判v42仍闪): 视野=画布px÷64 → 屏幕PPU=贴图PPU=64整数比, 根治crawling; 吸附网格同步变真实
@@ -858,7 +865,7 @@ func _physics_process(delta: float) -> void:
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
 		_ui(legend_label)
-		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F11=全屏"
+		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F8=光影档   F11=全屏"
 		legend_label.position = Vector2(12, 10)
 		legend_label.modulate = Color(1, 1, 1, 0.72)
 		add_child(legend_label)
@@ -961,6 +968,38 @@ func _notification(what: int) -> void:
 			_aiming = ""
 			fx.clear_aim()
 
+
+func _apply_light_stage() -> void:
+	# E19c(主人11-21 17:05"按键在哪/打开没光影"交付失误修正): 光影档做成游戏内F8循环+默认像素档, 配置文件路线作废
+	if _grade_mat == null:
+		return
+	var q := 0.0
+	var d := 0.0
+	match _light_stage:
+		0:
+			pass  # 原3D
+		1:
+			q = 24.0
+			d = 0.6
+		2:
+			q = 24.0
+			d = 0.6
+		3:
+			q = 24.0
+			d = 0.6
+	_grade_mat.set_shader_parameter("quantize", q)
+	_grade_mat.set_shader_parameter("dither", d)
+	# 夜景档(2/3): 月光冷蓝低强度+篝火点亮; 0/1回白天
+	var night := _light_stage >= 2
+	if _sun_ref == null:
+		return
+	_sun_ref.light_color = Color(0.55, 0.62, 0.85) if night else Color(1.0, 0.96, 0.88)
+	_sun_ref.light_energy = 0.55 if night else 1.0
+	_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-35, 55, 0)
+	for om in get_tree().get_nodes_in_group("campfire"):
+		(om as OmniLight3D).visible = night
+	_sun_ref.shadow_enabled = _light_stage == 3  # B轨实机验证位: 只有3档开引擎投影影
+
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
 		var fm := not (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -992,6 +1031,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_mouse_pos = ev.position
 	if ev is InputEventMouseButton:
 		_mouse_pos = ev.position  # 点击同帧刷新(按住/瞄准路径共用最新指针位)
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F8 and not _demo:
+		_light_stage = (_light_stage + 1) % 4
+		_apply_light_stage()
+		if state_label != null:
+			state_label.text = "光影档: %s" % ["原3D", "像素(quant24+抖动)", "像素+夜景(月光篝火)", "夜景+引擎投影影(shadowmap验证)"][_light_stage]
+		return
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_T and not _demo:
 		_combat = not _combat
 		for u1 in sv.get_children():
