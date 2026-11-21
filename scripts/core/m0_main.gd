@@ -609,16 +609,6 @@ func _make_bar_quad(u, w: float, h: float, y: float, col: Color, slot: String) -
 		"inner": u.bar3_mat = bm
 
 func _equip_poise_bar(u) -> void:
-	var bg := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(0.9, 0.06)
-	bg.mesh = pm
-	var bgm := StandardMaterial3D.new()
-	bgm.albedo_color = Color(0.08, 0.08, 0.1)
-	bgm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bg.material_override = bgm
-	bg.position = Vector3(0, 1.86, 0)
-	u.add_child(bg)
 	_make_bar_quad(u, 0.9, 0.06, 1.87, Color(0.35, 0.85, 0.9), "poise")  # E17b单quad
 
 func _equip_inner_bar(u) -> void:
@@ -885,7 +875,9 @@ func _physics_process(delta: float) -> void:
 	# E13v9(主人14:33判v41移动抖动): 像素画布上亚像素相机=整屏跳格judder, 相机吸附到画布像素格(业界像素游戏标准解)
 	var pxw := cam.size / float(sv.size.x)
 	var cam_p := p + Vector3(0, 14.0, 8.1) + jit
-	cam.position = Vector3(round(cam_p.x / pxw) * pxw, cam_p.y, round(cam_p.z / pxw) * pxw)
+	# E17c吸附单位分轴: x=水平PPU(1/32m=1px), z=垂直PPU实测15.438px/m(斜俯视压缩)——旧统一1/32m网格让z每步0.48px非整=地面沸腾+血条爬动共因
+	var pxw_z: float = 1.0 / 15.438
+	cam.position = Vector3(round(cam_p.x / pxw) * pxw, cam_p.y, round(cam_p.z / pxw_z) * pxw_z)
 	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
