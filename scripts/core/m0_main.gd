@@ -31,6 +31,7 @@ var _fatal_assets: Array = []
 var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动出手, T全场激活/收回
 var legend_label: Label = null
 var _sun_ref: DirectionalLight3D = null
+var _settings_menu: SettingsMenu = null
 var _cf_fire: OmniLight3D = null
 var _grade_mat: ShaderMaterial = null
 var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
@@ -282,7 +283,11 @@ func _ready() -> void:
 	player.bleed_tick.connect(_on_bleed)
 	dummy.bleed_tick.connect(_on_bleed)
 	_build_hud()
-	_apply_light_stage()  # E19c: 启动默认像素档(主人"打开没有光影"=默认档失误, 像素感应为出厂默认)
+	_settings_menu = SettingsMenu.new()
+	_settings_menu.host = self
+	add_child(_settings_menu)
+	apply_settings_now(load_settings())  # E19f: 设置页的值是事实源(光影档/全屏)
+	_settings_menu.start_confirm_watch()  # mobile首启10秒看门狗(Windows式自动回退保低配机)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	# E13v10(主人14:50判v42仍闪): 视野=画布px÷64 → 屏幕PPU=贴图PPU=64整数比, 根治crawling; 吸附网格同步变真实
@@ -680,6 +685,26 @@ func _equip_mob_box(u) -> void:
 	u.add_child(mi)
 	u.body_box_mesh = mi
 
+func load_settings() -> Dictionary:
+	if FileAccess.file_exists("user://settings.cfg"):
+		return JSON.parse_string(FileAccess.get_file_as_string("user://settings.cfg"))
+	return {}
+
+func save_settings(sc: Dictionary) -> void:
+	var wf := FileAccess.open("user://settings.cfg", FileAccess.WRITE)
+	if wf != null:
+		wf.store_string(JSON.stringify(sc))
+
+func _ui_in(c: Control) -> void:
+	_ui(c)
+
+func apply_settings_now(sc: Dictionary) -> void:
+	# E19f设置系统P1: 光影档/全屏即时应用(渲染模式走重启通道)
+	_light_stage = clampi(int(sc.get("light_stage", _light_stage)), 0, 4)
+	_apply_light_stage()
+	var fs := bool(sc.get("fullscreen", false))
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
+
 func _ui(l: Control) -> void:
 	if _ui_font == null:
 		_ui_font = load("res://fonts/ui.woff2") as Font
@@ -896,7 +921,7 @@ func _physics_process(delta: float) -> void:
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
 		_ui(legend_label)
-		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F8=光影档   F11=全屏"
+		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F8=光影档   F2=设置   F11=全屏"
 		legend_label.position = Vector2(12, 10)
 		legend_label.modulate = Color(1, 1, 1, 0.72)
 		add_child(legend_label)
@@ -1020,9 +1045,9 @@ func _apply_light_stage() -> void:
 	if _cf_fire != null:
 		_cf_fire.light_energy = 3.2 if night else 1.6
 		_cf_fire.visible = _light_stage != 0
-		# E19e(主人17:30物理直觉正确: 点光也该投影): 篝火真阴影(6面cubemap, 贵)——夜景档开, 交主人实机A/B定夺存废
-		_cf_fire.omni_shadow_enabled = night and _light_stage != 3
-		_cf_fire.omni_shadow_max_distance = 10.0
+		# E19e修正: Godot4点光阴影=Light3D.shadow_enabled(omni_*是Godot3遗产API名, 运行时报错今日暴露); max距离用shadow_max_distance
+		_cf_fire.shadow_enabled = night and _light_stage != 3
+		_cf_fire.omni_attenuation = 4.0  # E19f修正: shadow_max_distance不存在(Godot4.7点光阴影距离由range决定), 收紧衰减控制开销
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -1056,9 +1081,19 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_mouse_pos = ev.position
 	if ev is InputEventMouseButton:
 		_mouse_pos = ev.position  # 点击同帧刷新(按住/瞄准路径共用最新指针位)
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F2:
+		if _settings_menu != null:
+			if _settings_menu.visible:
+				_settings_menu.close()
+			else:
+				_settings_menu.open()
+		return
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F8 and not _demo:
 		_light_stage = (_light_stage + 1) % 5
 		_apply_light_stage()
+		var sc8: Dictionary = load_settings()
+		sc8["light_stage"] = _light_stage
+		save_settings(sc8)  # E19f: F8与设置页同源(快捷键改动也落盘)
 		if state_label != null:
 			state_label.text = "光影档: %s" % ["原3D", "像素·白天·投影影", "像素·夜景·篝火·投影影", "像素·白天·无投影影(对比)", "像素·夜景·无投影影(对比)"][_light_stage]
 		return

@@ -1,0 +1,150 @@
+class_name SettingsMenu
+extends CanvasLayer
+# 主菜单与设置系统 P1(主人11-21批准): 设置页=渲染模式(兼容/高配)+光影档+全屏; 渲染模式变更→写盘→带参重启→10秒看门狗确认(Windows式, 保不住自动回退)
+# 事实依据: --rendering-method 启动参数实测可换后端(容器验证 adapter=mobile/driver=vulkan); 引擎不支持运行时热切, 重启是唯一正解
+
+signal light_stage_changed(stage: int)
+
+var host = null  # m0_main(取settings.cfg与字体)
+var panel: Control = null
+var _rm_opt: OptionButton = null
+var _ls_opt: OptionButton = null
+var _fs_chk: CheckBox = null
+var _apply_btn: Button = null
+var _close_btn: Button = null
+var _info: Label = null
+var _confirm_layer: Control = null  # mobile启动成功后的10秒看门狗
+var _confirm_t := 0.0
+
+const RM_NAMES := ["gl_compatibility", "mobile"]
+const RM_LABELS := ["兼容·低配(稳定)", "高配·真点光阴影(Mobile)"]
+
+func _ready() -> void:
+	layer = 10
+	visible = false
+	panel = PanelContainer.new()
+	panel.position = Vector2(120, 40)
+	add_child(panel)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(240, 0)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "设置"
+	box.add_child(title)
+	box.add_child(_mk_label("渲染模式(重启生效):"))
+	_rm_opt = OptionButton.new()
+	for i in RM_LABELS.size():
+		_rm_opt.add_item(RM_LABELS[i], i)
+	box.add_child(_rm_opt)
+	box.add_child(_mk_label("光影档:"))
+	_ls_opt = OptionButton.new()
+	for i in 5:
+		_ls_opt.add_item(["原3D", "像素·白天·投影影", "像素·夜景·篝火·投影影", "像素·白天·无投影影", "像素·夜景·无投影影"][i], i)
+	box.add_child(_ls_opt)
+	_fs_chk = CheckBox.new()
+	_fs_chk.text = "全屏"
+	box.add_child(_fs_chk)
+	_apply_btn = Button.new()
+	_apply_btn.text = "应用并重启"
+	_apply_btn.pressed.connect(_on_apply)
+	box.add_child(_apply_btn)
+	_close_btn = Button.new()
+	_close_btn.text = "关闭(F2)"
+	_close_btn.pressed.connect(close)
+	box.add_child(_close_btn)
+	_info = Label.new()
+	_info.text = ""
+	box.add_child(_info)
+	for c in [title, _rm_opt, _ls_opt, _fs_chk, _apply_btn, _close_btn, _info]:
+		host._ui_in(c)
+
+func _mk_label(t: String) -> Label:
+	var l := Label.new()
+	l.text = t
+	return l
+
+func open() -> void:
+	var sc: Dictionary = host.load_settings()
+	var rm := String(sc.get("rendering_mode", RM_NAMES[0]))
+	_rm_opt.select(0 if rm != RM_NAMES[1] else 1)
+	_ls_opt.select(clampi(int(sc.get("light_stage", 1)), 0, 4))
+	_fs_chk.button_pressed = bool(sc.get("fullscreen", false))
+	_info.text = "当前后端: " + RenderingServer.get_current_rendering_method()
+	panel.position = Vector2(maxi(8, (480 - 250) / 2), 40)
+	visible = true
+
+func close() -> void:
+	visible = false
+
+func _on_apply() -> void:
+	var sc: Dictionary = host.load_settings()
+	var want_rm: String = RM_NAMES[_rm_opt.selected if _rm_opt.selected >= 0 else 0]
+	sc["light_stage"] = _ls_opt.selected if _ls_opt.selected >= 0 else 1
+	sc["fullscreen"] = _fs_chk.button_pressed
+	var cur := RenderingServer.get_current_rendering_method()
+	if want_rm != String(sc.get("rendering_mode", RM_NAMES[0])):
+		sc["rendering_mode"] = want_rm
+	if want_rm != cur:
+		# 写pending标记+重启带参: mobile起不来时看门狗自动回退
+		sc["pending_rm"] = want_rm
+		host.save_settings(sc)
+		var exe := OS.get_executable_path()
+		var args: Array = []
+		if exe != "" and exe != "godot":
+			args = ["--rendering-method", want_rm]
+			var err := OS.execute(exe, args, [], false)
+			if err == OK or err == ERR_UNAUTHORIZED or err == ERR_CANT_CREATE:
+				get_tree().quit()
+				return
+		_info.text = "此环境无法自重启, 请退出后手动带参数 --rendering-method " + want_rm
+	else:
+		host.save_settings(sc)
+		host.apply_settings_now(sc)
+		_info.text = "已应用(渲染模式未变, 无需重启)"
+
+# —— mobile 看门狗确认(启动时若pending=mobile且已进游戏, 10秒不点保留则回退兼容) ——
+func start_confirm_watch() -> void:
+	var sc: Dictionary = host.load_settings()
+	if String(sc.get("pending_rm", "")) != RM_NAMES[1]:
+		return
+	sc.erase("pending_rm")  # 能跑到这里=mobile已启动成功进入首帧
+	host.save_settings(sc)
+	_confirm_layer = Control.new()
+	_confirm_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_confirm_layer)
+	_confirm_layer.visible = true
+	var box := PanelContainer.new()
+	box.position = Vector2(110, 80)
+	_confirm_layer.add_child(box)
+	var vb := VBoxContainer.new()
+	box.add_child(vb)
+	var l := Label.new()
+	l.text = "高配模式运行中\n保持此设置? 10秒后自动回退"
+	vb.add_child(l)
+	var keep := Button.new()
+	keep.text = "保留高配模式"
+	vb.add_child(keep)
+	var back := Button.new()
+	back.text = "回退兼容模式(重启)"
+	vb.add_child(back)
+	host._ui_in(l)
+	host._ui_in(keep)
+	host._ui_in(back)
+	keep.pressed.connect(func(): _confirm_layer.visible = false)
+	back.pressed.connect(_revert_compat)
+	_confirm_t = 10.0
+
+func _revert_compat() -> void:
+	var sc: Dictionary = host.load_settings()
+	sc["rendering_mode"] = RM_NAMES[0]
+	host.save_settings(sc)
+	var exe2 := OS.get_executable_path()
+	if exe2 != "" and exe2 != "godot":
+		OS.execute(exe2, ["--rendering-method", RM_NAMES[0]], [], false)
+	get_tree().quit()
+
+func _process(delta: float) -> void:
+	if _confirm_layer != null and _confirm_layer.visible:
+		_confirm_t -= delta
+		if _confirm_t <= 0.0:
+			_revert_compat()
