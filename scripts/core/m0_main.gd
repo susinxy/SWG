@@ -1272,7 +1272,8 @@ func _apply_light_stage() -> void:
 			_grade_mat.set_shader_parameter("pal_rgb", pr24)
 			_grade_mat.set_shader_parameter("pal_lab", lr24)
 	var night := _light_stage == 2 or _light_stage == 4
-	var smap := _light_stage != 0 and _light_stage != 3
+	# E29档义修正(主人v150: 档2与档4无差): 旧式把档4错开成"有影"(与档2同)——档4本义=夜景无投影影对比档; 档位表: 0无影/1有/2有/3无/4无
+	var smap := _light_stage == 1 or _light_stage == 2
 	if _sun_ref != null:
 		_sun_ref.light_color = Color(0.55, 0.62, 0.85) if night else Color(1.0, 0.96, 0.88)
 		_sun_ref.light_energy = 0.55 if night else 1.0
@@ -1284,7 +1285,7 @@ func _apply_light_stage() -> void:
 		_cf_fire.light_energy = 3.2 if night else 1.6
 		_cf_fire.visible = _light_stage != 0
 		# E19e修正: Godot4点光阴影=Light3D.shadow_enabled(omni_*是Godot3遗产API名, 运行时报错今日暴露); max距离用shadow_max_distance
-		_cf_fire.shadow_enabled = night and _light_stage != 3
+		_cf_fire.shadow_enabled = night and smap  # E29: 篝火投影影随档走(档2有/档4无)
 		_cf_fire.omni_attenuation = 4.0  # E19f修正: shadow_max_distance不存在(Godot4.7点光阴影距离由range决定), 收紧衰减控制开销
 
 
