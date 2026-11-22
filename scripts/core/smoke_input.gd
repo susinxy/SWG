@@ -268,7 +268,8 @@ func _initialize():
 	_check(ResourceLoader.exists(String(st17.get("ground_tile", ""))), "T17 地表贴图在盘(基线v1)")
 	_check(absf(float(st17.get("ground_tiles", 0.0)) - 21.912) < 0.02, "T17 地表=v122验收配置(相位钉格实验作废, 相机网格+此值=主人确认OK态)")
 	_check(absf(float(st17.get("grade", {}).get("quantize", 9.0))) < 0.01, "T17 量化归零(布艺教训)")
-	_check(absf(float(st17.get("grade", {}).get("dither", 9.0))) < 0.01, "T17 抖动归零(布艺教训)")
+	# E27h: 布艺教训真身=渐变带全强度抖动(0.6)致规则条纹; 0.3半强度经主人v143认可画面无布艺——断言随认知更新(不是删保护, 是把阈值定在安全线内)
+	_check(float(st17.get("grade", {}).get("dither", 9.0)) <= 0.31, "T17 抖动≤0.3(布艺教训安全线)")
 	# T14 中文字体接线(11-18豆腐块案): 所有露出Label必须挂CJK字体覆盖
 	for lab_name in ["hud_label", "state_label", "feedback_label", "legend_label"]:
 		var lab = sc.get(lab_name)
@@ -308,6 +309,27 @@ func _initialize():
 		var hr18: float = foe18.hp / maxf(1.0, float(foe18.data["resources"]["hp"]["max"]))
 		_check(rd18 >= int(22.0 * hr18) - 3, "T18[%s] 血条红px=%d 与ratio%.2f相称" % [fid18, rd18, hr18])
 		_check(cy18 >= 18, "T18[%s] 韧性条青px=%d" % [fid18, cy18])
+	# T20(E27i2, 主人v146"没差异"教训): 光照两档必须机器可验——建筑顶面(亮档)与侧面(暗档)明度差>0.12
+	var bld = null
+	for nd20 in sc.sv.get_children():
+		var ch20 = nd20.get_node_or_null("bld_box")
+		if ch20 != null:
+			bld = ch20
+			break
+	if bld != null:
+		var cam20: Camera3D = sc.cam
+		var bp20: Vector2 = cam20.unproject_position(bld.global_parent_pos() if false else bld.get_parent().global_position + Vector3(0, 1.8, 0))
+		await sc.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img20: Image = root.get_texture().get_image()
+		var top_l := 0.0
+		var side_l := 0.0
+		for sx in range(int(bp20.x) - 10, int(bp20.x) + 10):
+			var ct: Color = img20.get_pixel(clampi(sx, 0, img20.get_width() - 1), clampi(int(bp20.y) - 26, 0, img20.get_height() - 1))
+			top_l = maxf(top_l, ct.r + ct.g + ct.b)
+			var cs: Color = img20.get_pixel(clampi(sx, 0, img20.get_width() - 1), clampi(int(bp20.y) - 6, 0, img20.get_height() - 1))
+			side_l = maxf(side_l, cs.r + cs.g + cs.b)
+		_check(top_l - side_l > 0.12, "T20 建筑顶/侧面明暗两档分明(差%.2f)" % (top_l - side_l))
 	# T19(E26G2动态闸门: 静态只证明"在", 动态才证明"对"): 打了必须掉/僵直完必须回满/HUD与条同源
 	# 闸门顺序纪律(E26G2教训): 静态T18在前(要干净数值), 动态T19在后(会改数值)——断言间污染也是机制问题
 	var foe19 = null

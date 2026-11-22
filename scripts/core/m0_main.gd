@@ -185,6 +185,7 @@ func _ready() -> void:
 		gm.set_shader_parameter("dither", float(st.get("grade", {}).get("dither", 0.6)))
 		gm.set_shader_parameter("dark_sat", float(st.get("grade", {}).get("dark_sat", 0.85)))
 		gm.set_shader_parameter("danger_boost", float(st.get("grade", {}).get("danger_boost", 1.2)))
+		gm.set_shader_parameter("toon_bands", 2 if int(st.get("grade", {}).get("toon", 1)) == 1 else 0)  # E27i2接线补漏(主人v146"没差异"实锤: 此参数曾只喂回退分支, 默认色板档从未开启=广告先行功能缺席第四案)
 		var parr := PackedColorArray()
 		var labr := PackedColorArray()
 		for hx in st.get("palette", []):
@@ -212,6 +213,7 @@ func _ready() -> void:
 		gm.shader = load("res://shaders/grade.gdshader")
 		var g: Dictionary = st.get("grade", {})
 		gm.set_shader_parameter("dark_sat", float(g.get("dark_sat", 1.0)))
+		gm.set_shader_parameter("toon_bands", 2 if int(st.get("grade", {}).get("toon", 1)) == 1 else 0)  # E27i小步①: 默认开两档
 		gm.set_shader_parameter("danger_boost", float(g.get("danger_boost", 1.0)))
 		gm.set_shader_parameter("quantize", float(g.get("quantize", 0)))
 		gm.set_shader_parameter("dither", float(g.get("dither", 0)))
@@ -223,12 +225,15 @@ func _ready() -> void:
 	if FileAccess.file_exists("user://settings.cfg"):
 		sc = JSON.parse_string(FileAccess.open("user://settings.cfg", FileAccess.READ).get_as_text())
 	# E13v13(主人判v45窗口超屏): 旧算法拿旧内部尺寸960xps=3840宽; 正解=内部480x倍数, 且不超过屏幕可用区
+	# E27i小步②改正(自查抓出1.5x非整数缩放bug): 画布=美术像素预算480×270(sv.size, 设计常量); 倍率=屏幕推导(唯一公式); 窗口=画布×倍率(整数保证)
 	var scr := DisplayServer.screen_get_size()
-	var want_w := 480 * ps
-	var want_h := 270 * ps
-	if want_w > scr.x - 60 or want_h > scr.y - 60:
-		want_w = int(scr.x * 0.8)
-		want_h = int(want_w * 9.0 / 16.0)
+	var canvas_w: int = int(cv[0] / 2.0)
+	var canvas_h: int = int(cv[1] / 2.0)
+	var ps_max := clampi(int((scr.y - 60) / canvas_h), 1, 8)
+	if ps_max < ps:
+		ps = ps_max  # 屏幕容不下设计倍率时降倍(仍整数, 窗口=画布×ps恒整倍)
+	var want_w := canvas_w * ps
+	var want_h := canvas_h * ps
 	var wsz: Array = sc.get("window", [want_w, want_h])
 	DisplayServer.window_set_size(Vector2i(int(wsz[0]), int(wsz[1])))
 	if bool(sc.get("fullscreen", false)):
@@ -1331,6 +1336,7 @@ func _static_box(pos: Vector3, size: Vector3, col: Color, layer := 1) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mi.material_override = mat
+	mi.name = "bld_box"  # E27i2: T20光照断言可寻址
 	sb.add_child(mi)
 	var cs := CollisionShape3D.new()
 	var shp := BoxShape3D.new()
