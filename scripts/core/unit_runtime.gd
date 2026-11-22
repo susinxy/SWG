@@ -14,7 +14,7 @@ var ai: UnitAI = null
 var data: Dictionary = {}
 var hp := 100.0
 var poise := 0.0
-var _poise_hit_t := 0.0  # E25: 距上次受伤的秒数(再生延迟)
+
 var poise_max := 0.0
 var inner := 0.0
 var inner_max := 0.0
@@ -329,7 +329,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 	var mult := stat_mult("damage_taken", 1.0)
 	hp = maxf(0.0, hp - dmg * mult)
 	if dmg > 0.0 or poise_dmg > 0.0:
-		_poise_hit_t = 0.0  # E25: 受伤重置再生计时
+
 		_flash_t = 0.12  # 叠加表现: 不论何状态挨打都闪
 	poise -= poise_dmg
 	# E5: 击打量 vs 抗击槽, 一条减法
@@ -383,14 +383,7 @@ func step(delta: float, in_tree: bool) -> void:
 		return
 	state_t = maxf(0.0, state_t - delta)
 	_flash_t = maxf(0.0, _flash_t - delta)
-	# E25(主人11-22: 韧性条黑着): 表字段recovery_delay_s/recovery_rate_s从无消费者=黑条永不回满(宪法2条违例补宪)——4s无受伤后按10/s回
-	var pob: Dictionary = data.get("resources", {}).get("poise", {})
-	if poise < poise_max:
-		_poise_hit_t += delta
-		if _poise_hit_t >= float(pob.get("recovery_delay_s", 4.0)):
-			poise = minf(poise_max, poise + float(pob.get("recovery_rate_s", 10.0)) * delta)
-	else:
-		_poise_hit_t = 0.0
+	# E26G1: 乙案再生已删(违R5终案, 主人11-22批复A=僵直结束直接回满, 见STAGGER收尾)
 	if is_ai:
 		_ai_think(delta)
 	# E9-B铁律①: 攻击/轻功期间动画进度锁死招式进度(整段clip映射招式时长, 拳头必落判定窗)

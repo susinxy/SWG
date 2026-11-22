@@ -8,7 +8,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled;
 uniform float ratio = 1.0;
 uniform float flash = 0.0;
 uniform vec4 bar_color = vec4(0.85, 0.2, 0.2, 1.0);
-uniform vec4 glow_color = vec4(0.0, 0.0, 0.0, 0.0);  // E25e: 非零时整条直接发此色(绕开uv/光照/色板三关, 韧性条高亮青)
+
 uniform vec4 frame_color = vec4(0.08, 0.08, 0.1, 1.0);
 void fragment() {
 	// E25d: 纯发光档(不写深度不被遮罩压暗)——旧档光照+色板吸附双重压暗=韧性条"墨块"真身
@@ -20,9 +20,6 @@ void fragment() {
 		c = bar_color;
 	}
 	c = mix(c, vec4(1.0, 1.0, 1.0, 1.0), clamp(flash, 0.0, 1.0));
-	if (glow_color.a > 0.01) {  // E25k4: 整条glow直出(半带限制撤)
-		c = glow_color;
-	}
 	ALBEDO = c.rgb;
 	ALPHA = c.a;
 	EMISSION = c.rgb * 0.85;  // E25d: 自发光=青色在任何后处理后仍亮

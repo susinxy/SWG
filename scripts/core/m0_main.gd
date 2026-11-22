@@ -32,6 +32,8 @@ var _combat := false  # 切磋开关(主人16:02提案): 默认敌人不主动�
 var legend_label: Label = null
 var _sun_ref: DirectionalLight3D = null
 var _settings_menu: SettingsMenu = null
+var _foe_hud: CanvasLayer = null  # E26名牌2D化: 敌人血/韧条=屏幕层ColorRect(夜煞glb半透明在透明队列盖死3D条=队列层机制死结, 2D层一步终结)
+var _foe_bars: Array = []
 var _cf_fire: OmniLight3D = null
 var _grade_mat: ShaderMaterial = null
 var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
@@ -328,6 +330,7 @@ func _ready() -> void:
 		for u0 in units_all:
 			if "is_ai" in u0 and u0.is_ai:
 				u0.ai_target = null  # 切磋开关默认关: 站桩陪练, F9激活
+	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
 	if OS.get_environment("AI_DEBUG") != "" and player != null:
 		await get_tree().create_timer(10.0).timeout
 		print("DBG_PLAYER hp=", player.hp, " state=", player.state, " pos=", player.global_position)
@@ -516,7 +519,6 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	var barm: ShaderMaterial = ShaderMaterial.new()
 	barm.shader = load("res://shaders/bar_combined.gdshader")
 	barm.set_shader_parameter("bar_color", Color(0.85, 0.2, 0.2, 1.0))
-	barm.set_shader_parameter("glow_color", Color(0.85, 0.2, 0.2, 1.0))  # E25k8d: 血条glow红必须显式设(整条红直出)——uv带红经色板档被nearest_pal吸附到板外暗色=红px归0真身; 条带已分离(0.10间距>0.10高), 不再与韧性条重叠, "两条红条"旧隐患几何上不存在
 	bg.material_override = barm
 	bg.rotation_degrees = Vector3(-90, 0, 0)  # E25l: 同躺平
 	bg.name = "HpBar"
@@ -700,7 +702,6 @@ func _make_bar_quad(u, w: float, h: float, y: float, col: Color, slot: String) -
 		"poise":
 			u.bar2_mat = bm
 			bm.set_shader_parameter("frame_color", Color(0.04, 0.05, 0.06, 0.55))  # E25b: 半透明薄框
-			bm.set_shader_parameter("glow_color", Color(0.35, 0.85, 0.9, 1.0))  # E25k4: 韧性条整条青直出(半带限制撤——半带=条分两段色, 主人"两条"观感的成分之一)  # E25e: 韧性条整条高亮青直出(uv带/光照/色板三关全绕, 墨块真身的最终解)
 		"inner": u.bar3_mat = bm
 
 func _equip_poise_bar(u) -> void:
@@ -803,31 +804,67 @@ func _set_rot(q: Node3D, r: Vector3) -> void:
 	t.basis = Basis.from_euler(r)
 	q.transform = t
 
-func _billboard_bars() -> void:
-	# E25k9机制定案: 条钉"身体头顶"=碰撞胶囊顶(表驱动可靠值, 不含武器), 面朝相机, UI层强绘(深度测试关)
-	# 旧get_aabb猜高度=蒙皮包围盒不可靠+武器2.2m混入=条乱跳的机制总根(主人"体型影响=机制问题"点破)
-	if cam == null:
-		return
+func _foe_top_y(u) -> float:
+	# 头顶=碰撞体顶+0.15(表驱动可靠, 不含武器)
+	var top := 1.75
+	var cs2: CollisionShape3D = null
+	for ch2 in u.get_children():
+		if ch2 is CollisionShape3D:
+			cs2 = ch2
+			break
+	if cs2 != null and cs2.shape is CapsuleShape3D:
+		var cp: CapsuleShape3D = cs2.shape
+		top = cs2.position.y + cp.height * 0.5 + 0.15
+	elif cs2 != null and cs2.shape is BoxShape3D:
+		var bp: BoxShape3D = cs2.shape
+		top = cs2.position.y + bp.size.y * 0.5 + 0.15
+	return top
+
+func _build_foe_hud() -> void:
+	# E26名牌2D化: 每敌人 hp红条+poise青条(屏幕层, 16px宽×2px高×2条紧贴)
+	_foe_hud = CanvasLayer.new()
+	_foe_hud.layer = 2  # E26c: 名牌进SubViewport画布内(与玩家HUD/帧数据条同层, sv截图可拍; 旧layer3挂根窗口=headless拍不到+分辨率脱钩)
+	sv.add_child(_foe_hud)
 	for u in units_all:
-		var top := 1.75  # 默认=碰撞胶囊顶(0.8+1.6/2)+0.15
-		for ch in u.get_children():
-			if ch is Area3D or (ch is CollisionShape3D):
-				pass
-		var cs2 = u.get_node_or_null("CollisionShape3D")
-		if cs2 != null and cs2.shape is CapsuleShape3D:
-			var cp: CapsuleShape3D = cs2.shape
-			top = cs2.position.y + cp.height * 0.5 + 0.15
-		elif cs2 != null and cs2.shape is BoxShape3D:
-			var bp: BoxShape3D = cs2.shape
-			top = cs2.position.y + bp.size.y * 0.5 + 0.15
-		var slot_i := 0
+		if u == player:
+			continue
+		var bg := ColorRect.new()
+		bg.color = Color(0.05, 0.05, 0.07, 0.9)
+		bg.size = Vector2(18, 5)
+		_foe_hud.add_child(bg)
+		var hpr := ColorRect.new()
+		hpr.color = Color(0.85, 0.2, 0.2)
+		hpr.size = Vector2(16, 2)
+		bg.add_child(hpr)
+		var pur := ColorRect.new()
+		pur.color = Color(0.35, 0.85, 0.9)
+		pur.size = Vector2(16, 2)
+		pur.position = Vector2(1, 2)
+		bg.add_child(pur)
+		# 3D条退役隐形
 		for nn in ["HpBar", "Bar_poise", "Bar_inner"]:
 			var q = u.get_node_or_null(nn)
-			if q == null:
-				continue
-			var cy: float = top - slot_i * 0.10
-			q.local_position = Vector3(0, cy, 0)  # E25l: 只钉高度不逐帧look_at(AI转身+父级旋转×look_at局部化=条螺旋翻转, 斜红青带真身)
-			slot_i += 1
+			if q != null:
+				q.visible = false
+		_foe_bars.append({"unit": u, "bg": bg, "hp": hpr, "po": pur})
+
+func _update_foe_bars_2d() -> void:
+	if _foe_hud == null or cam == null:
+		return
+	for fb in _foe_bars:
+		var u = fb["unit"]
+		if not is_instance_valid(u):
+			fb["bg"].visible = false
+			continue
+		var top: float = _foe_top_y(u)
+		var sp: Vector2 = cam.unproject_position(u.global_position + Vector3(0, top, 0))
+		var bg: ColorRect = fb["bg"]
+		bg.visible = u.hp > 0.0 and sp.x > -50 and sp.x < 530 and sp.y > -50 and sp.y < 600
+		bg.position = Vector2(roundi(sp.x - 9), roundi(sp.y - 8))
+		var hr: float = clampf(u.hp / maxf(1.0, float(u.data["resources"]["hp"]["max"])), 0.0, 1.0)
+		var pr2: float = clampf(u.poise / maxf(1.0, u.poise_max), 0.0, 1.0)
+		fb["hp"].size.x = roundf(16.0 * hr)
+		fb["po"].size.x = roundf(16.0 * pr2)
 
 func _update_hud() -> void:
 	# E18: 左下角三槽每帧刷(2D整数宽度, 无3D相位问题)
@@ -1059,7 +1096,7 @@ func _physics_process(delta: float) -> void:
 	var cam_p := pv + Vector3(0, 14.0, 8.1) + jit
 	cam.position = cam_p
 	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)  # E25g: 回v133验收视线(固定视线实验使俯角+1.5°=地面沸腾回归, 撤销)
-	_billboard_bars()
+	_update_foe_bars_2d()
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
 		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}

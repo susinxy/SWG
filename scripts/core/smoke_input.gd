@@ -275,34 +275,64 @@ func _initialize():
 		if lab != null:
 			_check(lab.has_theme_font_override("font"), "T14 " + lab_name + " 中文字体已挂")
 	print("INPUT_SMOKE fails=", fail)
-	# T18(E25l全敌扫描版, 修"只查第一个敌人"盲区): 每敌人血条红+韧性青双断言
-	var cam18: Camera3D = sc.cam
+	# T18(E26名牌2D化断言): 每敌人屏幕条位=bg锚点, 红/青像素须在且宽度=ratio×16(2D层无遮挡队列变量)
 	for foe18 in sc.units_all:
 		if foe18 == sc.player:
 			continue
-		var po18 = foe18.get_node_or_null("Bar_poise")
-		var hp18 = foe18.get_node_or_null("HpBar")
-		if po18 != null and hp18 != null:
-			var ps18: Vector2 = cam18.unproject_position(po18.global_position)
-			var hs18: Vector2 = cam18.unproject_position(hp18.global_position)
-			await sc.get_tree().process_frame
-			await RenderingServer.frame_post_draw
-			var img18: Image = sc.sv.get_texture().get_image()
-			var cy18 := 0
-			var rd18 := 0
-			for y18 in range(int(hs18.y) - 3, int(ps18.y) + 4):
-				for x18 in range(int(hs18.x) - 30, int(hs18.x) + 31):
-					if x18 < 0 or y18 < 0 or x18 >= img18.get_width() or y18 >= img18.get_height():
-						continue
-					var c18: Color = img18.get_pixel(x18, y18)
-					if c18.g > 0.55 and c18.b > 0.55 and c18.r < c18.g - 0.1:
-						cy18 += 1
-					elif c18.r > 0.55 and c18.g < 0.35:
-						rd18 += 1
-			var fid18: String = String(foe18.data.get("id", "?"))
-			_check(cy18 >= 10, "T18[%s] 韧性条青色可见" % fid18)
-			_check(rd18 >= 10, "T18[%s] 血条红色可见" % fid18)
-			var gap18: float = ps18.y - hs18.y
-			_check(gap18 <= 4.5, "T18[%s] 血条韧性条紧贴" % fid18)
+		var fid18: String = String(foe18.data.get("id", "?"))
+		var fb18 = null
+		for fb20 in sc._foe_bars:
+			if fb20["unit"] == foe18:
+				fb18 = fb20
+				break
+		if fb18 == null:
+			_check(false, "T18[%s] 无名牌登记" % fid18)
+			continue
+		var bg18: ColorRect = fb18["bg"]
+		_check(bg18.visible, "T18[%s] 名牌在屏" % fid18)
+		var bp18: Vector2 = bg18.get_global_transform_with_canvas().origin * Vector2(480.0 / maxf(1.0, sc.get_viewport().get_visible_rect().size.x), 270.0 / maxf(1.0, sc.get_viewport().get_visible_rect().size.y))
+		if bg18.get_parent().get_parent() == sc.sv:
+			bp18 = bg18.get_global_transform_with_canvas().origin
+		await sc.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img18: Image = sc.sv.get_texture().get_image()
+		var rd18 := 0
+		var cy18 := 0
+		for y18 in range(int(bp18.y), int(bp18.y) + 5):
+			for x18 in range(int(bp18.x), int(bp18.x) + 18):
+				if x18 < 0 or y18 < 0 or x18 >= img18.get_width() or y18 >= img18.get_height():
+					continue
+				var c18: Color = img18.get_pixel(x18, y18)
+				if c18.r > 0.55 and c18.g < 0.35:
+					rd18 += 1
+				elif c18.g > 0.40 and c18.b > 0.40 and c18.r < c18.g - 0.10:
+					cy18 += 1
+		var hr18: float = foe18.hp / maxf(1.0, float(foe18.data["resources"]["hp"]["max"]))
+		_check(rd18 >= int(14.0 * hr18) - 2, "T18[%s] 血条红px=%d 与ratio%.2f相称" % [fid18, rd18, hr18])
+		_check(cy18 >= 10, "T18[%s] 韧性条青px=%d" % [fid18, cy18])
+	# T19(E26G2动态闸门: 静态只证明"在", 动态才证明"对"): 打了必须掉/僵直完必须回满/HUD与条同源
+	# 闸门顺序纪律(E26G2教训): 静态T18在前(要干净数值), 动态T19在后(会改数值)——断言间污染也是机制问题
+	var foe19 = null
+	for u19 in sc.units_all:
+		if u19 != sc.player and String(u19.data.get("id", "")) == "shanzei":
+			foe19 = u19
+			break
+	if foe19 != null:
+		var cam19: Camera3D = sc.cam
+		var hp19 = foe19.get_node("HpBar")
+		var pw_before: float = foe19.poise
+		var r_before: float = hp19.material_override.get_shader_parameter("ratio")
+		foe19.take_hit(25.0, 0.0)
+		await sc.get_tree().process_frame
+		var r_after: float = hp19.material_override.get_shader_parameter("ratio")
+		_check(r_after < r_before - 0.05, "T19a 攻击后血条ratio必须下降(%.2f→%.2f)" % [r_before, r_after])
+		foe19.take_hit(0.0, pw_before)
+		_check(foe19.poise <= 0.01, "T19b 韧性砍空进僵直")
+		for w19 in range(120):
+			await sc.get_tree().physics_frame
+		_check(absf(foe19.poise - foe19.poise_max) < 0.01, "T19c 僵直结束韧性直接回满(R5甲案)")
+		var hud_w: float = sc.corner_fills[0].size.x if sc.corner_fills.size() == 3 else -1
+		var pr: float = sc.player.hp / maxf(1.0, float(sc.player.data["resources"]["hp"]["max"]))
+		_check(absf(hud_w - 118.0 * pr) < 1.0, "T19d 玩家HUD宽与血ratio同源")
 	print("RESULT ", "PASS" if fail == 0 else "FAIL")
 	quit(0 if fail == 0 else 1)
