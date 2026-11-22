@@ -428,6 +428,27 @@ func _ready() -> void:
 		demos._run_mob2_demo()
 
 
+func _char_pixel_mode() -> int:
+	# E31b: style.char_pixel 0=现状 1=平涂(去光照渐变) 2=平涂+轮廓硬化(裁半覆盖边)——主人三联图选档
+	return int(style_cfg().get("char_pixel", 0))
+
+func _apply_char_pixel(nd) -> void:
+	var mode := _char_pixel_mode()
+	if mode == 0:
+		return
+	var stq: Array = [nd]
+	while not stq.is_empty():
+		var nq: Node = stq.pop_back()
+		for cq in nq.get_children():
+			stq.append(cq)
+		if nq is MeshInstance3D and nq.material_override is StandardMaterial3D:
+			var sm: StandardMaterial3D = nq.material_override
+			if mode >= 1:
+				sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			if mode >= 2:
+				sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				sm.transparency_alpha_scissor_threshold = 0.5
+
 func _pixelate_char_tex(nd) -> void:
 	# E31 病根①(主人指定正面诊断实锤): 角色纹理2048px连续细节压到50px屏幕=采样碎噪(头发糊块/皮肤噪点/金属脏斑的真身)
 	# 解法=纹理一次性降采样到128px(像素预算匹配)+nearest——业界"贴图分辨率≈屏幕预算"的3D像素化标准做法
@@ -459,6 +480,12 @@ func _harpen_models() -> void:
 			_pixelate_char_tex(nd)
 	if player != null:
 		_pixelate_char_tex(player)
+	# E31b: 选档应用(全部单位含玩家)
+	for nd0 in sv.get_children():
+		if nd0 is UnitRuntime:
+			_apply_char_pixel(nd0)
+	if player != null:
+		_apply_char_pixel(player)
 	# E27 模糊源②③治理: 纹理linear→nearest(glb默认线性过滤=糊的第二层); 光照连续渐变→2档硬切(像素画明暗分明)
 	for nd in sv.get_children():
 		if nd == player:
