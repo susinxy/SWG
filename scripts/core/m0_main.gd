@@ -152,6 +152,9 @@ func _ready() -> void:
 	# E13v12(主人判960画布无2D感): 内部480x270, 窗口4x放大=块粒4物理像素; 贴图64:画布32=2:1无shimmer
 	sv.size = Vector2i(int(cv[0] / 2.0), int(cv[1] / 2.0))
 	sv.transparent_bg = false
+	sv.snap_2d_transforms_to_pixel = false  # (3D场景无关, 显式关)
+	# E33e: 竖面地面(半透blit兼容)后默认前后向深度排序致混合物体乱序(篝火被地面吞=主人v166"线越过篝火才出现"根因), 开细排序
+	sv.sort_to_previous = false
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
 	var blit := TextureRect.new()
@@ -852,6 +855,18 @@ func _pixelize_2d(host: Node) -> void:
 			nq.set_meta("px_orig_mat", sm)
 			nq.material_override = pm
 			_pixelized_mats.append(pm)
+func _update_depth_sort() -> void:
+	# E33e核心(主人v166"腿部一条线, 往上越过篝火篝火才出现"): 竖面地面+半透blit破坏引擎深度排序假设→物体"存在但不显示", 移动越过才出现
+	# 正解=2D游戏标准y-sort: 按世界z越远越先画(sort_offset大=先画), 每帧刷
+	for nd in sv.get_children():
+		if nd is MeshInstance3D and nd.is_in_group("scene_obj"):
+			nd.sort_offset = int(round(nd.global_position.z * 10.0))
+		if nd is UnitRuntime:
+			nd.sort_offset = int(round(nd.global_position.z * 10.0))
+	for nd in sv.get_children():
+		if nd is MeshInstance3D and String(nd.name).begins_with("OL_"):
+			pass  # 壳随本体(继承父级排序)
+
 func _update_outline_width() -> void:
 	# 1屏幕像素的世界宽 = 垂直视野米 / 画布高270(正交无透视, 全画布恒定)
 	if _outline_mats.is_empty():
@@ -1313,6 +1328,7 @@ func _physics_process(delta: float) -> void:
 		gq33.global_position = Vector3(p.x, 0.012, p.z)
 		gq33.global_rotation = cam.global_rotation  # E33b: 竖面地面朝相机, 中心钉玩家屏幕位
 	_update_foe_bars_2d()
+	_update_depth_sort()
 	_update_outline_width()
 	_update_regions()
 	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
