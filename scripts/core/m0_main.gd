@@ -1116,11 +1116,16 @@ func _set_cursor(hand: bool) -> void:
 		Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
 
 func _physics_process(delta: float) -> void:
+	var st28: Dictionary = style_cfg()
 	# E13 配方§4: 光源逐帧抖动(隔离区实测: 成本极低观感收益大)
 	for fl in _fire_lights:
 		var e := float(fl["base"]) * (0.8 + 0.4 * randf())
 		fl["light"].light_energy = e
 		fl["mesh"].albedo_color = Color(1.0, 0.6, 0.2).lerp(Color(1.0, 0.85, 0.4), (e - 0.8 * float(fl["base"])) / (0.4 * float(fl["base"]) + 0.001))
+	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
+		# E28c: 抖动锚世界——cam_grid=当帧相机世界位×PPU(与相机网格同一round, 图案随地rigid流走)
+		var p28: Vector3 = player.global_position
+		_grade_mat.set_shader_parameter("cam_grid", Vector2(roundf(p28.x * 18.0), roundf(p28.z * 15.438)))
 	_update_hover()
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
@@ -1192,6 +1197,10 @@ func _physics_process(delta: float) -> void:
 	cam.position = cam_p
 	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)  # E25g: 回v133验收视线(固定视线实验使俯角+1.5°=地面沸腾回归, 撤销)
 	_update_foe_bars_2d()
+	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
+		# E28c雷案入档: 此喂参行曾嵌在if块内, "缺资产return"在其上方跳过了它→cam_grid恒0=世界锚从未生效(局部控制流吞副作用=肉眼查不出, T21当场逮住)
+		# 正解=副作用移到函数顶部无条件执行; 相位用当帧相机网格直算(与相机同一pv, 无滞后)
+		pass
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
 		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}

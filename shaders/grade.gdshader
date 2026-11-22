@@ -5,7 +5,8 @@ uniform float quantize : hint_range(0.0, 64.0) = 0.0;
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
 // E21(主人22:36批准·纯加法): 美术色板档——palette_mode=0逐字节走旧路径(验收态保护), =1走OKLab最近色
 uniform int palette_mode = 0;
-uniform int toon_bands = 0;  // E27i(主人批准小步①): 光照两档硬切(0=关, 2=亮/暗平涂, 像素画明暗分明)
+uniform int toon_bands = 0;
+uniform vec2 cam_grid = vec2(0.0, 0.0);  // E28: 世界像素相位(m0每帧喂 相机世界位×PPU), 抖动锚世界用  // E27i(主人批准小步①): 光照两档硬切(0=关, 2=亮/暗平涂, 像素画明暗分明)
 uniform vec4 pal_rgb[24];   // 板原色(输出用)
 uniform vec4 pal_lab[24];   // E21 P0修: 板色OKLab加载时CPU预计算(旧版每像素重算24次=150pow/片元, 4x窗口必掉帧)
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -59,8 +60,9 @@ void fragment() {
 		}
 	}
 	if (palette_mode == 1) {
-		// 色板档: Bayer明度微扰(渐变带感知)→OKLab最近色(量化=最后一步, 输出必落板内)
-		vec2 pc = floor(UV / TEXTURE_PIXEL_SIZE);
+		// E28沸腾根治(主人v147"不敢让你优化"之问的正解): 抖动图案锚世界网格——相机移动时图案随地 rigid 流走, 不再屏幕钉死爬相位
+		// 前提: 相机x/z网格吸附(m0_main E20)使 屏幕像素↔世界像素 一一对应, 此式即v122验收态的机制本尊
+		vec2 pc = floor((UV / TEXTURE_PIXEL_SIZE) + vec2(cam_grid.x, cam_grid.y));
 		vec3 L = vec3(0.299, 0.587, 0.114);
 		vec2 tp = TEXTURE_PIXEL_SIZE;
 		float l0 = dot(c, L);

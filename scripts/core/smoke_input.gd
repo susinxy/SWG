@@ -309,6 +309,31 @@ func _initialize():
 		var hr18: float = foe18.hp / maxf(1.0, float(foe18.data["resources"]["hp"]["max"]))
 		_check(rd18 >= int(22.0 * hr18) - 3, "T18[%s] 血条红px=%d 与ratio%.2f相称" % [fid18, rd18, hr18])
 		_check(cy18 >= 18, "T18[%s] 韧性条青px=%d" % [fid18, cy18])
+	# T21(E28沸腾回归闸, 主人v147点名): 整米位移后同世界点屏幕色不变(图案rigid随地流走, 零相位爬移)
+	var p21: Vector3 = sc.player.global_position
+	sc.player.move_target = p21
+	for w21 in range(30):
+		await sc.get_tree().physics_frame
+		await sc.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img21a: Image = sc.sv.get_texture().get_image()
+	var c21a: Color = img21a.get_pixel(240, 200)
+	sc.player.position = p21 + Vector3(1.0, 0.0, 0.0)
+	sc.player.move_target = sc.player.position
+	for w21b in range(30):
+		await sc.get_tree().physics_frame
+		await sc.get_tree().process_frame
+	sc.player.move_target = sc.player.position  # 相机已跟到位
+	for w21c in range(10):
+		await sc.get_tree().physics_frame
+		await sc.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img21b: Image = sc.sv.get_texture().get_image()
+	var c21b: Color = img21b.get_pixel(222, 200)  # 相机右18px→同世界点落屏x-18
+	var d21: float = absf(c21a.r - c21b.r) + absf(c21a.g - c21b.g) + absf(c21a.b - c21b.b)
+	_check(d21 < 0.06, "T21 整米位移同世界点色一致(爬移%.3f<0.06=世界锚定生效)" % d21)
+	sc.player.position = p21
+	sc.player.move_target = p21
 	# T20(E27i2, 主人v146"没差异"教训): 光照两档必须机器可验——建筑顶面(亮档)与侧面(暗档)明度差>0.12
 	var bld = null
 	for nd20 in sc.sv.get_children():
