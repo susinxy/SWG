@@ -293,7 +293,8 @@ func _ready() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	# E13v10(主人14:50判v42仍闪): 视野=画布px÷64 → 屏幕PPU=贴图PPU=64整数比, 根治crawling; 吸附网格同步变真实
 	# E31c(主人提案: 调大人物=加像素预算): cam_view_m=垂直视野米数(默认15=验收态, PPU270/15=18与旧完全一致); 12→角色38px, 10→46px
-	cam.size = float(style_cfg().get("cam_view_m", 15.0))
+	# E31d: settings优先(设置页视野档即时生效), style兜底
+	cam.size = float(load_settings().get("cam_view_m", style_cfg().get("cam_view_m", 15.0)))
 	sv.add_child(cam)
 	cam.current = true
 	var demomode := OS.get_environment("DEMO")

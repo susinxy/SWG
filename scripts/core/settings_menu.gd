@@ -10,6 +10,7 @@ var panel: Control = null
 var _rm_opt: OptionButton = null
 var _ls_opt: OptionButton = null
 var _sc_opt: OptionButton = null
+var _cv_opt: OptionButton = null
 var _fs_chk: CheckBox = null
 var _apply_btn: Button = null
 var _close_btn: Button = null
@@ -37,6 +38,12 @@ func _ready() -> void:
 	for i in RM_LABELS.size():
 		_rm_opt.add_item(RM_LABELS[i], i)
 	box.add_child(_rm_opt)
+	box.add_child(_mk_label("视野(人物大小):"))
+	_cv_opt = OptionButton.new()
+	for cvi in [15.0, 12.0, 10.0, 8.0]:
+		_cv_opt.add_item(["15m·原(角色31px)", "12m·推荐(38px)", "10m·精致(46px)", "8m·超大(57px)"][int((15.0 - cvi) / 3.0) if cvi > 8.0 else 3], int(cvi))
+	_cv_opt.item_selected.connect(_on_cv_pick)
+	box.add_child(_cv_opt)
 	box.add_child(_mk_label("场景(即时切换):"))
 	_sc_opt = OptionButton.new()
 	var si := 0
@@ -64,13 +71,22 @@ func _ready() -> void:
 	_info = Label.new()
 	_info.text = ""
 	box.add_child(_info)
-	for c in [title, _rm_opt, _sc_opt, _ls_opt, _fs_chk, _apply_btn, _close_btn, _info]:
+	for c in [title, _rm_opt, _cv_opt, _sc_opt, _ls_opt, _fs_chk, _apply_btn, _close_btn, _info]:
 		host._ui_in(c)
 
 func _mk_label(t: String) -> Label:
 	var l := Label.new()
 	l.text = t
 	return l
+
+func _on_cv_pick(idx: int) -> void:
+	# E31d: 视野档进设置页(主人"改json太糙"解)——存settings即时生效
+	var vm: float = float([15.0, 12.0, 10.0, 8.0][idx])
+	var sc: Dictionary = host.load_settings()
+	sc["cam_view_m"] = vm
+	host.save_settings(sc)
+	# 即时生效: 直接改相机size(正交size=垂直视野米数)
+	host.cam.size = vm
 
 func _on_scene_pick(idx: int) -> void:
 	# E30: 场景即时重载(表驱动: 清scene_obj→加载新表→光影/色板随表)
@@ -87,6 +103,8 @@ func _on_scene_pick(idx: int) -> void:
 func open() -> void:
 	var sc: Dictionary = host.load_settings()
 	_sc_opt.selected = 1 if String(sc.get("scene", "training")) == "bamboo" else 0
+	var cvm := float(sc.get("cam_view_m", 15.0))
+	_cv_opt.selected = 0 if cvm >= 14.0 else (1 if cvm >= 11.0 else (2 if cvm >= 9.0 else 3))
 	var rm := String(sc.get("rendering_mode", RM_NAMES[0]))
 	_rm_opt.select(0 if rm != RM_NAMES[1] else 1)
 	_ls_opt.select(clampi(int(sc.get("light_stage", 1)), 0, 4))
