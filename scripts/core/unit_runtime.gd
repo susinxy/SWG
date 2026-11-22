@@ -523,6 +523,9 @@ func _ai_think(delta: float) -> void:
 	ai.think(delta)
 
 func _step_move(delta: float, in_tree: bool) -> void:
+	# E28h调试钩子(DIAG_NO_MOVE=冻结推进只留动画, 沸腾案定位用, 不影响正常出厂)
+	if OS.get_environment("DIAG_NO_MOVE") != "":
+		return
 	var base := position if not in_tree else global_position
 	var to := move_target - base
 	to.y = 0.0

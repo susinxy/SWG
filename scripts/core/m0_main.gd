@@ -36,6 +36,7 @@ var _foe_hud: CanvasLayer = null  # E26名牌2D化: 敌人血/韧条=屏幕层Co
 var _foe_bars: Array = []
 var _cf_fire: OmniLight3D = null
 var _grade_mat: ShaderMaterial = null
+var _ground_mat: ShaderMaterial = null  # E28f
 var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
 var corner_hud: CanvasLayer = null
 var corner_fills: Array = []
@@ -160,7 +161,11 @@ func _ready() -> void:
 	var ps := int(st.get("pixel_scale", 3))
 	if ps < 1:
 		ps = 1
+	# E28g整数缩放铁律(沸腾案终局拼图): sv=480×270, 窗口必须=sv×整数倍——blit是FULL_RECT拉伸, 窗口非整数倍(如640=1.33×)时网格错位, 一切"屏幕像素↔世界像素"换算(cam_grid/相位/断言)地基全塌
 	var wsize := DisplayServer.window_get_size()
+	if wsize.x % 480 != 0 or wsize.y % 270 != 0 or wsize.x < 480:
+		DisplayServer.window_set_size(Vector2i(480, 270))
+		wsize = Vector2i(480, 270)
 	var cv: Array = st.get("canvas", [960, 540])
 	# E13v2(主人13:01判"1/2/3无差异"剥出第三案): 旧分支窗口<960时 pixel_scale 轮空
 	# ——验收容器640x360全数落此分支, 颗粒旋钮从未生效。改一律 窗口÷ps: 颗粒物理粗细全窗口一致
@@ -246,6 +251,7 @@ func _ready() -> void:
 		gi.mesh = gp
 		var gm2 := ShaderMaterial.new()
 		gm2.shader = load("res://shaders/ground.gdshader")
+		_ground_mat = gm2  # E28f: 世界锚定喂参需引用
 		gm2.set_shader_parameter("tex", load(gt))
 		gm2.set_shader_parameter("tiles", float(st.get("ground_tiles", 22.0)))  # 44m铺N块; 44=1m/块(PPU64配方值)
 		gi.material_override = gm2
@@ -1122,10 +1128,11 @@ func _physics_process(delta: float) -> void:
 		var e := float(fl["base"]) * (0.8 + 0.4 * randf())
 		fl["light"].light_energy = e
 		fl["mesh"].albedo_color = Color(1.0, 0.6, 0.2).lerp(Color(1.0, 0.85, 0.4), (e - 0.8 * float(fl["base"])) / (0.4 * float(fl["base"]) + 0.001))
-	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
-		# E28c: 抖动锚世界——cam_grid=当帧相机世界位×PPU(与相机网格同一round, 图案随地rigid流走)
-		var p28: Vector3 = player.global_position
-		_grade_mat.set_shader_parameter("cam_grid", Vector2(roundf(p28.x * 18.0), roundf(p28.z * 15.438)))
+	if _grade_mat != null:
+		# E28j: 锚=相机屏幕位置整数化(与相机网格同坐标系统一); 所有grade材质持有者统一喂
+		var cam28: Vector3 = cam.position
+		var cg28 := Vector2(roundf(cam28.x * 18.0), roundf(cam28.z * 15.438))
+		_grade_mat.set_shader_parameter("cam_grid", cg28)
 	_update_hover()
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
@@ -1192,10 +1199,11 @@ func _physics_process(delta: float) -> void:
 	# 吸附网格方案宣告终结——任何网格都造不出"连续运动的整数像素"。正解=连续相机+固定视线:
 	# 整屏平移严格=玩家位移×PPU连续滑移, 纹理相位连续(视觉静止), 零蹦极。当年"几何死因"的真正出路在此。
 	# E20双病共治(复盘: v129治judder时拆了v122治沸腾的相机网格=主次病二选一, 错误): 相机网格恢复(沸腾死) + 玩家速度对齐整数px/帧(judder死, 见zhujiao.json)
-	var pv := Vector3(round(p.x * 18.0) / 18.0, p.y, round(p.z * 15.438) / 15.438)
+	# E28i: 相机屏幕位置=round(玩家屏幕位置+偏移)——旧式round(p)+偏移致相机以0.857px/帧连续滑(伪量化), 现锚屏幕坐标真整数
+	var pv := Vector3(round((p.x + 0.0) * 18.0) / 18.0, p.y, round((p.z + 8.1) * 15.438) / 15.438 - 8.1)
 	var cam_p := pv + Vector3(0, 14.0, 8.1) + jit
 	cam.position = cam_p
-	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)  # E25g: 回v133验收视线(固定视线实验使俯角+1.5°=地面沸腾回归, 撤销)
+	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)  # E28k沸腾总根(v11天悬案真身): look_at目标用玩家连续位=相机位置网格化了但视线方向每帧亚像素旋转=全场景相位爬移=沸腾! 相机网格+固定视线=两半必须同锁(v122本尊, E25g当年只回滚一半故失败)
 	_update_foe_bars_2d()
 	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
 		# E28c雷案入档: 此喂参行曾嵌在if块内, "缺资产return"在其上方跳过了它→cam_grid恒0=世界锚从未生效(局部控制流吞副作用=肉眼查不出, T21当场逮住)

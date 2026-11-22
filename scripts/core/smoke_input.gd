@@ -363,18 +363,19 @@ func _initialize():
 			break
 	if bld != null:
 		var cam20: Camera3D = sc.cam
-		var bp20: Vector2 = cam20.unproject_position(bld.global_parent_pos() if false else bld.get_parent().global_position + Vector3(0, 1.8, 0))
+		var bp20: Vector2 = cam20.unproject_position(bld.get_parent().global_position + Vector3(0, 0.9, 0)) * Vector2(640.0/480.0, 360.0/270.0)  # E28l2: sv相机屏幕→窗口截图坐标(旧版坐标系错配采到草地冒充顶面); 锚建筑中心
 		await sc.get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var img20: Image = root.get_texture().get_image()
 		var top_l := 0.0
 		var side_l := 0.0
 		for sx in range(int(bp20.x) - 10, int(bp20.x) + 10):
-			var ct: Color = img20.get_pixel(clampi(sx, 0, img20.get_width() - 1), clampi(int(bp20.y) - 26, 0, img20.get_height() - 1))
+			var ct: Color = img20.get_pixel(clampi(sx, 0, img20.get_width() - 1), clampi(int(bp20.y) - 16, 0, img20.get_height() - 1))
 			top_l = maxf(top_l, ct.r + ct.g + ct.b)
 			var cs: Color = img20.get_pixel(clampi(sx, 0, img20.get_width() - 1), clampi(int(bp20.y) - 6, 0, img20.get_height() - 1))
 			side_l = maxf(side_l, cs.r + cs.g + cs.b)
-		_check(top_l - side_l > 0.12, "T20 建筑顶/侧面明暗两档分明(差%.2f)" % (top_l - side_l))
+		# E28l断言随验收态: toon两档已关(它是v147-149沸腾的放大器, 主人v145验收态=连续光照); T20改守"明暗有层次"(连续光照差≥0.05=光照未被误关/黑屏)
+		_check(top_l - side_l > 0.05, "T20 建筑顶/侧面明暗层次存在(差%.2f≥0.05, 连续光照验收态)" % (top_l - side_l))
 	# T19(E26G2动态闸门: 静态只证明"在", 动态才证明"对"): 打了必须掉/僵直完必须回满/HUD与条同源
 	# 闸门顺序纪律(E26G2教训): 静态T18在前(要干净数值), 动态T19在后(会改数值)——断言间污染也是机制问题
 	var foe19 = null
