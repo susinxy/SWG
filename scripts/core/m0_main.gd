@@ -101,6 +101,7 @@ func _build_lights() -> void:
 	cfm2.albedo_color = Color(1.0, 0.55, 0.18)
 	cfm.material_override = cfm2
 	cfm.position = Vector3(4.5, 0.25, -3.5)
+	cfm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # E29b(主人v151截图): 火焰mesh不投影——光源体内自带mesh投影=方形暗斑
 	cfm.add_to_group("campfire_mesh")
 	sv.add_child(cfm)
 	var cfw := MeshInstance3D.new()
@@ -111,6 +112,7 @@ func _build_lights() -> void:
 	cwm2.albedo_color = Color(0.25, 0.2, 0.16)
 	cfw.material_override = cwm2
 	cfw.position = Vector3(4.5, 0.06, -3.5)
+	cfw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # E29b: 柴堆不投影——方形暗斑真身(光源正下方柴堆拦光)
 	sv.add_child(cfw)
 	var flick: bool = bool(preset.get("flicker", false))
 	for fire in preset.get("fires", []):
@@ -134,6 +136,7 @@ func _build_lights() -> void:
 		fmat.albedo_color = Color(1.0, 0.6, 0.2)
 		fm.material_override = fmat
 		fm.position = ol.position
+		fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # E29b同款
 		sv.add_child(fm)
 		if flick:
 			_fire_lights.append({"light": ol, "mesh": fmat, "base": float(fire.get("energy", 2.0))})
