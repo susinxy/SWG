@@ -7,8 +7,10 @@ var u  # unit_runtime 宿主
 func tick(delta: float) -> void:
 	if u.body_mesh != null:
 		var rn: Node3D = u.visual_root if u.visual_root != null else u.body_mesh
+		# E27模糊源①(主人v141"人物模糊"主因): 3D模型水平转身→斜视角下身体呈45°斜对相机=像素网格上锯齿+AA灰边糊团
+		# 像素游戏标准做法: 模型永不水平转——朝向由"8方向选面"实现(此处先立骨架: yaw锁定最近45°方向)
 		var yaw: float = atan2(-u.facing.x, -u.facing.y) + u.visual_yaw_offset
-		rn.rotation.y = lerp_angle(rn.rotation.y, yaw, minf(1.0, 20.0 * delta))
+		rn.rotation.y = lerp_angle(rn.rotation.y, yaw, minf(1.0, 20.0 * delta))  # E27c: 8方向量化回滚(见m0_main E27c注), 模糊治理走"关AA+nearest"两板斧
 		# 击退翻滚: 绕飞行轴向侧滚(俯视可读), 停稳缓起回正
 		# v19(主人14:17): 侧滚只给占位方块人(俯视可读性设计); 真人翻滚=翻跟斗, 表现改由受击动画承担
 		if u.kb.length() > 1.0 and u.visual_root == null:

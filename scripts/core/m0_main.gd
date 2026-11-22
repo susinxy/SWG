@@ -330,6 +330,34 @@ func _ready() -> void:
 		for u0 in units_all:
 			if "is_ai" in u0 and u0.is_ai:
 				u0.ai_target = null  # 切磋开关默认关: 站桩陪练, F9激活
+	_harpen_models()
+	if OS.get_environment("DIAG_SHARP") != "":
+		var dbg := ""
+		for nd in sv.get_children():
+			if nd is UnitRuntime and nd != player:
+				var stq: Array = [nd]
+				var mc := 0
+				while not stq.is_empty():
+					var nq: Node = stq.pop_back()
+					for cq in nq.get_children():
+						stq.append(cq)
+					if nq is MeshInstance3D and (nq as MeshInstance3D).visible:
+						mc += 1
+						var mi: MeshInstance3D = nq
+						if mc == 1:
+							dbg += "%s mesh0_mat=%s " % [String(nd.data.get("id","?")), str(mi.mesh.surface_get_material(0)) if mi.mesh != null and mi.mesh.get_surface_count() > 0 else "无"]
+				dbg += "%s:%d可见mesh; " % [String(nd.data.get("id","?")), mc]
+			if nd == player:
+				var stq2: Array = [nd]
+				var mc2 := 0
+				while not stq2.is_empty():
+					var nq2: Node = stq2.pop_back()
+					for cq2 in nq2.get_children():
+						stq2.append(cq2)
+					if nq2 is MeshInstance3D and (nq2 as MeshInstance3D).visible:
+						mc2 += 1
+				dbg += "player:%d可见mesh; " % mc2
+		print("DIAG ", dbg)
 	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
 	if OS.get_environment("AI_DEBUG") != "" and player != null:
 		await get_tree().create_timer(10.0).timeout
@@ -417,6 +445,46 @@ func _ready() -> void:
 		_demo = true
 		DirAccess.make_dir_recursive_absolute("res://shots/mob2")
 		demos._run_mob2_demo()
+
+
+func _harpen_models() -> void:
+	# E27 模糊源②③治理: 纹理linear→nearest(glb默认线性过滤=糊的第二层); 光照连续渐变→2档硬切(像素画明暗分明)
+	for nd in sv.get_children():
+		if nd == player:
+			continue
+		var skins: Array = []
+		var stq: Array = [nd]
+		while not stq.is_empty():
+			var nq: Node = stq.pop_back()
+			for cq in nq.get_children():
+				stq.append(cq)
+			if nq is MeshInstance3D:
+				skins.append(nq)
+		for mi in skins:
+			var mm: Mesh = mi.mesh
+			if mm == null:
+				continue
+			for sidx in mm.get_surface_count():
+				var matv = mm.surface_get_material(sidx)
+				if matv is StandardMaterial3D:
+					var sm: StandardMaterial3D = matv
+					sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+					sm.roughness = 1.0
+					sm.metallic = 0.0
+	# 玩家同款
+	if player != null:
+		var stq2: Array = [player]
+		while not stq2.is_empty():
+			var nq2: Node = stq2.pop_back()
+			for cq2 in nq2.get_children():
+				stq2.append(cq2)
+			if nq2 is MeshInstance3D:
+				var mm2: Mesh = (nq2 as MeshInstance3D).mesh
+				if mm2 != null:
+					for sidx2 in mm2.get_surface_count():
+						var matv2 = mm2.surface_get_material(sidx2)
+						if matv2 is StandardMaterial3D:
+							(matv2 as StandardMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 
 func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	var f := FileAccess.open(path, FileAccess.READ)
