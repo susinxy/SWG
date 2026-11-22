@@ -428,7 +428,37 @@ func _ready() -> void:
 		demos._run_mob2_demo()
 
 
+func _pixelate_char_tex(nd) -> void:
+	# E31 病根①(主人指定正面诊断实锤): 角色纹理2048px连续细节压到50px屏幕=采样碎噪(头发糊块/皮肤噪点/金属脏斑的真身)
+	# 解法=纹理一次性降采样到128px(像素预算匹配)+nearest——业界"贴图分辨率≈屏幕预算"的3D像素化标准做法
+	var stq: Array = [nd]
+	while not stq.is_empty():
+		var nq: Node = stq.pop_back()
+		for cq in nq.get_children():
+			stq.append(cq)
+		if nq is MeshInstance3D:
+			var mm: Mesh = nq.mesh
+			if mm != null:
+				for si in mm.get_surface_count():
+					var mv = mm.surface_get_material(si)
+					if mv is StandardMaterial3D:
+						var sm: StandardMaterial3D = mv.duplicate()
+						if sm.albedo_texture != null and sm.albedo_texture.get_width() > 128:
+							var img: Image = sm.albedo_texture.get_image()
+							if img != null:
+								img.convert(Image.FORMAT_RGBA8)
+								img.resize(128, 128, Image.INTERPOLATE_LANCZOS)
+								sm.albedo_texture = ImageTexture.create_from_image(img)
+						sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+						nq.material_override = sm
+
 func _harpen_models() -> void:
+	# E31: 全部单位(含玩家)角色纹理像素化(2048→128+nearest)——正面诊断实锤的碎噪主源
+	for nd in sv.get_children():
+		if nd is UnitRuntime:
+			_pixelate_char_tex(nd)
+	if player != null:
+		_pixelate_char_tex(player)
 	# E27 模糊源②③治理: 纹理linear→nearest(glb默认线性过滤=糊的第二层); 光照连续渐变→2档硬切(像素画明暗分明)
 	for nd in sv.get_children():
 		if nd == player:
