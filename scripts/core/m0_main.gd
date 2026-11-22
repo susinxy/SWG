@@ -152,9 +152,7 @@ func _ready() -> void:
 	# E13v12(主人判960画布无2D感): 内部480x270, 窗口4x放大=块粒4物理像素; 贴图64:画布32=2:1无shimmer
 	sv.size = Vector2i(int(cv[0] / 2.0), int(cv[1] / 2.0))
 	sv.transparent_bg = false
-	sv.snap_2d_transforms_to_pixel = false  # (3D场景无关, 显式关)
-	# E33e: 竖面地面(半透blit兼容)后默认前后向深度排序致混合物体乱序(篝火被地面吞=主人v166"线越过篝火才出现"根因), 开细排序
-	sv.sort_to_previous = false
+	# E33e事故自白(主人"别乱下结论"逼出的真凶): sort_to_previous不是SubViewport属性(那是CanvasItem的)——瞎猜API名→_ready运行时炸→场景初始化中断player=null→每帧死循环刷错误=渲染验证全部超时"Terminated"。**验证超时从来不是机器忙, 是我v167出厂货带病**。y-sort不依赖此属性(_update_depth_sort的sort_offset才是机制本体), 删。
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
 	var blit := TextureRect.new()
@@ -855,17 +853,7 @@ func _pixelize_2d(host: Node) -> void:
 			nq.set_meta("px_orig_mat", sm)
 			nq.material_override = pm
 			_pixelized_mats.append(pm)
-func _update_depth_sort() -> void:
-	# E33e核心(主人v166"腿部一条线, 往上越过篝火篝火才出现"): 竖面地面+半透blit破坏引擎深度排序假设→物体"存在但不显示", 移动越过才出现
-	# 正解=2D游戏标准y-sort: 按世界z越远越先画(sort_offset大=先画), 每帧刷
-	for nd in sv.get_children():
-		if nd is MeshInstance3D and nd.is_in_group("scene_obj"):
-			nd.sort_offset = int(round(nd.global_position.z * 10.0))
-		if nd is UnitRuntime:
-			nd.sort_offset = int(round(nd.global_position.z * 10.0))
-	for nd in sv.get_children():
-		if nd is MeshInstance3D and String(nd.name).begins_with("OL_"):
-			pass  # 壳随本体(继承父级排序)
+# E33e事故链全清: sort_to_previous/sort_offset均非3D属性(瞎猜API名, 出厂带病+验证超时错怪机器=双错)——3D遮挡本应走深度缓冲, 病根在"竖面地面墙", 见E33f回滚
 
 func _update_outline_width() -> void:
 	# 1屏幕像素的世界宽 = 垂直视野米 / 画布高270(正交无透视, 全画布恒定)
@@ -1249,7 +1237,7 @@ func _physics_process(delta: float) -> void:
 	if _grade_mat != null:
 		# E28j: 锚=相机屏幕位置整数化(与相机网格同坐标系统一); 所有grade材质持有者统一喂
 		var cam28: Vector3 = cam.position
-		var cg28 := Vector2(roundf(cam28.x * 18.0), roundf(cam28.z * 18.0))
+		var cg28 := Vector2(roundf(cam28.x * 270.0 / cam.size), roundf(cam28.z * 270.0 / cam.size * 0.8575))  # E33f动态密度
 		_grade_mat.set_shader_parameter("cam_grid", cg28)
 	_update_hover()
 	if OS.get_environment("DEMO") == "" and legend_label == null:
@@ -1318,17 +1306,14 @@ func _physics_process(delta: float) -> void:
 	# 整屏平移严格=玩家位移×PPU连续滑移, 纹理相位连续(视觉静止), 零蹦极。当年"几何死因"的真正出路在此。
 	# E20双病共治(复盘: v129治judder时拆了v122治沸腾的相机网格=主次病二选一, 错误): 相机网格恢复(沸腾死) + 玩家速度对齐整数px/帧(judder死, 见zhujiao.json)
 	# E28i: 相机屏幕位置=round(玩家屏幕位置+偏移)——旧式round(p)+偏移致相机以0.857px/帧连续滑(伪量化), 现锚屏幕坐标真整数
-	# E33c: 竖面地面后屏幕密度x=y=18px/m统一(旧15.438=躺平投影密度遗留, 正是z向0.857px/帧抖源)
-	var pv := Vector3(round(p.x * 18.0) / 18.0, p.y, round((p.z + 8.1) * 18.0) / 18.0 - 8.1)
+	# E33f沸腾正解(动态密度): 屏幕PPU随视野变——x向=270/cam.size, z向投影=0.8575×270/cam.size(视线倾角余弦×垂直PPU, 15m档=15.438与v148验收值吻合)
+	var ppu33: float = 270.0 / cam.size
+	var pv := Vector3(round(p.x * ppu33) / ppu33, p.y, round((p.z + 8.1) * ppu33 * 0.8575) / (ppu33 * 0.8575) - 8.1)
 	var cam_p := pv + Vector3(0, 14.0, 8.1) + jit
 	cam.position = cam_p
 	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)  # E28k沸腾总根: 相机网格+固定视线=两半同锁(v122本尊)
-	var gq33 = sv.get_node_or_null("GroundPlane")
-	if gq33 != null:
-		gq33.global_position = Vector3(p.x, 0.012, p.z)
-		gq33.global_rotation = cam.global_rotation  # E33b: 竖面地面朝相机, 中心钉玩家屏幕位
+	# E33f: 地面回静态水平面, 无每帧钉位
 	_update_foe_bars_2d()
-	_update_depth_sort()
 	_update_outline_width()
 	_update_regions()
 	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
@@ -1486,7 +1471,7 @@ func _load_scene(sid: String) -> void:
 	var t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var g: Dictionary = t.get("ground", {})
 	var gi := MeshInstance3D.new()
-	var gp := QuadMesh.new()  # E33b沸腾案: PlaneMesh躺平=斜视压扁(z向0.857px/帧非整数抖), QuadMesh竖面朝相机(正交下z向PPU=18整数, 沸腾结构性消灭)
+	var gp := PlaneMesh.new()  # E33f回滚(主人v167"现象一样"逼出的真身): 竖面地面=穿过玩家的竖直大墙, 墙在篝火前=篝火被整块盖掉("线越过篝火才出现"=墙深度交界线)——竖面架构方向性错误, 回水平面
 	var gsz: Variant = g.get("size", 44.0)
 	if gsz is Array:
 		gp.size = Vector2(float(gsz[0]), float(gsz[1]))
@@ -1505,8 +1490,8 @@ func _load_scene(sid: String) -> void:
 		tiles_f = float(tiles_v) * float(gsz[0]) / 44.0  # 块数随x尺寸缩放=纹理物理密度恒定
 	gm2.set_shader_parameter("tiles", tiles_f)
 	gi.material_override = gm2
-	gi.position = Vector3.ZERO
-	gi.name = "GroundPlane"  # E33b: 每帧钉玩家屏幕中心+相机姿态(竖面零压缩)
+	gi.position = Vector3(0, 0.012, 0)
+	gi.name = "GroundPlane"
 	gi.add_to_group("scene_obj")
 	sv.add_child(gi)
 	_ground_mesh_size = Vector2(float(gsz[0]) if gsz is Array else float(gsz), float(gsz[1]) if gsz is Array else float(gsz))
