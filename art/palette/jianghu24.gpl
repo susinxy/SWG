@@ -1,0 +1,28 @@
+GIMP Palette
+Name: Jianghu24
+Columns: 8
+#
+ 13  17  23 Slot00 #0d1117
+ 26  35  50 Slot01 #1a2332
+ 43  58  74 Slot02 #2b3a4a
+ 70  88 107 Slot03 #46586b
+107 127 148 Slot04 #6b7f94
+138 147 160 Slot05 #8a93a0
+192 200 212 Slot06 #c0c8d4
+238 240 242 Slot07 #eef0f2
+ 38  50  31 Slot08 #26321f
+ 58  74  44 Slot09 #3a4a2c
+ 77  94  56 Slot10 #4d5e38
+ 98 115  74 Slot11 #62734a
+138  74  31 Slot12 #8a4a1f
+181 105  31 Slot13 #b5691f
+217 142  43 Slot14 #d98e2b
+242 185  59 Slot15 #f2b93b
+255 217 122 Slot16 #ffd97a
+201 151 106 Slot17 #c9976a
+224 181 138 Slot18 #e0b58a
+122  31  31 Slot19 #7a1f1f
+168  44  44 Slot20 #a82c2c
+212  74  74 Slot21 #d44a4a
+ 90  74  58 Slot22 #5a4a3a
+154 138 106 Slot23 #9a8a6a
