@@ -1,0 +1,91 @@
+{
+ "schema_version": "1.0",
+ "id": "bamboo",
+ "name": "竹林",
+ "ground": {
+  "tex": "res://art/tiles/forestfloor64.png",
+  "tiles": 21.912,
+  "size": 44.0,
+  "y": 0.012
+ },
+ "props": [
+  {
+   "kind": "box",
+   "pos": [
+    0,
+    -0.15,
+    0
+   ],
+   "size": [
+    40,
+    0.3,
+    40
+   ],
+   "color": [
+    0.3,
+    0.34,
+    0.24
+   ],
+   "collider": false
+  }
+ ],
+ "bamboo_grove": {
+  "count": 26,
+  "rings": [
+   [
+    6.0,
+    10
+   ],
+   [
+    10.0,
+    9
+   ],
+   [
+    14.0,
+    7
+   ]
+  ],
+  "height": [
+   4.0,
+   6.0
+  ],
+  "tex": "res://art/tiles/bamboo32.png"
+ },
+ "light_preset": "day",
+ "palette_scene": "bamboo",
+ "spawn": {
+  "player": [
+   0,
+   0,
+   0
+  ],
+  "foes": [
+   [
+    "res://data/units/shanzei.json",
+    [
+     0.75,
+     0.55,
+     0.25
+    ],
+    [
+     -3,
+     0,
+     2
+    ]
+   ],
+   [
+    "res://data/units/yesha.json",
+    [
+     0.35,
+     0.35,
+     0.38
+    ],
+    [
+     4,
+     0,
+     3
+    ]
+   ]
+  ]
+ }
+}

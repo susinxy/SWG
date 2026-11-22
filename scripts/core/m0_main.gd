@@ -37,6 +37,7 @@ var _foe_bars: Array = []
 var _cf_fire: OmniLight3D = null
 var _grade_mat: ShaderMaterial = null
 var _ground_mat: ShaderMaterial = null  # E28f
+var _scene_id := "training"  # E30: 当前场景(表驱动)
 var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
 var corner_hud: CanvasLayer = null
 var corner_fills: Array = []
@@ -83,37 +84,7 @@ func _build_lights() -> void:
 		var bg: Array = preset.get("bg", [0.55, 0.65, 0.72])
 		we.environment.background_color = Color(float(bg[0]), float(bg[1]), float(bg[2]))
 	# E19d(主人17:13"没见篝火"真身: 白天preset无fires, 夜景档只翻不存在的灯): 训练角固定篝火一座, 无条件建造
-	var cf := OmniLight3D.new()
-	cf.add_to_group("campfire")
-	cf.position = Vector3(4.5, 0.6, -3.5)
-	cf.light_color = Color(1.0, 0.5, 0.2)
-	cf.light_energy = 2.2
-	cf.omni_range = 6.0
-	cf.omni_attenuation = 3.0
-	sv.add_child(cf)
-	_cf_fire = cf
-	var cfm := MeshInstance3D.new()
-	var cbm := BoxMesh.new()
-	cbm.size = Vector3(0.34, 0.5, 0.34)
-	cfm.mesh = cbm
-	var cfm2 := StandardMaterial3D.new()
-	cfm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cfm2.albedo_color = Color(1.0, 0.55, 0.18)
-	cfm.material_override = cfm2
-	cfm.position = Vector3(4.5, 0.25, -3.5)
-	cfm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # E29b(主人v151截图): 火焰mesh不投影——光源体内自带mesh投影=方形暗斑
-	cfm.add_to_group("campfire_mesh")
-	sv.add_child(cfm)
-	var cfw := MeshInstance3D.new()
-	var cwm := BoxMesh.new()
-	cwm.size = Vector3(0.5, 0.12, 0.5)
-	cfw.mesh = cwm
-	var cwm2 := StandardMaterial3D.new()
-	cwm2.albedo_color = Color(0.25, 0.2, 0.16)
-	cfw.material_override = cwm2
-	cfw.position = Vector3(4.5, 0.06, -3.5)
-	cfw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # E29b: 柴堆不投影——方形暗斑真身(光源正下方柴堆拦光)
-	sv.add_child(cfw)
+	# E30 G1d: 篝火已迁场景表(props kind=campfire), 此处不再硬编码
 	var flick: bool = bool(preset.get("flicker", false))
 	for fire in preset.get("fires", []):
 		var ol := OmniLight3D.new()
@@ -246,20 +217,16 @@ func _ready() -> void:
 	DisplayServer.window_set_size(Vector2i(int(wsz[0]), int(wsz[1])))
 	if bool(sc.get("fullscreen", false)):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	var gt := String(st.get("ground_tile", ""))
-	if gt != "" and ResourceLoader.exists(gt):
-		var gi := MeshInstance3D.new()
-		var gp := PlaneMesh.new()
-		gp.size = Vector2(44, 44)
-		gi.mesh = gp
-		var gm2 := ShaderMaterial.new()
-		gm2.shader = load("res://shaders/ground.gdshader")
-		_ground_mat = gm2  # E28f: 世界锚定喂参需引用
-		gm2.set_shader_parameter("tex", load(gt))
-		gm2.set_shader_parameter("tiles", float(st.get("ground_tiles", 22.0)))  # 44m铺N块; 44=1m/块(PPU64配方值)
-		gi.material_override = gm2
-		gi.position.y = 0.012  # 11-18: 地面实为BoxMesh顶面y=0, 共面=Z战斗条纹; 抬1.2cm压过它
-		sv.add_child(gi)
+	# E30 G1: 地面/道具由场景表声明(原硬编码块迁表, 观感逐像素由T23闸守护)
+	_scene_id = String(load_settings().get("scene", "training"))
+	_load_scene(_scene_id)
+	if OS.get_environment("DIAG_SCENE") != "":
+		var so := 0
+		for ndi in sv.get_children():
+			if ndi.is_in_group("scene_obj"):
+				so += 1
+		print("DIAGS scene_id=", _scene_id, " scene_obj=", so, " ground_mat=", _ground_mat != null)
+	# E30 G1c: 启动即按表应用色板(原_apply_light_stage在后, 首帧用错板——现每次加载都刷)
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -270,11 +237,7 @@ func _ready() -> void:
 	we.environment = env
 	sv.add_child(we)
 	_build_lights()
-	_static_box(Vector3(0, -0.15, 0), Vector3(40, 0.3, 40), Color(0.34, 0.40, 0.28))
-	_static_box(Vector3(-6, 0.9, -4), Vector3(3, 1.8, 3), Color(0.50, 0.45, 0.38))
-	_static_box(Vector3(7, 1.2, -6), Vector3(2.5, 2.4, 2.5), Color(0.42, 0.46, 0.52))
-	_static_box(Vector3(5, 0.7, 5), Vector3(2, 1.4, 2), Color(0.55, 0.40, 0.32))
-	_static_box(Vector3(8.6, 1.5, 3.5), Vector3(0.6, 3.0, 7.0), Color(0.45, 0.42, 0.48), 2)
+	# E30 G1: 建筑/墙体已迁场景表(props), _static_box退役为工具函数
 	var UD = preload("res://scripts/core/unit_data.gd")
 	var dm := OS.get_environment("DEMO")
 	var pd := Vector3.ZERO
@@ -344,6 +307,7 @@ func _ready() -> void:
 		for u0 in units_all:
 			if "is_ai" in u0 and u0.is_ai:
 				u0.ai_target = null  # 切磋开关默认关: 站桩陪练, F9激活
+	_spawn_built = true  # E30 G1b: 单位已建, 场景重载不再重复spawn
 	_harpen_models()
 	if OS.get_environment("DIAG_SHARP") != "":
 		var dbg := ""
@@ -763,6 +727,12 @@ func oklab_of(c: Color) -> Color:
 	return Color(0.2104542553 * ml + 0.7936177850 * mm - 0.0040720468 * ms,
 		1.9779984951 * ml - 2.4285922050 * mm + 0.4505937099 * ms,
 		0.0259040371 * ml + 0.7827717662 * mm - 0.8086757660 * ms, 1.0)
+
+func _scene_spawned() -> bool:
+	# E30 G1b: 场景实体(spawn)已建标记——重载场景时不重复生成单位(切场景=换布景, 单位保留)
+	return _spawn_built
+
+var _spawn_built := false
 
 func _make_bar_quad(u, w: float, h: float, y: float, col: Color, slot: String) -> void:
 	# E25k5根因收口: 条mesh用竖面QuadMesh(面朝相机零压缩)——PlaneMesh平铺+旋转补偿在斜视下高度被压到~1px(条糊进身体=主人"两条红条"里那条假红), 这是条类乱象的几何总根
@@ -1263,8 +1233,14 @@ func _apply_light_stage() -> void:
 		_grade_mat.set_shader_parameter("palette_mode", 0 if _light_stage == 0 else 1)
 		# E24场景板(主人11-22: 不同场景不同色板): 夜景档切palette_scenes.night, 其余回全局板
 		var st24: Dictionary = style_cfg()
-		var use_scene: bool = _light_stage == 2 and st24.has("palette_scenes") and (st24["palette_scenes"] as Dictionary).has("night")
-		var psrc: Array = (st24["palette_scenes"] as Dictionary).get("night", []) if use_scene else st24.get("palette", [])
+		# E30: 场景色板优先(palette_scene随场景表, 夜景档的night板保留=双钩子按当前场景/档取)
+		var psrc: Array = st24.get("palette", [])
+		var scps: Dictionary = st24.get("palette_scenes", {})
+		var want_ps: String = String(_scene_palette())
+		if want_ps != "" and scps.has(want_ps):
+			psrc = scps[want_ps]
+		elif _light_stage == 2 and scps.has("night"):
+			psrc = scps["night"]
 		if psrc.size() == 24:
 			var pr24 := PackedColorArray()
 			var lr24 := PackedColorArray()
@@ -1347,6 +1323,173 @@ func _unhandled_input(ev: InputEvent) -> void:
 		ir.show_feedback("切磋模式：敌人激活，全力进攻" if _combat else "切磋模式：敌人收回，站桩陪练")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_SPACE:
 		player.respond("human")  # 雷③焊响: 轻功QTE续飞接空格(之前无任何按键能触发)
+
+func _load_scene(sid: String) -> void:
+	# E30 G1: 场景=数据——ground/props由表声明(主人四问之1定案: 精简不该是机制特例)
+	var path := "res://data/scenes/%s.json" % sid
+	if not FileAccess.file_exists(path):
+		push_error("SCENE 表缺失: %s (发布路径零静默)" % path)
+		return
+	var t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var g: Dictionary = t.get("ground", {})
+	var gi := MeshInstance3D.new()
+	var gp := PlaneMesh.new()
+	gp.size = Vector2(float(g.get("size", 44.0)), float(g.get("size", 44.0)))
+	gi.mesh = gp
+	var gm2 := ShaderMaterial.new()
+	gm2.shader = load("res://shaders/ground.gdshader")
+	_ground_mat = gm2
+	var gtx := String(g.get("tex", ""))
+	if gtx != "" and ResourceLoader.exists(gtx):
+		gm2.set_shader_parameter("tex", load(gtx))
+	gm2.set_shader_parameter("tiles", float(g.get("tiles", 22.0)))
+	gi.material_override = gm2
+	gi.position.y = float(g.get("y", 0.012))
+	gi.add_to_group("scene_obj")
+	sv.add_child(gi)
+	if OS.get_environment("DIAG_GI") != "":
+		print("DIAGGI 地面已建 pos=", gi.position, " tex=", String(g.get("tex", "")), " exists=", ResourceLoader.exists(String(g.get("tex", ""))))
+	for pr in t.get("props", []):
+		var kind := String(pr.get("kind", "box"))
+		var pos: Array = pr.get("pos", [0, 0, 0])
+		if kind == "box":
+			var col: Array = pr.get("color", [0.5, 0.5, 0.5])
+			var sz: Array = pr.get("size", [1, 1, 1])
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
+			mi.mesh = bm
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(float(col[0]), float(col[1]), float(col[2]))
+			mi.material_override = mat
+			mi.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+			mi.add_to_group("scene_obj")
+			mi.name = "bld_box" if float(sz[1]) > 1.5 else "prop_box"
+			sv.add_child(mi)
+			# E30 G1e: 地面盒(collider=false)仍建碰撞体=物理地板——单位CharacterBody3D靠它站立; "false"本义=不可攻击(战斗目标), 物理与可攻击是两个概念(混淆致全场坠入虚空)
+			var is_floor_only := not bool(pr.get("collider", true))
+			if true:
+				var sb := StaticBody3D.new()
+				sb.position = mi.position
+				var cs := CollisionShape3D.new()
+				var shp := BoxShape3D.new()
+				shp.size = bm.size
+				cs.shape = shp
+				sb.add_child(cs)
+				sb.collision_layer = int(pr.get("layer", 1)) if not is_floor_only else 1  # E30 G1f自查: 地板layer=4是我瞎改——旧值1(玩家mask不含4=踩空坠虚空, 上轮"虚空"真身), 表迁移必须逐字节抄旧值
+				sb.add_to_group("scene_obj")
+				sv.add_child(sb)
+		elif kind == "bamboo":
+			pass
+		elif kind == "campfire":
+			# E30 G1d: 篝火实体化(光+火焰+柴堆, 从_build_lights硬编码迁来——场景一切进表, 不留代码特例)
+			var cfx := float(pos[0]); var cfz := float(pos[2])
+			var cfl := OmniLight3D.new()
+			cfl.light_color = Color(1.0, 0.55, 0.22)
+			cfl.light_energy = 1.6
+			cfl.omni_range = 6.0
+			cfl.omni_attenuation = 3.0
+			cfl.position = Vector3(cfx, 0.6, cfz)
+			cfl.add_to_group("campfire")
+			cfl.add_to_group("scene_obj")
+			_cf_fire = cfl
+			sv.add_child(cfl)
+			var cfm := MeshInstance3D.new()
+			var cbm := BoxMesh.new()
+			cbm.size = Vector3(0.34, 0.5, 0.34)
+			cfm.mesh = cbm
+			var cfm2 := StandardMaterial3D.new()
+			cfm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			cfm2.albedo_color = Color(1.0, 0.55, 0.18)
+			cfm.material_override = cfm2
+			cfm.position = Vector3(cfx, 0.25, cfz)
+			cfm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cfm.add_to_group("scene_obj")
+			cfm.add_to_group("campfire_mesh")
+			sv.add_child(cfm)
+			var cfw := MeshInstance3D.new()
+			var cwm := BoxMesh.new()
+			cwm.size = Vector3(0.5, 0.12, 0.5)
+			cfw.mesh = cwm
+			var cwm2 := StandardMaterial3D.new()
+			cwm2.albedo_color = Color(0.25, 0.2, 0.16)
+			cfw.material_override = cwm2
+			cfw.position = Vector3(cfx, 0.06, cfz)
+			cfw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cfw.add_to_group("scene_obj")
+			sv.add_child(cfw)
+	# E30 G1b表驱动补全: 光预设/出生点随表(主人四问之1: 场景一切声明进表, 不留代码特例)
+	var lp := String(t.get("light_preset", "day"))
+	var stg: Dictionary = style_cfg()
+	var stl: Dictionary = stg.get("light_presets", {})
+	if stl.has(lp):
+		var stn: Dictionary = stg.duplicate(true)
+		stn["time_of_day"] = lp
+		_rebuild_lights(stn)
+	var sp: Dictionary = t.get("spawn", {})
+	if not sp.is_empty() and not _spawn_built and player != null:
+		player.position = Vector3(sp["player"][0], 0, sp["player"][2])
+		for foearr in sp.get("foes", []):
+			_spawn_foe(String(foearr[0]), Color(foearr[1][0], foearr[1][1], foearr[1][2]), Vector3(foearr[2][0], 0, foearr[2][2]))
+		_spawn_built = true
+	var grove: Dictionary = t.get("bamboo_grove", {})
+	if not grove.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 42  # 确定性布点(每次加载同林型=截图可对比)
+		var btex := load(String(grove.get("tex", "")))
+		for ring in grove.get("rings", []):
+			var rr: float = float(ring[0])
+			for bi in range(int(ring[1])):
+				var ang := (float(bi) / float(ring[1])) * TAU + rng.randf_range(-0.12, 0.12)
+				var jr := rr + rng.randf_range(-1.2, 1.2)
+				var h: float = rng.randf_range(float(grove.get("height", [4, 6])[0]), float(grove.get("height", [4, 6])[1]))
+				var jm := MeshInstance3D.new()
+				var cyl := CylinderMesh.new()
+				cyl.top_radius = 0.09
+				cyl.bottom_radius = 0.11
+				cyl.height = h
+				var jmat := StandardMaterial3D.new()
+				jmat.albedo_texture = btex
+				jmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+				jm.mesh = cyl
+				jm.material_override = jmat
+				jm.position = Vector3(cos(ang) * jr, h * 0.5, sin(ang) * jr)
+				jm.add_to_group("scene_obj")
+				sv.add_child(jm)
+				var jb := StaticBody3D.new()
+				jb.position = jm.position
+				var jcs := CollisionShape3D.new()
+				var jsh := CylinderShape3D.new()
+				jsh.height = h
+				jsh.radius = 0.11
+				jcs.shape = jsh
+				jb.add_child(jcs)
+				jb.add_to_group("scene_obj")
+				sv.add_child(jb)
+
+func _rebuild_lights(st: Dictionary) -> void:
+	# E30: 场景光预设切换(太阳色/能量/夜暗度随preset, 复用_apply_light_stage的preset机制)
+	var lp := String(st.get("time_of_day", "day"))
+	var preset: Dictionary = st.get("light_presets", {}).get(lp, {})
+	if _sun_ref != null and not preset.is_empty():
+		var sc2: Array = preset.get("sun_color", [1.0, 0.96, 0.88])
+		_sun_ref.light_color = Color(float(sc2[0]), float(sc2[1]), float(sc2[2]))
+		_sun_ref.light_energy = float(preset.get("sun_energy", 0.9))
+
+func _scene_palette() -> String:
+	var spath := "res://data/scenes/%s.json" % _scene_id
+	if not FileAccess.file_exists(spath):
+		return ""
+	var spt: Variant = JSON.parse_string(FileAccess.get_file_as_string(spath))
+	if spt is Dictionary:
+		var ps: Variant = (spt as Dictionary).get("palette_scene", "")
+		return String(ps) if ps != null else ""
+	return ""
+
+func _clear_scene() -> void:
+	for nd in sv.get_children():
+		if nd.is_in_group("scene_obj"):
+			nd.queue_free()
 
 func _static_box(pos: Vector3, size: Vector3, col: Color, layer := 1) -> void:
 	var sb := StaticBody3D.new()

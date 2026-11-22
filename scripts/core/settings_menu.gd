@@ -9,6 +9,7 @@ var host = null  # m0_main(取settings.cfg与字体)
 var panel: Control = null
 var _rm_opt: OptionButton = null
 var _ls_opt: OptionButton = null
+var _sc_opt: OptionButton = null
 var _fs_chk: CheckBox = null
 var _apply_btn: Button = null
 var _close_btn: Button = null
@@ -36,6 +37,14 @@ func _ready() -> void:
 	for i in RM_LABELS.size():
 		_rm_opt.add_item(RM_LABELS[i], i)
 	box.add_child(_rm_opt)
+	box.add_child(_mk_label("场景(即时切换):"))
+	_sc_opt = OptionButton.new()
+	var si := 0
+	for scf in ["training", "bamboo"]:
+		_sc_opt.add_item(["训练场", "竹林"][si], si)
+		si += 1
+	_sc_opt.item_selected.connect(_on_scene_pick)
+	box.add_child(_sc_opt)
 	box.add_child(_mk_label("光影档:"))
 	_ls_opt = OptionButton.new()
 	for i in 5:
@@ -55,7 +64,7 @@ func _ready() -> void:
 	_info = Label.new()
 	_info.text = ""
 	box.add_child(_info)
-	for c in [title, _rm_opt, _ls_opt, _fs_chk, _apply_btn, _close_btn, _info]:
+	for c in [title, _rm_opt, _sc_opt, _ls_opt, _fs_chk, _apply_btn, _close_btn, _info]:
 		host._ui_in(c)
 
 func _mk_label(t: String) -> Label:
@@ -63,8 +72,21 @@ func _mk_label(t: String) -> Label:
 	l.text = t
 	return l
 
+func _on_scene_pick(idx: int) -> void:
+	# E30: 场景即时重载(表驱动: 清scene_obj→加载新表→光影/色板随表)
+	var sid := "training" if idx == 0 else "bamboo"
+	var sc: Dictionary = host.load_settings()
+	sc["scene"] = sid
+	host.save_settings(sc)
+	host._clear_scene()
+	host._load_scene(sid)
+	var st: Dictionary = host.style_cfg()
+	host._light_stage = 2 if sid == "bamboo" else int(sc.get("light_stage", 1))
+	host._apply_light_stage()
+
 func open() -> void:
 	var sc: Dictionary = host.load_settings()
+	_sc_opt.selected = 1 if String(sc.get("scene", "training")) == "bamboo" else 0
 	var rm := String(sc.get("rendering_mode", RM_NAMES[0]))
 	_rm_opt.select(0 if rm != RM_NAMES[1] else 1)
 	_ls_opt.select(clampi(int(sc.get("light_stage", 1)), 0, 4))
