@@ -634,6 +634,8 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.bar_mat = barm
 	# E32e: 活体默认描边前移至此(旧挂点在_ready尾部, 但单位经demo/切磋路径动态spawn时描边漏挂=覆盖不全)
 	_attach_outline(u)
+	if int(style_cfg().get("char_pixel", 1)) == 3:
+		_pixelize_2d(u)  # E33: 活体默认3D→2D像素化(主人方案)
 	sv.add_child(u)
 	return u
 
@@ -822,7 +824,31 @@ func _attach_outline(host: Node) -> void:
 		shell.name = "OL_" + src.name
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_outline_mats.append(om)
+		shell.add_to_group("pixel2d")  # E33: 描边壳与本体同批量化
 		src.add_child(shell)
+
+func _pixelize_2d(host: Node) -> void:
+	# E33(主人方案): 3D→2D像素化壳——mesh克隆+量化shader(世界格量化+吸附), 活体默认/白名单opt-in
+	# 旧纹理降采样路(char_pixel)保留为档0备选, 本壳为档3(待主人实机对比定装)
+	var srcs: Array = []
+	var stq: Array = [host]
+	while not stq.is_empty():
+		var nq: Node = stq.pop_back()
+		for cq in nq.get_children():
+			stq.append(cq)
+		if nq is MeshInstance3D and not String(nq.name).begins_with("PX_"):
+			srcs.append(nq)
+	for src in srcs:
+		if src.mesh == null:
+			continue
+		var px := MeshInstance3D.new()
+		px.mesh = src.mesh
+		var pm := ShaderMaterial.new()
+		pm.shader = load("res://shaders/pixelize.gdshader")
+		px.material_override = pm
+		px.name = "PX_" + src.name
+		px.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		src.add_child(px)
 
 func _update_outline_width() -> void:
 	# 1屏幕像素的世界宽 = 垂直视野米 / 画布高270(正交无透视, 全画布恒定)
@@ -1475,6 +1501,8 @@ func _load_scene(sid: String) -> void:
 			mi.name = "bld_box" if float(sz[1]) > 1.5 else "prop_box"
 			if bool(pr.get("outline", false)):
 				_attach_outline(mi)  # E32白名单: 场景物opt-in描边
+			if bool(pr.get("pixel2d", false)):
+				_pixelize_2d(mi)  # E33白名单: 场景物opt-in 3D转2D
 			sv.add_child(mi)
 			# E30 G1e: 地面盒(collider=false)仍建碰撞体=物理地板——单位CharacterBody3D靠它站立; "false"本义=不可攻击(战斗目标), 物理与可攻击是两个概念(混淆致全场坠入虚空)
 			var is_floor_only := not bool(pr.get("collider", true))
