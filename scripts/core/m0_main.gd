@@ -38,6 +38,9 @@ var _cf_fire: OmniLight3D = null
 var _grade_mat: ShaderMaterial = null
 var _ground_mat: ShaderMaterial = null  # E28f
 var _scene_id := "training"  # E30: 当前场景(表驱动)
+var _scene_regions: Array = []
+var _cur_region := ""
+var region_label = null
 var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
 var corner_hud: CanvasLayer = null
 var corner_fills: Array = []
@@ -1178,6 +1181,7 @@ func _physics_process(delta: float) -> void:
 	cam.position = cam_p
 	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)  # E28k沸腾总根(v11天悬案真身): look_at目标用玩家连续位=相机位置网格化了但视线方向每帧亚像素旋转=全场景相位爬移=沸腾! 相机网格+固定视线=两半必须同锁(v122本尊, E25g当年只回滚一半故失败)
 	_update_foe_bars_2d()
+	_update_regions()
 	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
 		# E28c雷案入档: 此喂参行曾嵌在if块内, "缺资产return"在其上方跳过了它→cam_grid恒0=世界锚从未生效(局部控制流吞副作用=肉眼查不出, T21当场逮住)
 		# 正解=副作用移到函数顶部无条件执行; 相位用当帧相机网格直算(与相机同一pv, 无滞后)
@@ -1334,7 +1338,11 @@ func _load_scene(sid: String) -> void:
 	var g: Dictionary = t.get("ground", {})
 	var gi := MeshInstance3D.new()
 	var gp := PlaneMesh.new()
-	gp.size = Vector2(float(g.get("size", 44.0)), float(g.get("size", 44.0)))
+	var gsz: Variant = g.get("size", 44.0)
+	if gsz is Array:
+		gp.size = Vector2(float(gsz[0]), float(gsz[1]))
+	else:
+		gp.size = Vector2(float(gsz), float(gsz))
 	gi.mesh = gp
 	var gm2 := ShaderMaterial.new()
 	gm2.shader = load("res://shaders/ground.gdshader")
@@ -1342,7 +1350,11 @@ func _load_scene(sid: String) -> void:
 	var gtx := String(g.get("tex", ""))
 	if gtx != "" and ResourceLoader.exists(gtx):
 		gm2.set_shader_parameter("tex", load(gtx))
-	gm2.set_shader_parameter("tiles", float(g.get("tiles", 22.0)))
+	var tiles_v: Variant = g.get("tiles", 22.0)
+	var tiles_f := float(tiles_v)
+	if gsz is Array:
+		tiles_f = float(tiles_v) * float(gsz[0]) / 44.0  # 块数随x尺寸缩放=纹理物理密度恒定
+	gm2.set_shader_parameter("tiles", tiles_f)
 	gi.material_override = gm2
 	gi.position.y = float(g.get("y", 0.012))
 	gi.add_to_group("scene_obj")
@@ -1432,11 +1444,52 @@ func _load_scene(sid: String) -> void:
 		for foearr in sp.get("foes", []):
 			_spawn_foe(String(foearr[0]), Color(foearr[1][0], foearr[1][1], foearr[1][2]), Vector3(foearr[2][0], 0, foearr[2][2]))
 		_spawn_built = true
+	_scene_regions = t.get("regions", [])
+	if region_label == null and not _scene_regions.is_empty():
+		region_label = Label.new()
+		_ui(region_label)
+		region_label.position = Vector2(12, 246)
+		region_label.modulate = Color(1, 1, 1, 0.6)
+		sv.add_child(region_label)
 	var grove: Dictionary = t.get("bamboo_grove", {})
 	if not grove.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 42  # 确定性布点(每次加载同林型=截图可对比)
 		var btex := load(String(grove.get("tex", "")))
+		if grove.has("rect"):
+			# E30 G2.5: 矩形竹林阵(大地图模式)——内外双圈密度+随机散布
+			var rc: Array = grove["rect"]
+			var rx0: float = float(rc[0]); var rz0: float = float(rc[1]); var rx1: float = float(rc[2]); var rz1: float = float(rc[3])
+			var cnt2: int = int(grove.get("count", 60))
+			for bi2 in range(cnt2):
+				var bx := rng.randf_range(rx0, rx1)
+				var bz := rng.randf_range(rz0, rz1)
+				if absf(bx) < 8.0 and absf(bz) < 8.0:
+					continue  # 中央演武场留空
+				var h2: float = rng.randf_range(4.0, 6.0)
+				var jm2 := MeshInstance3D.new()
+				var cyl2 := CylinderMesh.new()
+				cyl2.top_radius = 0.09
+				cyl2.bottom_radius = 0.11
+				cyl2.height = h2
+				var jmat2 := StandardMaterial3D.new()
+				jmat2.albedo_texture = load(String(grove.get("tex", "")))
+				jmat2.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+				jm2.mesh = cyl2
+				jm2.material_override = jmat2
+				jm2.position = Vector3(bx, h2 * 0.5, bz)
+				jm2.add_to_group("scene_obj")
+				sv.add_child(jm2)
+				var jb2 := StaticBody3D.new()
+				jb2.position = jm2.position
+				var jcs2 := CollisionShape3D.new()
+				var jsh2 := CylinderShape3D.new()
+				jsh2.height = h2
+				jsh2.radius = 0.11
+				jcs2.shape = jsh2
+				jb2.add_child(jcs2)
+				jb2.add_to_group("scene_obj")
+				sv.add_child(jb2)
 		for ring in grove.get("rings", []):
 			var rr: float = float(ring[0])
 			for bi in range(int(ring[1])):
@@ -1475,6 +1528,22 @@ func _rebuild_lights(st: Dictionary) -> void:
 		var sc2: Array = preset.get("sun_color", [1.0, 0.96, 0.88])
 		_sun_ref.light_color = Color(float(sc2[0]), float(sc2[1]), float(sc2[2]))
 		_sun_ref.light_energy = float(preset.get("sun_energy", 0.9))
+
+func _update_regions() -> void:
+	# E30 G2.5 区域层(隔离区分区语义移植): regions=表声明的矩形区+名字, 玩家入区→HUD区域名(触发器/生成器G3再挂)
+	if _scene_regions.is_empty():
+		return
+	var pxz: Vector3 = player.global_position
+	var found := ""
+	for rg in _scene_regions:
+		var r: Array = rg["rect"]
+		if pxz.x >= float(r[0]) and pxz.x <= float(r[2]) and pxz.z >= float(r[1]) and pxz.z <= float(r[3]):
+			found = String(rg["name"])
+			break
+	if found != _cur_region:
+		_cur_region = found
+		if region_label != null:
+			region_label.text = found
 
 func _scene_palette() -> String:
 	var spath := "res://data/scenes/%s.json" % _scene_id

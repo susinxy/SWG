@@ -309,6 +309,33 @@ func _initialize():
 		var hr18: float = foe18.hp / maxf(1.0, float(foe18.data["resources"]["hp"]["max"]))
 		_check(rd18 >= int(22.0 * hr18) - 3, "T18[%s] 血条红px=%d 与ratio%.2f相称" % [fid18, rd18, hr18])
 		_check(cy18 >= 18, "T18[%s] 韧性条青px=%d" % [fid18, cy18])
+	# T24(E30 G2.5区域层闸): 竹林表三区域判定+大地图站立
+	var sc24 = load("res://scenes/m0.tscn").instantiate()
+	root.add_child(sc24)
+	for w24 in range(60):
+		await physics_frame
+	sc24._clear_scene()
+	await sc24.get_tree().process_frame
+	sc24._load_scene("bamboo")
+	sc24._scene_id = "bamboo"
+	for w24b in range(10):
+		await physics_frame
+		await process_frame
+	var rg_ok := true
+	var cases24 := {Vector3(-40, 0, 0): "竹林入口", Vector3(0, 0, 0): "演武空场", Vector3(40, 0, 0): "深竹·遭遇区"}
+	for tp24 in cases24:
+		sc24.player.position = tp24
+		for w24c in range(4):
+			await physics_frame
+			await process_frame
+		if String(sc24._cur_region) != String(cases24[tp24]):
+			rg_ok = false
+	_check(rg_ok, "T24a 三区域判定全对")
+	sc24.player.position = Vector3(0, 0, 0)
+	for w24d in range(30):
+		await physics_frame
+	_check(absf(sc24.player.global_position.y) < 0.05, "T24b 大地图(100x60)站立稳")
+	sc24.queue_free()
 	# T21(E28沸腾回归闸, 主人v147点名): 整米位移后同世界点屏幕色不变(图案rigid随地流走, 零相位爬移)
 	var p21: Vector3 = sc.player.global_position
 	sc.player.move_target = p21
