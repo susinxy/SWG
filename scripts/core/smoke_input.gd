@@ -334,6 +334,26 @@ func _initialize():
 	_check(d21 < 0.06, "T21 整米位移同世界点色一致(爬移%.3f<0.06=世界锚定生效)" % d21)
 	sc.player.position = p21
 	sc.player.move_target = p21
+	# T22(E28d, 沸腾案终局立闸): 亚像素闪烁测量——相机移1像素(0.0556m), 同世界点亮度不得跨明暗档(差>0.25=闪烁)
+	for w22 in range(20):
+		await sc.get_tree().physics_frame
+		await sc.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img22a: Image = sc.sv.get_texture().get_image()
+	var c22a: Color = img22a.get_pixel(240, 210)
+	sc.player.position = p21 + Vector3(1.0 / 18.0, 0, 0)
+	sc.player.move_target = sc.player.position
+	for w22b in range(20):
+		await sc.get_tree().physics_frame
+		await sc.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img22b: Image = sc.sv.get_texture().get_image()
+	var c22b: Color = img22b.get_pixel(239, 210)  # 1px位移→同世界点落屏x-1
+	var lum22a: float = c22a.r * 0.299 + c22a.g * 0.587 + c22a.b * 0.114
+	var lum22b: float = c22b.r * 0.299 + c22b.g * 0.587 + c22b.b * 0.114
+	_check(absf(lum22a - lum22b) < 0.25, "T22 1像素位移无跨档闪烁(Δ明度%.3f)" % absf(lum22a - lum22b))
+	sc.player.position = p21
+	sc.player.move_target = p21
 	# T20(E27i2, 主人v146"没差异"教训): 光照两档必须机器可验——建筑顶面(亮档)与侧面(暗档)明度差>0.12
 	var bld = null
 	for nd20 in sc.sv.get_children():

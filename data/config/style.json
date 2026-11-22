@@ -8,7 +8,8 @@
   "dark_sat": 0.85,
   "danger_boost": 1.2,
   "quantize": 0,
-  "dither": 0.3
+  "dither": 0.3,
+  "toon": 0
  },
  "sky": {
   "top": [
