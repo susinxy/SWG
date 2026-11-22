@@ -634,8 +634,9 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.bar_mat = barm
 	# E32e: 活体默认描边前移至此(旧挂点在_ready尾部, 但单位经demo/切磋路径动态spawn时描边漏挂=覆盖不全)
 	_attach_outline(u)
-	if int(style_cfg().get("char_pixel", 1)) == 3:
-		_pixelize_2d(u)  # E33: 活体默认3D→2D像素化(主人方案)
+	var cp33: int = int(OS.get_environment("CHAR_PIXEL_OVERRIDE")) if OS.get_environment("CHAR_PIXEL_OVERRIDE") != "" else int(style_cfg().get("char_pixel", 1))
+	if cp33 == 3:
+		_pixelize_2d(u)  # E33: 活体默认3D→2D像素化(主人方案); env口=探针安全注入(禁动出厂文件规矩)
 	sv.add_child(u)
 	return u
 
@@ -827,34 +828,35 @@ func _attach_outline(host: Node) -> void:
 		shell.add_to_group("pixel2d")  # E33: 描边壳与本体同批量化
 		src.add_child(shell)
 
+var _pixelized_mats: Array = []  # E33: 像素化材质引用(视野联动喂grid_m)
+
 func _pixelize_2d(host: Node) -> void:
-	# E33(主人方案): 3D→2D像素化壳——mesh克隆+量化shader(世界格量化+吸附), 活体默认/白名单opt-in
-	# 旧纹理降采样路(char_pixel)保留为档0备选, 本壳为档3(待主人实机对比定装)
-	var srcs: Array = []
+	# E33(主人方案: 活体默认/场景白名单): 3D→2D像素化=直接替换本体材质(顶点格量化+UV吸附采样)
+	# 首版克隆壳路废——同体双mesh同深度Z-fighting, 本体永远赢=档3"无差别"真身
 	var stq: Array = [host]
 	while not stq.is_empty():
 		var nq: Node = stq.pop_back()
 		for cq in nq.get_children():
 			stq.append(cq)
-		if nq is MeshInstance3D and not String(nq.name).begins_with("PX_"):
-			srcs.append(nq)
-	for src in srcs:
-		if src.mesh == null:
-			continue
-		var px := MeshInstance3D.new()
-		px.mesh = src.mesh
-		var pm := ShaderMaterial.new()
-		pm.shader = load("res://shaders/pixelize.gdshader")
-		px.material_override = pm
-		px.name = "PX_" + src.name
-		px.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		src.add_child(px)
-
+		if nq is MeshInstance3D and nq.mesh != null and nq.material_override is StandardMaterial3D:
+			var sm: StandardMaterial3D = nq.material_override
+			if sm.albedo_texture == null:
+				continue
+			var pm := ShaderMaterial.new()
+			pm.shader = load("res://shaders/pixelize.gdshader")
+			pm.set_shader_parameter("char_tex", sm.albedo_texture)
+			nq.set_meta("px_orig_mat", sm)
+			nq.material_override = pm
+			_pixelized_mats.append(pm)
 func _update_outline_width() -> void:
 	# 1屏幕像素的世界宽 = 垂直视野米 / 画布高270(正交无透视, 全画布恒定)
 	if _outline_mats.is_empty():
 		return
 	var w_m: float = 2.0 * cam.size / 270.0 if cam != null else 0.11  # E32e: 5px实测描边粗(角色显胖), 回2px——描边存在感靠T25闸保底, 粗细主人实机定
+	if not _pixelized_mats.is_empty():
+		var gm33: float = cam.size / 270.0 if cam != null else 0.055
+		for pm33 in _pixelized_mats:
+			pm33.set_shader_parameter("grid_m", gm33)
 	for om in _outline_mats:
 		om.set_shader_parameter("width_m", w_m)
 
