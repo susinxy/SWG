@@ -336,6 +336,36 @@ func _initialize():
 		await physics_frame
 	_check(absf(sc24.player.global_position.y) < 0.05, "T24b 大地图(100x60)站立稳")
 	sc24.queue_free()
+	# T26(E33c沸腾案终局立闸, 主人v165"地面又沸腾"抓出T21盲区): z向移动=0.857px/帧非整数, 整米18px恰好抵消——运动补偿帧差(每帧粒度)才杀得住
+	var sc26 = load("res://scenes/m0.tscn").instantiate()
+	root.add_child(sc26)
+	for w26 in range(60):
+		await physics_frame
+	sc26.player.state = sc26.player.MOVE
+	sc26.player.move_target = sc26.player.global_position + Vector3(0, 0, -3.0)
+	var prev26: Image = null
+	var worst26 := 0.0
+	for f26 in range(10):
+		await physics_frame
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var img26: Image = sc26.sv.get_texture().get_image()
+		if prev26 != null and f26 >= 4:
+			var best26 := 1e9
+			for d26 in [-1, 0, 1, 2]:
+				var s26 := 0.0
+				var n26 := 0
+				for y26 in range(150, 250, 3):
+					for x26 in range(120, 360, 3):
+						var a26: Color = prev26.get_pixel(x26, y26)
+						var b26: Color = img26.get_pixel(x26, clampi(y26+d26, 0, 269))
+						s26 += absf(a26.r-b26.r)+absf(a26.g-b26.g)+absf(a26.b-b26.b)
+						n26 += 1
+				best26 = minf(best26, s26 / n26)
+			worst26 = maxf(worst26, best26)
+		prev26 = img26
+	sc26.queue_free()
+	_check(worst26 < 0.02, "T26 z向每帧运动补偿差<0.02(沸腾=非零, 竖面地面+PPU18统一)")
 	# T21(E28沸腾回归闸, 主人v147点名): 整米位移后同世界点屏幕色不变(图案rigid随地流走, 零相位爬移)
 	var p21: Vector3 = sc.player.global_position
 	sc.player.move_target = p21

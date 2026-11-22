@@ -37,6 +37,7 @@ var _foe_bars: Array = []
 var _cf_fire: OmniLight3D = null
 var _grade_mat: ShaderMaterial = null
 var _ground_mat: ShaderMaterial = null  # E28f
+var _ground_mesh_size := Vector2(44, 44)  # E33b
 var _scene_id := "training"  # E30: 当前场景(表驱动)
 var _scene_regions: Array = []
 var _cur_region := ""
@@ -827,6 +828,9 @@ func _attach_outline(host: Node) -> void:
 		_outline_mats.append(om)
 		shell.add_to_group("pixel2d")  # E33: 描边壳与本体同批量化
 		src.add_child(shell)
+		# E33d T字人修(主人v165: 描边壳蒙皮绑定断=bind pose T字第二人): skeleton路径是src的相对, shell深一层须补"../"
+		if String(src.skeleton) != "":
+			shell.skeleton = NodePath("../" + String(src.skeleton))
 
 var _pixelized_mats: Array = []  # E33: 像素化材质引用(视野联动喂grid_m)
 
@@ -1230,7 +1234,7 @@ func _physics_process(delta: float) -> void:
 	if _grade_mat != null:
 		# E28j: 锚=相机屏幕位置整数化(与相机网格同坐标系统一); 所有grade材质持有者统一喂
 		var cam28: Vector3 = cam.position
-		var cg28 := Vector2(roundf(cam28.x * 18.0), roundf(cam28.z * 15.438))
+		var cg28 := Vector2(roundf(cam28.x * 18.0), roundf(cam28.z * 18.0))
 		_grade_mat.set_shader_parameter("cam_grid", cg28)
 	_update_hover()
 	if OS.get_environment("DEMO") == "" and legend_label == null:
@@ -1299,10 +1303,15 @@ func _physics_process(delta: float) -> void:
 	# 整屏平移严格=玩家位移×PPU连续滑移, 纹理相位连续(视觉静止), 零蹦极。当年"几何死因"的真正出路在此。
 	# E20双病共治(复盘: v129治judder时拆了v122治沸腾的相机网格=主次病二选一, 错误): 相机网格恢复(沸腾死) + 玩家速度对齐整数px/帧(judder死, 见zhujiao.json)
 	# E28i: 相机屏幕位置=round(玩家屏幕位置+偏移)——旧式round(p)+偏移致相机以0.857px/帧连续滑(伪量化), 现锚屏幕坐标真整数
-	var pv := Vector3(round((p.x + 0.0) * 18.0) / 18.0, p.y, round((p.z + 8.1) * 15.438) / 15.438 - 8.1)
+	# E33c: 竖面地面后屏幕密度x=y=18px/m统一(旧15.438=躺平投影密度遗留, 正是z向0.857px/帧抖源)
+	var pv := Vector3(round(p.x * 18.0) / 18.0, p.y, round((p.z + 8.1) * 18.0) / 18.0 - 8.1)
 	var cam_p := pv + Vector3(0, 14.0, 8.1) + jit
 	cam.position = cam_p
-	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)  # E28k沸腾总根(v11天悬案真身): look_at目标用玩家连续位=相机位置网格化了但视线方向每帧亚像素旋转=全场景相位爬移=沸腾! 相机网格+固定视线=两半必须同锁(v122本尊, E25g当年只回滚一半故失败)
+	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)  # E28k沸腾总根: 相机网格+固定视线=两半同锁(v122本尊)
+	var gq33 = sv.get_node_or_null("GroundPlane")
+	if gq33 != null:
+		gq33.global_position = Vector3(p.x, 0.012, p.z)
+		gq33.global_rotation = cam.global_rotation  # E33b: 竖面地面朝相机, 中心钉玩家屏幕位
 	_update_foe_bars_2d()
 	_update_outline_width()
 	_update_regions()
@@ -1461,7 +1470,7 @@ func _load_scene(sid: String) -> void:
 	var t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var g: Dictionary = t.get("ground", {})
 	var gi := MeshInstance3D.new()
-	var gp := PlaneMesh.new()
+	var gp := QuadMesh.new()  # E33b沸腾案: PlaneMesh躺平=斜视压扁(z向0.857px/帧非整数抖), QuadMesh竖面朝相机(正交下z向PPU=18整数, 沸腾结构性消灭)
 	var gsz: Variant = g.get("size", 44.0)
 	if gsz is Array:
 		gp.size = Vector2(float(gsz[0]), float(gsz[1]))
@@ -1480,9 +1489,11 @@ func _load_scene(sid: String) -> void:
 		tiles_f = float(tiles_v) * float(gsz[0]) / 44.0  # 块数随x尺寸缩放=纹理物理密度恒定
 	gm2.set_shader_parameter("tiles", tiles_f)
 	gi.material_override = gm2
-	gi.position.y = float(g.get("y", 0.012))
+	gi.position = Vector3.ZERO
+	gi.name = "GroundPlane"  # E33b: 每帧钉玩家屏幕中心+相机姿态(竖面零压缩)
 	gi.add_to_group("scene_obj")
 	sv.add_child(gi)
+	_ground_mesh_size = Vector2(float(gsz[0]) if gsz is Array else float(gsz), float(gsz[1]) if gsz is Array else float(gsz))
 	if OS.get_environment("DIAG_GI") != "":
 		print("DIAGGI 地面已建 pos=", gi.position, " tex=", String(g.get("tex", "")), " exists=", ResourceLoader.exists(String(g.get("tex", ""))))
 	for pr in t.get("props", []):
