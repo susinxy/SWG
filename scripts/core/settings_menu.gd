@@ -40,8 +40,12 @@ func _ready() -> void:
 	box.add_child(_rm_opt)
 	box.add_child(_mk_label("视野(人物大小):"))
 	_cv_opt = OptionButton.new()
-	for cvi in [15.0, 12.0, 10.0, 8.0]:
-		_cv_opt.add_item(["15m·原(角色31px)", "12m·推荐(38px)", "10m·精致(46px)", "8m·超大(57px)"][int((15.0 - cvi) / 3.0) if cvi > 8.0 else 3], int(cvi))
+	# E31e修(主人实机抓到): 旧索引表达式int((15-cvi)/3)把10m档算成1=重复"12m·推荐"且丢10m——改循环位直取, 索引错配结构性不可能
+	var cv_labels := ["15m·原(角色31px)", "12m·推荐(38px)", "10m·精致(46px)", "8m·超大(57px)"]
+	var cvi := 0
+	for cvm2 in [15.0, 12.0, 10.0, 8.0]:
+		_cv_opt.add_item(cv_labels[cvi], cvi)
+		cvi += 1
 	_cv_opt.item_selected.connect(_on_cv_pick)
 	box.add_child(_cv_opt)
 	box.add_child(_mk_label("场景(即时切换):"))
