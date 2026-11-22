@@ -503,22 +503,24 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	cs.position.y = 0.8  # 11-17跟手案伴生洞: 碰撞体原以脚底为中心, 上半身没有碰撞 → 点头/胸点不中; 抬到占位躯干
 	u.add_child(cs)
 	var bg := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(0.9, 0.14)  # E25j: 0.06→0.14(平铺斜视只剩1px高=主人"黑条"观感真身, 加高到屏幕3-4px)
+	var pm := QuadMesh.new()
+	pm.size = Vector2(0.9, 0.10)  # E25k8c: 0.10m=屏幕2px(1px被LUT抖动吃色=整条变青的真凶, 2px红青各自稳定)
 	bg.mesh = pm
 	var bgm := StandardMaterial3D.new()
 	bgm.albedo_color = Color(0.08, 0.08, 0.1)
 	bgm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bg.material_override = bgm
-	bg.position = Vector3(0, 2.15, 0)  # E25j: 加高后重排
+	bg.position = Vector3(0, 2.15, 0)  # E25k6: 血条中心2.15
 	u.add_child(bg)
 	# E23修复(主人11-22截图: 敌人血槽无框无红条): 旧代码只改名HpBar留黑框StandardMaterial——bar_combined材质从未挂上
 	var barm: ShaderMaterial = ShaderMaterial.new()
 	barm.shader = load("res://shaders/bar_combined.gdshader")
 	barm.set_shader_parameter("bar_color", Color(0.85, 0.2, 0.2, 1.0))
-	barm.set_shader_parameter("glow_color", Color(0, 0, 0, 0))  # E25h: 血条撤glow(红条uv带一直正常, glow反被LUT推灰)
+	barm.set_shader_parameter("glow_color", Color(0.85, 0.2, 0.2, 1.0))  # E25k8d: 血条glow红必须显式设(整条红直出)——uv带红经色板档被nearest_pal吸附到板外暗色=红px归0真身; 条带已分离(0.10间距>0.10高), 不再与韧性条重叠, "两条红条"旧隐患几何上不存在
 	bg.material_override = barm
+	bg.rotation_degrees = Vector3(-90, 0, 0)  # E25l: 同躺平
 	bg.name = "HpBar"
+	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	u.bar_mat = barm
 	sv.add_child(u)
 	return u
@@ -679,31 +681,33 @@ func oklab_of(c: Color) -> Color:
 		0.0259040371 * ml + 0.7827717662 * mm - 0.8086757660 * ms, 1.0)
 
 func _make_bar_quad(u, w: float, h: float, y: float, col: Color, slot: String) -> void:
-	# E17b: 单quad条(黑框/填充/闪全shader内)——bg/fill两quad错位时代结束
+	# E25k5根因收口: 条mesh用竖面QuadMesh(面朝相机零压缩)——PlaneMesh平铺+旋转补偿在斜视下高度被压到~1px(条糊进身体=主人"两条红条"里那条假红), 这是条类乱象的几何总根
 	var bgq := MeshInstance3D.new()
-	var pmm := PlaneMesh.new()
+	var pmm := QuadMesh.new()
 	pmm.size = Vector2(w, h)
 	bgq.mesh = pmm
+	bgq.rotation_degrees = Vector3(-90, 0, 0)  # E25l: 一次性面朝上(平躺)——条高0.10m平躺斜视压成1.6px可读; 不再逐帧billboard(螺旋bug源)
 	var bm: ShaderMaterial = ShaderMaterial.new()
 	bm.shader = load("res://shaders/bar_combined.gdshader")
 	bm.set_shader_parameter("bar_color", col)
 	bgq.material_override = bm
 	bgq.position = Vector3(0, y, 0)
 	bgq.name = "Bar_" + slot
+	bgq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	u.add_child(bgq)
 	match slot:
 		"hp": u.bar_mat = bm
 		"poise":
 			u.bar2_mat = bm
 			bm.set_shader_parameter("frame_color", Color(0.04, 0.05, 0.06, 0.55))  # E25b: 半透明薄框
-			bm.set_shader_parameter("glow_color", Color(0.30, 0.75, 0.80, 1.0))  # E25h: 韧性条下半带青  # E25e: 韧性条整条高亮青直出(uv带/光照/色板三关全绕, 墨块真身的最终解)
+			bm.set_shader_parameter("glow_color", Color(0.35, 0.85, 0.9, 1.0))  # E25k4: 韧性条整条青直出(半带限制撤——半带=条分两段色, 主人"两条"观感的成分之一)  # E25e: 韧性条整条高亮青直出(uv带/光照/色板三关全绕, 墨块真身的最终解)
 		"inner": u.bar3_mat = bm
 
 func _equip_poise_bar(u) -> void:
-	_make_bar_quad(u, 0.9, 0.14, 2.01, Color(0.35, 0.85, 0.9), "poise")  # E25j: 与血条同高无缝紧贴
+	_make_bar_quad(u, 0.9, 0.10, 2.07, Color(0.35, 0.85, 0.9), "poise")  # E25k8c: 2px条
 
 func _equip_inner_bar(u) -> void:
-	_make_bar_quad(u, 0.9, 0.14, 1.87, Color(0.3, 0.9, 0.45), "inner")  # E25j同高紧贴
+	_make_bar_quad(u, 0.9, 0.10, 1.99, Color(0.3, 0.9, 0.45), "inner")  # E25k8c: 2px条
 
 func _equip_mob_box(u) -> void:
 	var mi := MeshInstance3D.new()
@@ -793,6 +797,37 @@ func _build_hud() -> void:
 		fr2.size = Vector2(118, 4)  # E18g: 满格=bg内宽118(旧59=血条永远只有一半真身)
 		corner_hud.add_child(fr2)
 		corner_fills.append(fr2)
+
+func _set_rot(q: Node3D, r: Vector3) -> void:
+	var t := q.transform
+	t.basis = Basis.from_euler(r)
+	q.transform = t
+
+func _billboard_bars() -> void:
+	# E25k9机制定案: 条钉"身体头顶"=碰撞胶囊顶(表驱动可靠值, 不含武器), 面朝相机, UI层强绘(深度测试关)
+	# 旧get_aabb猜高度=蒙皮包围盒不可靠+武器2.2m混入=条乱跳的机制总根(主人"体型影响=机制问题"点破)
+	if cam == null:
+		return
+	for u in units_all:
+		var top := 1.75  # 默认=碰撞胶囊顶(0.8+1.6/2)+0.15
+		for ch in u.get_children():
+			if ch is Area3D or (ch is CollisionShape3D):
+				pass
+		var cs2 = u.get_node_or_null("CollisionShape3D")
+		if cs2 != null and cs2.shape is CapsuleShape3D:
+			var cp: CapsuleShape3D = cs2.shape
+			top = cs2.position.y + cp.height * 0.5 + 0.15
+		elif cs2 != null and cs2.shape is BoxShape3D:
+			var bp: BoxShape3D = cs2.shape
+			top = cs2.position.y + bp.size.y * 0.5 + 0.15
+		var slot_i := 0
+		for nn in ["HpBar", "Bar_poise", "Bar_inner"]:
+			var q = u.get_node_or_null(nn)
+			if q == null:
+				continue
+			var cy: float = top - slot_i * 0.10
+			q.local_position = Vector3(0, cy, 0)  # E25l: 只钉高度不逐帧look_at(AI转身+父级旋转×look_at局部化=条螺旋翻转, 斜红青带真身)
+			slot_i += 1
 
 func _update_hud() -> void:
 	# E18: 左下角三槽每帧刷(2D整数宽度, 无3D相位问题)
@@ -1024,6 +1059,7 @@ func _physics_process(delta: float) -> void:
 	var cam_p := pv + Vector3(0, 14.0, 8.1) + jit
 	cam.position = cam_p
 	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)  # E25g: 回v133验收视线(固定视线实验使俯角+1.5°=地面沸腾回归, 撤销)
+	_billboard_bars()
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
 		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}
