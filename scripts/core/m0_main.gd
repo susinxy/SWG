@@ -632,6 +632,8 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	bg.name = "HpBar"
 	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	u.bar_mat = barm
+	# E32e: 活体默认描边前移至此(旧挂点在_ready尾部, 但单位经demo/切磋路径动态spawn时描边漏挂=覆盖不全)
+	_attach_outline(u)
 	sv.add_child(u)
 	return u
 
@@ -795,6 +797,40 @@ func _scene_spawned() -> bool:
 	return _spawn_built
 
 var _spawn_built := false
+
+var _outline_mats: Array = []  # E32: 所有描边材质(视野变时统一喂width_m)
+
+func _attach_outline(host: Node) -> void:
+	# E32描边机制(主人方案): Inverted Hull壳——克隆host下每个mesh, 沿法线外扩1屏幕像素只画背面纯黑
+	# 活体单位默认挂(_make_unit), 场景物按表白名单挂(props.outline=true)
+	var srcs: Array = []
+	var stq: Array = [host]
+	while not stq.is_empty():
+		var nq: Node = stq.pop_back()
+		for cq in nq.get_children():
+			stq.append(cq)
+		if nq is MeshInstance3D and not nq.name.begins_with("OL_"):
+			srcs.append(nq)
+	for src in srcs:
+		if src.mesh == null:
+			continue
+		var shell := MeshInstance3D.new()
+		shell.mesh = src.mesh
+		var om := ShaderMaterial.new()
+		om.shader = load("res://shaders/outline.gdshader")
+		shell.material_override = om
+		shell.name = "OL_" + src.name
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_outline_mats.append(om)
+		src.add_child(shell)
+
+func _update_outline_width() -> void:
+	# 1屏幕像素的世界宽 = 垂直视野米 / 画布高270(正交无透视, 全画布恒定)
+	if _outline_mats.is_empty():
+		return
+	var w_m: float = 2.0 * cam.size / 270.0 if cam != null else 0.11  # E32e: 5px实测描边粗(角色显胖), 回2px——描边存在感靠T25闸保底, 粗细主人实机定
+	for om in _outline_mats:
+		om.set_shader_parameter("width_m", w_m)
 
 func _make_bar_quad(u, w: float, h: float, y: float, col: Color, slot: String) -> void:
 	# E25k5根因收口: 条mesh用竖面QuadMesh(面朝相机零压缩)——PlaneMesh平铺+旋转补偿在斜视下高度被压到~1px(条糊进身体=主人"两条红条"里那条假红), 这是条类乱象的几何总根
@@ -1240,6 +1276,7 @@ func _physics_process(delta: float) -> void:
 	cam.position = cam_p
 	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)  # E28k沸腾总根(v11天悬案真身): look_at目标用玩家连续位=相机位置网格化了但视线方向每帧亚像素旋转=全场景相位爬移=沸腾! 相机网格+固定视线=两半必须同锁(v122本尊, E25g当年只回滚一半故失败)
 	_update_foe_bars_2d()
+	_update_outline_width()
 	_update_regions()
 	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
 		# E28c雷案入档: 此喂参行曾嵌在if块内, "缺资产return"在其上方跳过了它→cam_grid恒0=世界锚从未生效(局部控制流吞副作用=肉眼查不出, T21当场逮住)
@@ -1436,6 +1473,8 @@ func _load_scene(sid: String) -> void:
 			mi.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
 			mi.add_to_group("scene_obj")
 			mi.name = "bld_box" if float(sz[1]) > 1.5 else "prop_box"
+			if bool(pr.get("outline", false)):
+				_attach_outline(mi)  # E32白名单: 场景物opt-in描边
 			sv.add_child(mi)
 			# E30 G1e: 地面盒(collider=false)仍建碰撞体=物理地板——单位CharacterBody3D靠它站立; "false"本义=不可攻击(战斗目标), 物理与可攻击是两个概念(混淆致全场坠入虚空)
 			var is_floor_only := not bool(pr.get("collider", true))

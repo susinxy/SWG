@@ -45,7 +45,8 @@
     0.45,
     0.38
    ],
-   "collider": true
+   "collider": true,
+   "outline": true
   },
   {
    "kind": "box",
@@ -64,7 +65,8 @@
     0.46,
     0.52
    ],
-   "collider": true
+   "collider": true,
+   "outline": true
   },
   {
    "kind": "box",
@@ -103,7 +105,8 @@
     0.48
    ],
    "collider": true,
-   "layer": 2
+   "layer": 2,
+   "outline": true
   },
   {
    "kind": "campfire",
