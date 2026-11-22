@@ -786,17 +786,26 @@ func _build_hud() -> void:
 	corner_hud.add_child(cname)
 	var rows := [["hp", Color(0.85, 0.2, 0.2), 512], ["poise", Color(0.35, 0.85, 0.9), 524], ["inner", Color(0.3, 0.9, 0.45), 536]]
 	corner_fills = []
+	# E26d: 玩家三槽同名牌风格——黑框+暗色残量底+亮fill(残量不再是纯黑, 掉血可见"少了哪一截")
+	var darks := [Color(0.32, 0.07, 0.07), Color(0.08, 0.30, 0.33), Color(0.10, 0.34, 0.16)]
+	var di18 := 0
 	for rr in rows:
 		var bgr := ColorRect.new()
-		bgr.color = Color(0.05, 0.05, 0.08, 0.85)
+		bgr.color = Color(0.04, 0.04, 0.06, 0.95)
 		bgr.position = Vector2(8, float(rr[2]) / 2.0 - 18.0)
 		bgr.size = Vector2(120, 8)
 		corner_hud.add_child(bgr)
+		var dkr := ColorRect.new()
+		dkr.color = darks[di18]
+		dkr.position = Vector2(9, float(rr[2]) / 2.0 - 17.0)
+		dkr.size = Vector2(118, 6)
+		corner_hud.add_child(dkr)
 		var fr2 := ColorRect.new()
 		fr2.color = rr[1]
 		fr2.position = Vector2(9, float(rr[2]) / 2.0 - 17.0)
-		fr2.size = Vector2(118, 4)  # E18g: 满格=bg内宽118(旧59=血条永远只有一半真身)
+		fr2.size = Vector2(118, 6)  # E26d: 6px厚(旧4)+暗底衬残量
 		corner_hud.add_child(fr2)
+		di18 += 1
 		corner_fills.append(fr2)
 
 func _set_rot(q: Node3D, r: Vector3) -> void:
