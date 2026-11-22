@@ -9,6 +9,7 @@ import json, sys, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STYLE = os.path.join(ROOT, "data/config/style.json")
 GPL_DEF = os.path.join(ROOT, "art/palette/jianghu24.gpl")
+GPL_DIR = os.path.join(ROOT, "art/palette")
 N = 24  # 板长契约(与grade.gdshader守卫一致)
 
 def read_gpl(path):
@@ -65,6 +66,12 @@ def export():
     open(GPL_DEF, "w", encoding="utf-8").write("\n".join(lines) + "\n")
     print(f"EXPORT OK: {len(pal)}色 → {os.path.relpath(GPL_DEF, ROOT)}")
 
+def scene_of(path):
+    import os as _os
+    b = _os.path.basename(path)
+    m2 = __import__("re").match("palette_(.+)\\.gpl", b)
+    return m2.group(1) if m2 else None
+
 def import_gpl(path):
     hexes = read_gpl(path)
     errs, warns = check(hexes)
@@ -76,11 +83,17 @@ def import_gpl(path):
         print("IMPORT FAILED(不写表——零静默)")
         sys.exit(1)
     st = json.load(open(STYLE, encoding="utf-8"))
-    old = st.get("palette", [])
-    st["palette"] = hexes
+    sc = scene_of(path)
+    if sc:
+        old = st.setdefault("palette_scenes", {}).get(sc, [])
+        st["palette_scenes"][sc] = hexes
+    else:
+        old = st.get("palette", [])
+        st["palette"] = hexes
     json.dump(st, open(STYLE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     changed = sum(1 for a, b in zip(old, hexes) if a != b)
-    print(f"IMPORT OK: {os.path.relpath(path, ROOT)} → style.json ({changed}色有变动; 警告不拦停, 错误拦停)")
+    tgt = f"palette_scenes.{sc}" if sc else "palette"
+    print(f"IMPORT OK: {os.path.relpath(path, ROOT)} → style.json[{tgt}] ({changed}色变动; 警告不拦停, 错误拦停)")
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "export"

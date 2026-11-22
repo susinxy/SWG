@@ -504,7 +504,7 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.add_child(cs)
 	var bg := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(0.9, 0.09)
+	pm.size = Vector2(0.9, 0.06)  # E23: 0.09→0.06与韧性/内力条同高(旧值斜俯视拉宽=红条盖黑框观感源)
 	bg.mesh = pm
 	var bgm := StandardMaterial3D.new()
 	bgm.albedo_color = Color(0.08, 0.08, 0.1)
@@ -512,9 +512,10 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	bg.material_override = bgm
 	bg.position = Vector3(0, 2.0, 0)
 	u.add_child(bg)
-	# E17b: fill独立quad退役——bg单quad吃bar_combined材质(黑框/红条/白闪全shader内算, 两quad错位结构性根除)
+	# E23修复(主人11-22截图: 敌人血槽无框无红条): 旧代码只改名HpBar留黑框StandardMaterial——bar_combined材质从未挂上
 	var barm: ShaderMaterial = ShaderMaterial.new()
 	barm.shader = load("res://shaders/bar_combined.gdshader")
+	barm.set_shader_parameter("bar_color", Color(0.85, 0.2, 0.2, 1.0))
 	bg.material_override = barm
 	bg.name = "HpBar"
 	u.bar_mat = barm
@@ -1068,6 +1069,19 @@ func _apply_light_stage() -> void:
 	# E21 P1-1: 色板模式下F8档0(原3D)关色板, 其余档开——五档可辨
 	if int(style_cfg().get("palette_mode", 0)) == 1 and _grade_mat.get_shader_parameter("pal_rgb") != null:
 		_grade_mat.set_shader_parameter("palette_mode", 0 if _light_stage == 0 else 1)
+		# E24场景板(主人11-22: 不同场景不同色板): 夜景档切palette_scenes.night, 其余回全局板
+		var st24: Dictionary = style_cfg()
+		var use_scene: bool = _light_stage == 2 and st24.has("palette_scenes") and (st24["palette_scenes"] as Dictionary).has("night")
+		var psrc: Array = (st24["palette_scenes"] as Dictionary).get("night", []) if use_scene else st24.get("palette", [])
+		if psrc.size() == 24:
+			var pr24 := PackedColorArray()
+			var lr24 := PackedColorArray()
+			for hx24 in psrc:
+				var c24 := Color(String(hx24))
+				pr24.append(c24)
+				lr24.append(oklab_of(c24))
+			_grade_mat.set_shader_parameter("pal_rgb", pr24)
+			_grade_mat.set_shader_parameter("pal_lab", lr24)
 	var night := _light_stage == 2 or _light_stage == 4
 	var smap := _light_stage != 0 and _light_stage != 3
 	if _sun_ref != null:

@@ -1,0 +1,29 @@
+GIMP Palette
+Name: Jianghu24_Night
+Columns: 8
+#
+# 场景板: 夜景(草压暗加蓝/火提亮) — Aseprite可编辑, palette_tool import --scene night
+ 13  17  23 Slot00 #0d1117
+ 26  35  50 Slot01 #1a2332
+ 43  58  74 Slot02 #2b3a4a
+ 70  88 107 Slot03 #46586b
+107 127 148 Slot04 #6b7f94
+138 147 160 Slot05 #8a93a0
+192 200 212 Slot06 #c0c8d4
+238 240 242 Slot07 #eef0f2
+ 27  36  37 Slot08 #1b2425
+ 41  53  50 Slot09 #293532
+ 55  67  62 Slot10 #37433e
+ 70  82  80 Slot11 #465250
+149  77  31 Slot12 #954d1f
+195 110  31 Slot13 #c36e1f
+234 149  43 Slot14 #ea952b
+255 194  59 Slot15 #ffc23b
+255 227 122 Slot16 #ffe37a
+201 151 106 Slot17 #c9976a
+224 181 138 Slot18 #e0b58a
+122  31  31 Slot19 #7a1f1f
+168  44  44 Slot20 #a82c2c
+212  74  74 Slot21 #d44a4a
+ 90  74  58 Slot22 #5a4a3a
+154 138 106 Slot23 #9a8a6a
