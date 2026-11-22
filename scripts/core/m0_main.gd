@@ -504,18 +504,19 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.add_child(cs)
 	var bg := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(0.9, 0.06)  # E23: 0.09→0.06与韧性/内力条同高(旧值斜俯视拉宽=红条盖黑框观感源)
+	pm.size = Vector2(0.9, 0.14)  # E25j: 0.06→0.14(平铺斜视只剩1px高=主人"黑条"观感真身, 加高到屏幕3-4px)
 	bg.mesh = pm
 	var bgm := StandardMaterial3D.new()
 	bgm.albedo_color = Color(0.08, 0.08, 0.1)
 	bgm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bg.material_override = bgm
-	bg.position = Vector3(0, 2.0, 0)
+	bg.position = Vector3(0, 2.15, 0)  # E25j: 加高后重排
 	u.add_child(bg)
 	# E23修复(主人11-22截图: 敌人血槽无框无红条): 旧代码只改名HpBar留黑框StandardMaterial——bar_combined材质从未挂上
 	var barm: ShaderMaterial = ShaderMaterial.new()
 	barm.shader = load("res://shaders/bar_combined.gdshader")
 	barm.set_shader_parameter("bar_color", Color(0.85, 0.2, 0.2, 1.0))
+	barm.set_shader_parameter("glow_color", Color(0, 0, 0, 0))  # E25h: 血条撤glow(红条uv带一直正常, glow反被LUT推灰)
 	bg.material_override = barm
 	bg.name = "HpBar"
 	u.bar_mat = barm
@@ -692,14 +693,17 @@ func _make_bar_quad(u, w: float, h: float, y: float, col: Color, slot: String) -
 	u.add_child(bgq)
 	match slot:
 		"hp": u.bar_mat = bm
-		"poise": u.bar2_mat = bm
+		"poise":
+			u.bar2_mat = bm
+			bm.set_shader_parameter("frame_color", Color(0.04, 0.05, 0.06, 0.55))  # E25b: 半透明薄框
+			bm.set_shader_parameter("glow_color", Color(0.30, 0.75, 0.80, 1.0))  # E25h: 韧性条下半带青  # E25e: 韧性条整条高亮青直出(uv带/光照/色板三关全绕, 墨块真身的最终解)
 		"inner": u.bar3_mat = bm
 
 func _equip_poise_bar(u) -> void:
-	_make_bar_quad(u, 0.9, 0.06, 1.87, Color(0.35, 0.85, 0.9), "poise")  # E17b单quad
+	_make_bar_quad(u, 0.9, 0.14, 2.01, Color(0.35, 0.85, 0.9), "poise")  # E25j: 与血条同高无缝紧贴
 
 func _equip_inner_bar(u) -> void:
-	_make_bar_quad(u, 0.9, 0.06, 1.73, Color(0.3, 0.9, 0.45), "inner")  # E17b单quad
+	_make_bar_quad(u, 0.9, 0.14, 1.87, Color(0.3, 0.9, 0.45), "inner")  # E25j同高紧贴
 
 func _equip_mob_box(u) -> void:
 	var mi := MeshInstance3D.new()
@@ -1019,7 +1023,7 @@ func _physics_process(delta: float) -> void:
 	var pv := Vector3(round(p.x * 18.0) / 18.0, p.y, round(p.z * 15.438) / 15.438)
 	var cam_p := pv + Vector3(0, 14.0, 8.1) + jit
 	cam.position = cam_p
-	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)
+	cam.look_at(p + Vector3(0, 0.5, 0), Vector3.UP)  # E25g: 回v133验收视线(固定视线实验使俯角+1.5°=地面沸腾回归, 撤销)
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
 		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}

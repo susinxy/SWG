@@ -275,5 +275,30 @@ func _initialize():
 		if lab != null:
 			_check(lab.has_theme_font_override("font"), "T14 " + lab_name + " 中文字体已挂")
 	print("INPUT_SMOKE fails=", fail)
+	# T18(E25主人"完成自验证再交付"机制化): 敌人韧性条像素断言——条行带须检出青色(墨块回归即红)
+	var cam18: Camera3D = sc.cam
+	var foe18 = null
+	for u18 in sc.units_all:
+		if u18 != sc.player:
+			foe18 = u18
+			break
+	if foe18 != null:
+		var po18 = foe18.get_node_or_null("Bar_poise")
+		if po18 != null:
+			var ps18: Vector2 = cam18.unproject_position(po18.global_position)
+			await sc.get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img18: Image = sc.sv.get_texture().get_image()
+			var cy18 := 0
+			for x18 in range(int(ps18.x) - 30, int(ps18.x) + 31):
+				for y18 in range(int(ps18.y) - 3, int(ps18.y) + 4):
+					var c18: Color = img18.get_pixel(clampi(x18, 0, img18.get_width() - 1), clampi(y18, 0, img18.get_height() - 1))
+					if c18.g > 0.55 and c18.b > 0.55 and c18.r < c18.g - 0.1:
+						cy18 += 1
+			_check(cy18 >= 15, "T18 敌人韧性条青色可见(墨块回归=FAIL)")
+			# 条间隙断言: hp与poise屏幕y差≤4px(紧贴)
+			var hp18 = foe18.get_node("HpBar")
+			var gap18: float = ps18.y - cam18.unproject_position(hp18.global_position).y
+			_check(gap18 <= 4.5, "T18 血条韧性条紧贴(间隙%.1fpx≤4.5)" % gap18)
 	print("RESULT ", "PASS" if fail == 0 else "FAIL")
 	quit(0 if fail == 0 else 1)
