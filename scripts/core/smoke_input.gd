@@ -290,16 +290,14 @@ func _initialize():
 			continue
 		var bg18: ColorRect = fb18["bg"]
 		_check(bg18.visible, "T18[%s] 名牌在屏" % fid18)
-		var bp18: Vector2 = bg18.get_global_transform_with_canvas().origin * Vector2(480.0 / maxf(1.0, sc.get_viewport().get_visible_rect().size.x), 270.0 / maxf(1.0, sc.get_viewport().get_visible_rect().size.y))
-		if bg18.get_parent().get_parent() == sc.sv:
-			bp18 = bg18.get_global_transform_with_canvas().origin
+		var bp18: Vector2 = bg18.get_viewport_transform() * bg18.global_position  # E26f: 画布→屏幕真变换(sv内CanvasLayer坐标即画布坐标)
 		await sc.get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var img18: Image = sc.sv.get_texture().get_image()
 		var rd18 := 0
 		var cy18 := 0
-		for y18 in range(int(bp18.y), int(bp18.y) + 5):
-			for x18 in range(int(bp18.x), int(bp18.x) + 18):
+		for y18 in range(int(bp18.y), int(bp18.y) + 9):
+			for x18 in range(int(bp18.x), int(bp18.x) + 26):
 				if x18 < 0 or y18 < 0 or x18 >= img18.get_width() or y18 >= img18.get_height():
 					continue
 				var c18: Color = img18.get_pixel(x18, y18)
@@ -308,8 +306,8 @@ func _initialize():
 				elif c18.g > 0.40 and c18.b > 0.40 and c18.r < c18.g - 0.10:
 					cy18 += 1
 		var hr18: float = foe18.hp / maxf(1.0, float(foe18.data["resources"]["hp"]["max"]))
-		_check(rd18 >= int(14.0 * hr18) - 2, "T18[%s] 血条红px=%d 与ratio%.2f相称" % [fid18, rd18, hr18])
-		_check(cy18 >= 10, "T18[%s] 韧性条青px=%d" % [fid18, cy18])
+		_check(rd18 >= int(22.0 * hr18) - 3, "T18[%s] 血条红px=%d 与ratio%.2f相称" % [fid18, rd18, hr18])
+		_check(cy18 >= 18, "T18[%s] 韧性条青px=%d" % [fid18, cy18])
 	# T19(E26G2动态闸门: 静态只证明"在", 动态才证明"对"): 打了必须掉/僵直完必须回满/HUD与条同源
 	# 闸门顺序纪律(E26G2教训): 静态T18在前(要干净数值), 动态T19在后(会改数值)——断言间污染也是机制问题
 	var foe19 = null

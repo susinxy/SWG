@@ -834,23 +834,36 @@ func _build_foe_hud() -> void:
 	_foe_hud = CanvasLayer.new()
 	_foe_hud.layer = 2  # E26c: 名牌进SubViewport画布内(与玩家HUD/帧数据条同层, sv截图可拍; 旧layer3挂根窗口=headless拍不到+分辨率脱钩)
 	sv.add_child(_foe_hud)
-	for u in units_all:
-		if u == player:
-			continue
+	# E26e(主人v140三判): 遍历sv全部单位(木桩曾被units_all.erase漏登记→其3D条存活=木桩不一样+移动闪真身); 名牌放大26×9+暗色残量底(与v139差异肉眼可辨)
+	var allu: Array = []
+	for nd in sv.get_children():
+		if nd != player and nd.get("hp") != null and nd.get("data") != null:
+			allu.append(nd)
+	for u in allu:
 		var bg := ColorRect.new()
-		bg.color = Color(0.05, 0.05, 0.07, 0.9)
-		bg.size = Vector2(18, 5)
+		bg.color = Color(0.04, 0.04, 0.06, 0.95)
+		bg.size = Vector2(26, 9)
 		_foe_hud.add_child(bg)
+		var hpdk := ColorRect.new()
+		hpdk.color = Color(0.32, 0.07, 0.07)
+		hpdk.size = Vector2(24, 3)
+		hpdk.position = Vector2(1, 1)
+		bg.add_child(hpdk)
 		var hpr := ColorRect.new()
 		hpr.color = Color(0.85, 0.2, 0.2)
-		hpr.size = Vector2(16, 2)
+		hpr.size = Vector2(24, 3)
+		hpr.position = Vector2(1, 1)
 		bg.add_child(hpr)
+		var podk := ColorRect.new()
+		podk.color = Color(0.08, 0.30, 0.33)
+		podk.size = Vector2(24, 3)
+		podk.position = Vector2(1, 5)
+		bg.add_child(podk)
 		var pur := ColorRect.new()
 		pur.color = Color(0.35, 0.85, 0.9)
-		pur.size = Vector2(16, 2)
-		pur.position = Vector2(1, 2)
+		pur.size = Vector2(24, 3)
+		pur.position = Vector2(1, 5)
 		bg.add_child(pur)
-		# 3D条退役隐形
 		for nn in ["HpBar", "Bar_poise", "Bar_inner"]:
 			var q = u.get_node_or_null(nn)
 			if q != null:
@@ -869,11 +882,11 @@ func _update_foe_bars_2d() -> void:
 		var sp: Vector2 = cam.unproject_position(u.global_position + Vector3(0, top, 0))
 		var bg: ColorRect = fb["bg"]
 		bg.visible = u.hp > 0.0 and sp.x > -50 and sp.x < 530 and sp.y > -50 and sp.y < 600
-		bg.position = Vector2(roundi(sp.x - 9), roundi(sp.y - 8))
+		bg.position = Vector2(roundi(sp.x - 13), roundi(sp.y - 13))
 		var hr: float = clampf(u.hp / maxf(1.0, float(u.data["resources"]["hp"]["max"])), 0.0, 1.0)
 		var pr2: float = clampf(u.poise / maxf(1.0, u.poise_max), 0.0, 1.0)
-		fb["hp"].size.x = roundf(16.0 * hr)
-		fb["po"].size.x = roundf(16.0 * pr2)
+		fb["hp"].size.x = roundf(24.0 * hr)
+		fb["po"].size.x = roundf(24.0 * pr2)
 
 func _update_hud() -> void:
 	# E18: 左下角三槽每帧刷(2D整数宽度, 无3D相位问题)
