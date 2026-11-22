@@ -12,8 +12,8 @@ func tick(delta: float) -> void:
 		var yaw: float = atan2(-u.facing.x, -u.facing.y) + u.visual_yaw_offset
 		# E27e(主人v143"正面朝镜头仍糊"定案): 45°斜对角线边是AA救不了的几何锯齿——8方向量化, 身体永远正/侧/背对相机
 		# 旧回滚原因(侧身被拧成正身)是量化基准没对齐模型主面: 加face_base偏移=模型当前主面朝相机时的yaw为0点
-		# E27g(主人v143"正面朝镜头时最糊"定案): 斜对相机=身体对角线切像素网格, 任何AA设置都救不了几何锯齿; 正对/侧对=平边
-		var yaw8: float = roundf(yaw / (PI / 2.0)) * (PI / 2.0)
+		# E29c(主人v152: 4向量化致斜走侧滑体验差): 8方向量化——45°斜向在像素网格上是规则1px阶梯(关AA后不糊), 兼顾清晰与斜向移动表现; 量化基准含offset(模型主面对齐网格)
+		var yaw8: float = roundf((yaw - u.visual_yaw_offset) / (PI / 4.0)) * (PI / 4.0) + u.visual_yaw_offset
 		rn.rotation.y = yaw8
 		# 击退翻滚: 绕飞行轴向侧滚(俯视可读), 停稳缓起回正
 		# v19(主人14:17): 侧滚只给占位方块人(俯视可读性设计); 真人翻滚=翻跟斗, 表现改由受击动画承担
