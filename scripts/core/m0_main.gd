@@ -155,6 +155,17 @@ func _ready() -> void:
 	# E33e事故自白(主人"别乱下结论"逼出的真凶): sort_to_previous不是SubViewport属性(那是CanvasItem的)——瞎猜API名→_ready运行时炸→场景初始化中断player=null→每帧死循环刷错误=渲染验证全部超时"Terminated"。**验证超时从来不是机器忙, 是我v167出厂货带病**。y-sort不依赖此属性(_update_depth_sort的sort_offset才是机制本体), 删。
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
+	# E35: 剪影遮罩视口——独立相机只渲outline层(角色), 透明底, 供后处理检测外缘
+	_mask_sv = SubViewport.new()
+	_mask_sv.size = sv.size
+	_mask_sv.transparent_bg = true
+	_mask_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_mask_sv)
+	_mask_cam = Camera3D.new()
+	_mask_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_mask_cam.size = 15.0
+	_mask_cam.cull_mask = 2  # E35: visibility_layers=2=bit1(值2)→遮罩相机cull_mask=2只渲outline层
+	_mask_sv.add_child(_mask_cam)
 	var blit := TextureRect.new()
 	blit.set_anchors_preset(Control.PRESET_FULL_RECT)
 	blit.stretch_mode = TextureRect.STRETCH_SCALE
@@ -166,6 +177,8 @@ func _ready() -> void:
 		# E21b(主人22:36批准色板档): 走grade.gdshader的OKLab最近色分支; LUT暂跳过(串接顺序=待代码检视议题, 不带病跑)
 		gm.shader = load("res://shaders/grade.gdshader")
 		gm.set_shader_parameter("palette_mode", 1)
+		gm.set_shader_parameter("mask_tex", _mask_sv.get_texture())  # E35: 剪影遮罩进色板后处理
+		gm.set_shader_parameter("mask_size", Vector2(_mask_sv.size))
 		gm.set_shader_parameter("dither", float(st.get("grade", {}).get("dither", 0.6)))
 		gm.set_shader_parameter("dark_sat", float(st.get("grade", {}).get("dark_sat", 0.85)))
 		gm.set_shader_parameter("danger_boost", float(st.get("grade", {}).get("danger_boost", 1.2)))
@@ -635,8 +648,17 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	bg.name = "HpBar"
 	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	u.bar_mat = barm
-	# E32e: 活体默认描边前移至此(旧挂点在_ready尾部, 但单位经demo/切磋路径动态spawn时描边漏挂=覆盖不全)
-	_attach_outline(u)
+	# E35: Inverted Hull壳停用(七版参数梯度=错路线内调参); 剪影描边接管, 壳保留代码供style.outline_mode=0回退
+	if int(style_cfg().get("outline_mode", 1)) == 0:
+		_attach_outline(u)
+	# E35剪影描边: 活体mesh进outline层(2)——遮罩相机只渲该层=白名单语义(进层即描边)
+	var stq35: Array = [u]
+	while not stq35.is_empty():
+		var nq35: Node = stq35.pop_back()
+		for cq35 in nq35.get_children():
+			stq35.append(cq35)
+		if nq35 is GeometryInstance3D and not String(nq35.name).begins_with("OL_"):
+			(nq35 as GeometryInstance3D).layers = 2  # E35: 4.7属性名=layers(探针get_property_list定案, 禁猜API再犯案入档)
 	var cp33: int = int(OS.get_environment("CHAR_PIXEL_OVERRIDE")) if OS.get_environment("CHAR_PIXEL_OVERRIDE") != "" else int(style_cfg().get("char_pixel", 1))
 	if cp33 == 3:
 		_pixelize_2d(u)  # E33: 活体默认3D→2D像素化(主人方案); env口=探针安全注入(禁动出厂文件规矩)
@@ -805,6 +827,9 @@ func _scene_spawned() -> bool:
 var _spawn_built := false
 
 var _outline_mats: Array = []  # E32: 所有描边材质(视野变时统一喂width_m)
+var _mask_sv: SubViewport = null       # E35: 剪影遮罩视口(只渲角色层)
+var _mask_cam: Camera3D = null
+var _sil_mat: ShaderMaterial = null
 
 func _attach_outline(host: Node) -> void:
 	# E32描边机制(主人方案): Inverted Hull壳——克隆host下每个mesh, 沿法线外扩1屏幕像素只画背面纯黑
@@ -1276,7 +1301,7 @@ func _physics_process(delta: float) -> void:
 		var e := float(fl["base"]) * (0.8 + 0.4 * randf())
 		fl["light"].light_energy = e
 		fl["mesh"].albedo_color = Color(1.0, 0.6, 0.2).lerp(Color(1.0, 0.85, 0.4), (e - 0.8 * float(fl["base"])) / (0.4 * float(fl["base"]) + 0.001))
-	if _grade_mat != null:
+	if _grade_mat != null and cam != null:
 		# E28j: 锚=相机屏幕位置整数化(与相机网格同坐标系统一); 所有grade材质持有者统一喂
 		var cam28: Vector3 = cam.position
 		var cg28 := Vector2(roundf(cam28.x * 270.0 / cam.size), roundf(cam28.z * 270.0 / cam.size * 0.8575))  # E33f动态密度
@@ -1356,6 +1381,9 @@ func _physics_process(delta: float) -> void:
 	cam.look_at(cam_p + Vector3(0, -0.857668, -0.514204), Vector3.UP)  # E28k沸腾总根: 相机网格+固定视线=两半同锁(v122本尊)
 	# E33f: 地面回静态水平面, 无每帧钉位
 	_update_foe_bars_2d()
+	if _mask_cam != null and cam != null:
+		_mask_cam.global_transform = cam.global_transform  # E35: 遮罩相机=主相机克隆(剪影对齐)
+		_mask_cam.size = cam.size
 	_update_outline_width()
 	_update_regions()
 	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
@@ -1562,7 +1590,10 @@ func _load_scene(sid: String) -> void:
 			mi.add_to_group("scene_obj")
 			mi.name = "bld_box" if float(sz[1]) > 1.5 else "prop_box"
 			if bool(pr.get("outline", false)):
-				_attach_outline(mi)  # E32白名单: 场景物opt-in描边
+				if int(style_cfg().get("outline_mode", 1)) == 0:
+					_attach_outline(mi)
+				else:
+					mi.layers = 2  # E35白名单: 进outline层=剪影描边opt-in
 			if bool(pr.get("pixel2d", false)):
 				_pixelize_2d(mi)  # E33白名单: 场景物opt-in 3D转2D
 			sv.add_child(mi)

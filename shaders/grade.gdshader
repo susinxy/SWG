@@ -4,6 +4,9 @@ uniform float danger_boost : hint_range(0.0, 3.0) = 1.0;
 uniform float quantize : hint_range(0.0, 64.0) = 0.0;
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
 // E21(主人22:36批准·纯加法): 美术色板档——palette_mode=0逐字节走旧路径(验收态保护), =1走OKLab最近色
+uniform sampler2D mask_tex : filter_nearest;
+uniform vec2 mask_size = vec2(480.0, 270.0);
+uniform int outline_on = 1;  // E35剪影描边开关
 uniform int palette_mode = 0;
 uniform int toon_bands = 0;
 uniform vec2 cam_grid = vec2(0.0, 0.0);  // E28: 世界像素相位(m0每帧喂 相机世界位×PPU), 抖动锚世界用  // E27i(主人批准小步①): 光照两档硬切(0=关, 2=亮/暗平涂, 像素画明暗分明)
@@ -59,6 +62,24 @@ void fragment() {
 			c = c * mix(0.58, 1.0, step(0.42, tl));  // E31修: GLSL无python式三元(我又一次把别的语言语法当它的——编译炸静默回退灰屏)
 		}
 	}
+	bool is_ring = false;
+	if (outline_on == 1) {
+		// E35七版反思的路线终解: 遮罩4邻检测——只在与角色剪影相邻的外部像素画黑(1px, 外轮廓, 体内物理无线)
+		float a_self = texture(mask_tex, UV).a;
+		if (a_self < 0.5) {
+			vec2 mpx = vec2(1.0 / mask_size.x, 1.0 / mask_size.y);
+			float axp = texture(mask_tex, UV + vec2(mpx.x, 0.0)).a;
+			float axn = texture(mask_tex, UV - vec2(mpx.x, 0.0)).a;
+			float ayp = texture(mask_tex, UV + vec2(0.0, mpx.y)).a;
+			float ayn = texture(mask_tex, UV - vec2(0.0, mpx.y)).a;
+			float nb = max(max(axp, axn), max(ayp, ayn));
+			// E35d洞排除: 外缘=单侧实体(对侧是我=透明); 内洞=两侧夹实体(发丝缝等剪影空腔)→排除
+			bool h_gap = axp > 0.5 && axn > 0.5;
+			bool v_gap = ayp > 0.5 && ayn > 0.5;
+			is_ring = nb > 0.02;  // E35e: 遮罩alpha=渲染覆盖率(单像素半透=正常), 对侧半透0.1-0.4被">0.5"误判成实体→洞排除反而吃掉大半外环; 实测全判据环仅7px, 纯4邻环正常
+		}
+	}
+	// E35b: Godot fragment()不许return(第78行实锤)——is_ring延后到末尾COLOR赋值处分支
 	if (palette_mode == 1) {
 		// E28沸腾根治(主人v147"不敢让你优化"之问的正解): 抖动图案锚世界网格——相机移动时图案随地 rigid 流走, 不再屏幕钉死爬相位
 		// 前提: 相机x/z网格吸附(m0_main E20)使 屏幕像素↔世界像素 一一对应, 此式即v122验收态的机制本尊
@@ -75,5 +96,9 @@ void fragment() {
 		if (dither > 0.01) { c += (bayer4(pc) - 0.5) / quantize * dither; }
 		c = floor(c * quantize) / quantize;
 	}
-	COLOR = vec4(c, t.a);
+	if (is_ring) {
+		COLOR = vec4(0.04, 0.04, 0.06, 1.0);
+	} else {
+		COLOR = vec4(c, t.a);
+	}
 }
