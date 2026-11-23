@@ -84,13 +84,20 @@ func _mk_label(t: String) -> Label:
 	l.text = t
 	return l
 
+func _sync_from_reality() -> void:
+	# E34f终正(主人v183"货不对版还在"三案): 此块曾误插进_on_cv_pick(open()里根本没有它)=四轮"修了个没被调用的函数"; 现抽为独立函数, open()必调
+	var cur_rm: String = RenderingServer.get_current_rendering_method()
+	_rm_opt.select(0 if cur_rm == "gl_compatibility" else 1)
+	_ls_opt.select(clampi(int(host._light_stage), 0, 4))
+	_cv_opt.select(0 if float(host.cam.size) >= 14.0 else (1 if float(host.cam.size) >= 11.0 else (2 if float(host.cam.size) >= 9.0 else 3)))
+	_sc_opt.select(1 if String(host._scene_id) == "bamboo" else 0)
+	_fs_chk.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+
 func _on_cv_pick(idx: int) -> void:
 	# E31d: 视野档进设置页(主人"改json太糙"解)——存settings即时生效
 	var vm: float = float([15.0, 12.0, 10.0, 8.0][idx])
 	var sc: Dictionary = host.load_settings()
-	# E34f(主人v175: 初始值≠游戏现状): 所有控件初始值改读**运行时真相**, 配置文件只做缺省兜底
-	var cur_rm: String = RenderingServer.get_current_rendering_method()
-	_rm_opt.selected = 0 if cur_rm == "gl_compatibility" else 1  # E35f(主人v177实锤): 探针定案返回值=mobile(非vulkan, 我猜的)——判"非compat即高配"
+
 	_ls_opt.selected = clampi(int(host._light_stage), 0, 4)
 	_cv_opt.selected = 0 if float(host.cam.size) >= 14.0 else (1 if float(host.cam.size) >= 11.0 else (2 if float(host.cam.size) >= 9.0 else 3))
 	_sc_opt.selected = 1 if String(host._scene_id) == "bamboo" else 0
@@ -116,6 +123,7 @@ func open() -> void:
 	# 正解: 删配置覆盖块, 全控件唯一真相源=运行时(配置只在save时作重启参数用)
 	_fs_chk.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	_info.text = "当前后端: " + RenderingServer.get_current_rendering_method()
+	_sync_from_reality()
 	panel.position = Vector2(maxi(8, (480 - 250) / 2), 40)
 	visible = true
 
