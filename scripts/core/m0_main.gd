@@ -468,6 +468,7 @@ func _pixelate_char_tex(nd) -> void:
 					var mv = mm.surface_get_material(si)
 					if mv is StandardMaterial3D:
 						var sm: StandardMaterial3D = mv.duplicate()
+						# E33g5: 降采样结果写回material_override(本体实际渲染材质)——旧版只改槽位材质(渲染时被override遮蔽, 白做)
 						if sm.albedo_texture != null and sm.albedo_texture.get_width() > 128:
 							var img: Image = sm.albedo_texture.get_image()
 							if img != null:
@@ -817,7 +818,10 @@ func _attach_outline(host: Node) -> void:
 		if nq is MeshInstance3D and not nq.name.begins_with("OL_"):
 			srcs.append(nq)
 	for src in srcs:
-		if src.mesh == null:
+		if src.mesh == null or src.mesh is PlaneMesh or src.mesh is QuadMesh:
+			continue  # E33g2: 血条quad不描边(旧版给条挂黑壳→档3条被黑框吞=名牌消失真身)
+		# E33g12(硬表面件乱插真身): 静态武器mesh(草叉/刀, 父级非Skeleton3D)挂壳→壳bind pose=本体静止, 壳单独摆T字=穿模蓝件; 只给蒙皮mesh描边(武器硬表面描边归白名单机制以后精做)
+		if not (src.get_parent() is Skeleton3D):
 			continue
 		var shell := MeshInstance3D.new()
 		shell.mesh = src.mesh
@@ -828,31 +832,56 @@ func _attach_outline(host: Node) -> void:
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_outline_mats.append(om)
 		shell.add_to_group("pixel2d")  # E33: 描边壳与本体同批量化
+		# E33g11(六代幽灵终局, 路径算术): src.skeleton=".."=src的父即骨骼; 壳挂src之下(深一层), 从壳看骨骼=".."——与src.skeleton天然一致(此前拼"../"反而多跳一层到bind pose团)
 		src.add_child(shell)
-		# E33d T字人修(主人v165: 描边壳蒙皮绑定断=bind pose T字第二人): skeleton路径是src的相对, shell深一层须补"../"
 		if String(src.skeleton) != "":
-			shell.skeleton = NodePath("../" + String(src.skeleton))
+			shell.skeleton = src.skeleton
 
 var _pixelized_mats: Array = []  # E33: 像素化材质引用(视野联动喂grid_m)
 
 func _pixelize_2d(host: Node) -> void:
-	# E33(主人方案: 活体默认/场景白名单): 3D→2D像素化=直接替换本体材质(顶点格量化+UV吸附采样)
+	# E33(主人方案: 活体默认/场景白名单): 3D→2D像素化=直接替换本体材质(UV吸附大色块+描边壳)
 	# 首版克隆壳路废——同体双mesh同深度Z-fighting, 本体永远赢=档3"无差别"真身
+	# E33g6遍历根=host自身(旧根是host.visual_root→只扫到骨骼子树, 武器/挂饰等host直属mesh全漏=蓝灰件乱插的真身)
 	var stq: Array = [host]
 	while not stq.is_empty():
 		var nq: Node = stq.pop_back()
 		for cq in nq.get_children():
 			stq.append(cq)
-		if nq is MeshInstance3D and nq.mesh != null and nq.material_override is StandardMaterial3D:
-			var sm: StandardMaterial3D = nq.material_override
+		if nq is MeshInstance3D and String(nq.name).begins_with("OL_"):
+			nq.visible = false  # E33g8: 旧描边壳隐藏(新OLPX同级壳接替), 防双壳
+		if nq is MeshInstance3D and nq.mesh != null and (nq.material_override is StandardMaterial3D or (nq.material_override == null and nq.mesh.get_surface_count() > 0 and nq.mesh.surface_get_material(0) is StandardMaterial3D)):
+			var sm: StandardMaterial3D = nq.material_override if nq.material_override != null else nq.mesh.surface_get_material(0)
 			if sm.albedo_texture == null:
-				continue
+				continue  # 纯色材质无纹理可量化, 跳过(描边仍生效)
+			# E33g3: override材质可能是被早期降采样污染的副本(山贼蓝幽灵衣)——纹理优先取槽位原材质(4096真衣)
+			if nq.material_override != null and nq.mesh.get_surface_count() > 0:
+				var slotm = nq.mesh.surface_get_material(0)
+				if slotm is StandardMaterial3D and (slotm as StandardMaterial3D).albedo_texture != null and (slotm as StandardMaterial3D).albedo_texture.get_width() > sm.albedo_texture.get_width():
+					sm = slotm
 			var pm := ShaderMaterial.new()
 			pm.shader = load("res://shaders/pixelize.gdshader")
+			# E33g9: 蒙皮声明走shader render_mode(见pixelize.gdshader)——ShaderMaterial无此属性(瞎猜当场现形)
+			pass  # E33g7修正: 本体ShaderMaterial蒙皮自动工作(引擎vertex前应用骨骼)——黑麻团真身=OLPX描边壳skeleton路径错一层(壳是Ch19的子, "../"只到Ch19不到Skeleton3D)
+			# E33g根因(主人v168"山贼绘制问题"实锤=蓝色幽灵): 纹理是材质属性不是mesh属性——共享mesh的模型(山贼/夜煞共用Ch19网格)用surface_get_material(0)取"槽位默认材质"(蓝幽灵色), 不是该实例自己的贴图→把山贼染成蓝灰还盖本体
+			# 正解=用即将被替换的本体材质sm自己的albedo_texture
 			pm.set_shader_parameter("char_tex", sm.albedo_texture)
+			pm.set_shader_parameter("uv_cells", 96.0)  # E33g13: 96格=细吸附, 色漂移(肩甲蓝块)减半而块感仍在(4096纹理粗吸附必然漂移, 能力边界已交底)
 			nq.set_meta("px_orig_mat", sm)
 			nq.material_override = pm
 			_pixelized_mats.append(pm)
+			# E33g2: 像素化本体配专属描边壳(pixelize+draw_line+cull_front, 同格量化外扩半格)
+			var olx := MeshInstance3D.new()
+			olx.mesh = nq.mesh
+			var olm := ShaderMaterial.new()
+			olm.shader = load("res://shaders/pixelize_line.gdshader")
+			olm.set_shader_parameter("grid_m", 1.5 * (cam.size / 270.0) if cam != null else 0.08)
+			olx.material_override = olm
+			olx.name = "OLPX_" + nq.name
+			olx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			nq.add_child(olx)  # E33g11: 壳挂本体下, skeleton照抄(同上算术)
+			if String(nq.skeleton) != "":
+				olx.skeleton = nq.skeleton
 # E33e事故链全清: sort_to_previous/sort_offset均非3D属性(瞎猜API名, 出厂带病+验证超时错怪机器=双错)——3D遮挡本应走深度缓冲, 病根在"竖面地面墙", 见E33f回滚
 
 func _update_outline_width() -> void:

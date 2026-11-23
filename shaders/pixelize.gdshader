@@ -1,16 +1,12 @@
 shader_type spatial;
 // E33 3D→2D像素化(主人方案: 活体默认/场景白名单)
-// 原理=屏幕像素格量化: 顶点级阶梯化(模型空间格=1屏幕像素世界宽)+片元级UV吸附采样
-// 直接替换本体材质(不克隆壳——同体双mesh深度Z-fighting是档3首版无差别的真身)
+// 原理=UV吸附采样: 每格取一个色=大色块平涂; 描边由pixelize_line壳负责
+// E33g10教训: 顶点量化/蒙皮声明全是弯路——ShaderMaterial用于蒙皮mesh引擎自动处理骨骼, 塌团真身另有他因(见m0_main E33g10注)
 render_mode unshaded;
 
 uniform sampler2D char_tex : filter_nearest;
-uniform float grid_m = 0.055;  // 顶点量化格(世界米, 引擎按视野喂=1屏幕像素)
-uniform float uv_cells = 64.0;  // UV量化格数(2048贴图→64格≈每格32源像素, 匹配角色屏宽)
-
-void vertex() {
-	VERTEX = floor(VERTEX / grid_m + vec3(0.5)) * grid_m;
-}
+uniform float grid_m = 0.055;
+uniform float uv_cells = 48.0;
 
 void fragment() {
 	vec2 uvq = (floor(UV * uv_cells) + vec2(0.5)) / uv_cells;
