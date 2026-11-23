@@ -1623,6 +1623,10 @@ func _load_scene(sid: String) -> void:
 			mi.mesh = bm
 			var mat := StandardMaterial3D.new()
 			mat.albedo_color = Color(float(col[0]), float(col[1]), float(col[2]))
+			# E35q(主人v188"立面暗带随移动滑动"定案): 高光=视线方向函数, 相机随角色走→高光带扫过立面; 与投影影开关无关(档3也中), 兼容路llvmpipe高光弱故容器复现不出——像素世界铁律: 道具无高光(rough1+specular关), 立体感只靠光比与色板
+			mat.roughness = 1.0
+			mat.metallic = 0.0
+			mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			mi.material_override = mat
 			mi.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
 			mi.add_to_group("scene_obj")
