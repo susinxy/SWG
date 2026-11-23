@@ -899,7 +899,8 @@ func _update_outline_width() -> void:
 	# 1屏幕像素的世界宽 = 垂直视野米 / 画布高270(正交无透视, 全画布恒定)
 	if _outline_mats.is_empty():
 		return
-	var w_m: float = 2.0 * cam.size / 270.0 if cam != null else 0.11  # E32e: 5px实测描边粗(角色显胖), 回2px——描边存在感靠T25闸保底, 粗细主人实机定
+	# E33h(主人v171实机判"描边比截图粗"): 截图=近景特写(角色100px), 实机=默认视线(角色31px)——2px世界宽在近景显细在实机显粗(占角色1/15=糊边)。描边按实机维度: 1px外扩+0.35半像素余量(法线外扩斜向投影损耗)
+	var w_m: float = 1.35 * cam.size / 270.0 if cam != null else 0.075
 	if not _pixelized_mats.is_empty():
 		var gm33: float = cam.size / 270.0 if cam != null else 0.055
 		for pm33 in _pixelized_mats:
