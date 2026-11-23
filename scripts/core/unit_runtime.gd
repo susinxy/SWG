@@ -24,7 +24,7 @@ var state: int = IDLE
 var prev_state: int = IDLE
 var state_t := 0.0
 var move_target := Vector3.ZERO
-var facing := Vector2(0.0, -1.0)
+var facing := Vector2(0.0, 1.0)  # E34b(主人指令): 开局默认朝南=面向镜头(验证看正面图; 游戏开场人物面向玩家)
 var visual_root: Node3D = null  # 骨骼场景整体旋转用(骨+皮+武器锚点同步转), 缺省回退 body_mesh
 var visual_yaw_offset := 0.0    # 资产前向轴补丁(表域 visual_yaw 传入)
 var velocity2 := Vector2.ZERO

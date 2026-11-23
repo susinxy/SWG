@@ -900,7 +900,7 @@ func _update_outline_width() -> void:
 	if _outline_mats.is_empty():
 		return
 	# E33h(主人v171实机判"描边比截图粗"): 截图=近景特写(角色100px), 实机=默认视线(角色31px)——2px世界宽在近景显细在实机显粗(占角色1/15=糊边)。描边按实机维度: 1px外扩+0.35半像素余量(法线外扩斜向投影损耗)
-	var w_m: float = 1.35 * cam.size / 270.0 if cam != null else 0.075
+	var w_m: float = 1.0 * cam.size / 270.0 if cam != null else 0.055  # E34b(主人v173): 再细一档=1px整
 	if not _pixelized_mats.is_empty():
 		var gm33: float = cam.size / 270.0 if cam != null else 0.055
 		for pm33 in _pixelized_mats:
@@ -1284,7 +1284,7 @@ func _physics_process(delta: float) -> void:
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
 		_ui(legend_label)
-		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F8=光影档   F2=设置   F11=全屏"
+		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F8=光影档   F2=设置   F10=实机截图   F11=全屏"
 		legend_label.position = Vector2(12, 10)
 		legend_label.modulate = Color(1, 1, 1, 0.72)
 		add_child(legend_label)
@@ -1448,6 +1448,12 @@ func _apply_light_stage() -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10:
+		# E34实机自截图(主人点破"截图路≠出厂路"的闭环): F10把当前帧存到exe同目录realshot.png——同步盘自动飞回Linux侧, 视觉结论以高配实机图为准
+		var shot := get_viewport().get_texture().get_image()
+		var shot_path := OS.get_executable_path().get_base_dir() + "/realshot.png"
+		var err := shot.save_png(shot_path)
+		ir.show_feedback("实机截图已存(同步盘回传): %s" % ("OK" if err == OK else "失败%d" % err))
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
 		var fm := not (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fm else DisplayServer.WINDOW_MODE_WINDOWED)
