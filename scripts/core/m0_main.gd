@@ -902,6 +902,18 @@ func _attach_outline(host: Node) -> void:
 
 var _pixelized_mats: Array = []  # E33: 像素化材质引用(视野联动喂grid_m)
 
+func _pixelize_2d_flat(mi: MeshInstance3D) -> void:
+	# E35p: 白名单场景物的像素化——纯色材质版(每面吸附到最近板色, 保留明暗面数但去掉连续渐变)
+	if mi.material_override is StandardMaterial3D:
+		var src: StandardMaterial3D = mi.material_override
+		var dup := src.duplicate() as StandardMaterial3D
+		var c: Color = dup.albedo_color
+		# 面明暗由光照给, 材质保持原色; 渐变压制=roughness1+specular0(像素面平坦)
+		dup.roughness = 1.0
+		dup.metallic = 0.0
+		dup.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		mi.material_override = dup
+
 func _pixelize_2d(host: Node) -> void:
 	# E33(主人方案: 活体默认/场景白名单): 3D→2D像素化=直接替换本体材质(UV吸附大色块+描边壳)
 	# 首版克隆壳路废——同体双mesh同深度Z-fighting, 本体永远赢=档3"无差别"真身
@@ -1620,6 +1632,9 @@ func _load_scene(sid: String) -> void:
 					_attach_outline(mi)
 				else:
 					mi.layers = 2  # E35白名单: 进outline层=剪影描边opt-in
+			# E35p(主人v186"两个红圈只治了一个"复盘): 白名单物同时是像素化白名单——纯色材质在_pixelize_2d里被"无纹理跳过"挡住, 破例走色板吸附(立体面数不变, 每面塌成一块=2D味)
+			if bool(pr.get("pixel2d", false)) or bool(pr.get("outline", false)):
+				_pixelize_2d_flat(mi)
 			if bool(pr.get("pixel2d", false)):
 				_pixelize_2d(mi)  # E33白名单: 场景物opt-in 3D转2D
 			sv.add_child(mi)
