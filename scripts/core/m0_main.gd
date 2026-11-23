@@ -70,9 +70,10 @@ func _build_lights() -> void:
 	var preset: Dictionary = st.get("light_presets", {}).get(String(st.get("time_of_day", "day")), {})
 	var sun := DirectionalLight3D.new()
 	_sun_ref = sun  # E19c: F8光影档需引用
-	sun.rotation_degrees = Vector3(-50, 35, 0)
+	sun.rotation_degrees = Vector3(-58, 50, 0)  # E35o2同步(建灯处与_apply_light_stage一致)
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
+	sun.shadow_bias = 0.02  # E35o(主人v185红圈案): 1px级像素网格下默认shadow_bias把薄影整体吞掉→建筑明暗差被抹平(棕楼顶侧同色=立体感消失真身, mobile实测差仅0.03); 降偏置让影回来
 	if sun.shadow_enabled:
 		print("SHADOWMAP ON (实机验证模式)")
 	sun.light_energy = float(preset.get("sun_energy", 0.9))
@@ -260,7 +261,7 @@ func _ready() -> void:
 	env.background_color = Color(0.55, 0.65, 0.72)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.6, 0.62, 0.6)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.45  # E35o(主人v185"立方体失去立体感"根因): 环境光0.7把明暗差洗平(顶/侧仅差0.03, 色板吸附后塌成同色)——降环境光拉方向光, 立体感=光比不是贴图
 	we.environment = env
 	sv.add_child(we)
 	_build_lights()
@@ -1492,8 +1493,8 @@ func _apply_light_stage() -> void:
 	var smap := _light_stage == 1 or _light_stage == 2
 	if _sun_ref != null:
 		_sun_ref.light_color = Color(0.55, 0.62, 0.85) if night else Color(1.0, 0.96, 0.88)
-		_sun_ref.light_energy = 0.55 if night else 1.0
-		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-35, 55, 0)
+		_sun_ref.light_energy = 0.55 if night else 1.25  # E35o: 白天方向光1.0→1.25配0.45环境光=明暗比~2.7x
+		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-58, 50, 0)  # E35o2: 俯角35→58度——低太阳下顶面与侧向相机面同受光(dot都大)明暗拉不开; 高太阳顶亮侧暗=像素等距世界的立体铁律
 		_sun_ref.shadow_enabled = smap
 		if smap:
 			_sun_ref.shadow_opacity = 0.62
