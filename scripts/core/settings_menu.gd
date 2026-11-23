@@ -38,6 +38,7 @@ func _ready() -> void:
 	for i in RM_LABELS.size():
 		_rm_opt.add_item(RM_LABELS[i], i)
 	box.add_child(_rm_opt)
+	box.add_child(_mk_label("引擎实际渲染: %s" % RenderingServer.get_current_rendering_method()))
 	box.add_child(_mk_label("视野(人物大小):"))
 	_cv_opt = OptionButton.new()
 	# E31e修(主人实机抓到): 旧索引表达式int((15-cvi)/3)把10m档算成1=重复"12m·推荐"且丢10m——改循环位直取, 索引错配结构性不可能
