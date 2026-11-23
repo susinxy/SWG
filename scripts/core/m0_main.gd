@@ -725,6 +725,7 @@ func _equip_real_sword(u) -> bool:
 	var sw := MeshInstance3D.new()
 	sw.mesh = mesh
 	att.add_child(sw)
+	sw.layers = 2  # E35g(主人v178"女剑士没描边"): 剑mesh晚于进层循环出生=漏网layers=1→遮罩无剑→剑周围描边断开; 出生即进层, 不靠事后扫
 	sw.transform = hr.affine_inverse() * T_sk
 	var smc: Dictionary = style_cfg().get("sword_material", {})
 	if not smc.is_empty():
