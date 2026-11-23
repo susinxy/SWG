@@ -89,7 +89,7 @@ func _on_cv_pick(idx: int) -> void:
 	var sc: Dictionary = host.load_settings()
 	# E34f(主人v175: 初始值≠游戏现状): 所有控件初始值改读**运行时真相**, 配置文件只做缺省兜底
 	var cur_rm: String = RenderingServer.get_current_rendering_method()
-	_rm_opt.selected = 1 if cur_rm == "vulkan" else 0
+	_rm_opt.selected = 0 if cur_rm == "gl_compatibility" else 1  # E35f(主人v177实锤): 探针定案返回值=mobile(非vulkan, 我猜的)——判"非compat即高配"
 	_ls_opt.selected = clampi(int(host._light_stage), 0, 4)
 	_cv_opt.selected = 0 if float(host.cam.size) >= 14.0 else (1 if float(host.cam.size) >= 11.0 else (2 if float(host.cam.size) >= 9.0 else 3))
 	_sc_opt.selected = 1 if String(host._scene_id) == "bamboo" else 0
