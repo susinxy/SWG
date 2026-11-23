@@ -900,7 +900,8 @@ func _update_outline_width() -> void:
 	if _outline_mats.is_empty():
 		return
 	# E33h(主人v171实机判"描边比截图粗"): 截图=近景特写(角色100px), 实机=默认视线(角色31px)——2px世界宽在近景显细在实机显粗(占角色1/15=糊边)。描边按实机维度: 1px外扩+0.35半像素余量(法线外扩斜向投影损耗)
-	var w_m: float = 1.0 * cam.size / 270.0 if cam != null else 0.055  # E34b(主人v173): 再细一档=1px整
+	# E34d(主人v174"厚描边盔甲"判): 法线外扩1px在斜俯视下轮廓带≈1.5-2px宽+本体深色衣=黑带与身体连成一片像盔甲; 收0.6px=屏幕半像素带, 黑线独立成线不吃身体
+	var w_m: float = 0.6 * cam.size / 270.0 if cam != null else 0.033
 	if not _pixelized_mats.is_empty():
 		var gm33: float = cam.size / 270.0 if cam != null else 0.055
 		for pm33 in _pixelized_mats:
