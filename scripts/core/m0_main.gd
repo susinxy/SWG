@@ -169,6 +169,8 @@ func _ready() -> void:
 	_mask_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_mask_sv)
 	_mask_cam = Camera3D.new()
+	# E35m(主人实机realmask.png铁证): 遮罩背景=主世界天空色非品红——viewport挂WorldEnvironment在mobile下不生效(继承主world), 全屏被判"实体"→外环永不可见; 正解=环境直挂相机(Camera3D.environment=该相机权威覆盖)
+	_mask_cam.environment = menv
 	_mask_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_mask_cam.size = 15.0
 	_mask_cam.cull_mask = 2  # E35: visibility_layers=2=bit1(值2)→遮罩相机cull_mask=2只渲outline层
