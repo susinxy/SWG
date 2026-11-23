@@ -454,29 +454,29 @@ func _apply_char_pixel(nd) -> void:
 				sm.transparency_alpha_scissor_threshold = 0.5
 
 func _pixelate_char_tex(nd) -> void:
-	# E31 病根①(主人指定正面诊断实锤): 角色纹理2048px连续细节压到50px屏幕=采样碎噪(头发糊块/皮肤噪点/金属脏斑的真身)
-	# 解法=纹理一次性降采样到128px(像素预算匹配)+nearest——业界"贴图分辨率≈屏幕预算"的3D像素化标准做法
+	# E31 病根①: 角色纹理降采样128+nearest
+	# E33g16b(诚实账): 磁盘b_char_0与override纹理同源(蓝灰甲)——"棕衣"是v135换装前旧山贼的记忆, 新barbarian资产本就蓝灰, 降采样不改变颜色
+	# ⚠️但g16"原地改override纹理"是危险写法(override若与他处共享引用=一损全损)——回退g15的duplicate隔离路, 颜色真相不变
 	var stq: Array = [nd]
 	while not stq.is_empty():
 		var nq: Node = stq.pop_back()
 		for cq in nq.get_children():
 			stq.append(cq)
-		if nq is MeshInstance3D:
-			var mm: Mesh = nq.mesh
-			if mm != null:
-				for si in mm.get_surface_count():
-					var mv = mm.surface_get_material(si)
-					if mv is StandardMaterial3D:
-						var sm: StandardMaterial3D = mv.duplicate()
-						# E33g5: 降采样结果写回material_override(本体实际渲染材质)——旧版只改槽位材质(渲染时被override遮蔽, 白做)
-						if sm.albedo_texture != null and sm.albedo_texture.get_width() > 128:
-							var img: Image = sm.albedo_texture.get_image()
-							if img != null:
-								img.convert(Image.FORMAT_RGBA8)
-								img.resize(128, 128, Image.INTERPOLATE_LANCZOS)
-								sm.albedo_texture = ImageTexture.create_from_image(img)
-						sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-						nq.material_override = sm
+		if nq is MeshInstance3D and nq.mesh != null:
+			var cur = nq.material_override
+			if cur == null and nq.mesh.get_surface_count() > 0:
+				cur = nq.mesh.surface_get_material(0)
+			if cur is StandardMaterial3D:
+				var sm: StandardMaterial3D = cur
+				var dup: StandardMaterial3D = sm.duplicate()
+				if dup.albedo_texture != null and dup.albedo_texture.get_width() > 128:
+					var img: Image = dup.albedo_texture.get_image()
+					if img != null:
+						img.convert(Image.FORMAT_RGBA8)
+						img.resize(128, 128, Image.INTERPOLATE_LANCZOS)
+						dup.albedo_texture = ImageTexture.create_from_image(img)
+				dup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+				nq.material_override = dup
 
 func _harpen_models() -> void:
 	# E31: 全部单位(含玩家)角色纹理像素化(2048→128+nearest)——正面诊断实锤的碎噪主源
@@ -819,10 +819,16 @@ func _attach_outline(host: Node) -> void:
 			srcs.append(nq)
 	for src in srcs:
 		if src.mesh == null or src.mesh is PlaneMesh or src.mesh is QuadMesh:
-			continue  # E33g2: 血条quad不描边(旧版给条挂黑壳→档3条被黑框吞=名牌消失真身)
-		# E33g12(硬表面件乱插真身): 静态武器mesh(草叉/刀, 父级非Skeleton3D)挂壳→壳bind pose=本体静止, 壳单独摆T字=穿模蓝件; 只给蒙皮mesh描边(武器硬表面描边归白名单机制以后精做)
-		if not (src.get_parent() is Skeleton3D):
+			continue  # E33g2: 血条quad不描边
+		# E33g17(壳挂点终局): 壳必须与src同级(骨骼src的父=壳的父), skeleton照抄src.skeleton天然正确;
+		# 旧挂src之下时路径算术多一层(../..)在Godot相对路径解析里反而指偏→bind pose黑团(壳开壳关对比实锤: 壳开=2300px黑麻团)
+		var shp: Node = src.get_parent()
+		if shp == null:
 			continue
+		if not (shp is Skeleton3D) and not (src.get_parent() is Node3D):
+			continue
+		if not (shp is Skeleton3D):
+			continue  # 蒙皮mesh才描边(武器硬表面件走白名单以后精做)
 		var shell := MeshInstance3D.new()
 		shell.mesh = src.mesh
 		var om := ShaderMaterial.new()
@@ -832,10 +838,12 @@ func _attach_outline(host: Node) -> void:
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_outline_mats.append(om)
 		shell.add_to_group("pixel2d")  # E33: 描边壳与本体同批量化
-		# E33g11(六代幽灵终局, 路径算术): src.skeleton=".."=src的父即骨骼; 壳挂src之下(深一层), 从壳看骨骼=".."——与src.skeleton天然一致(此前拼"../"反而多跳一层到bind pose团)
-		src.add_child(shell)
+		# E33g19根因终案(红壳实验实锤): 描边壳是**新场景节点**——Godot蒙皮要求节点显式skin引用, 只设skeleton不够; 且新节点默认skin=null→bind pose。正解=照抄src的skin引用+同级挂+骨骼照抄
+		shp.add_child(shell)
 		if String(src.skeleton) != "":
 			shell.skeleton = src.skeleton
+		if src.skin != null:
+			shell.skin = src.skin
 
 var _pixelized_mats: Array = []  # E33: 像素化材质引用(视野联动喂grid_m)
 
@@ -879,9 +887,12 @@ func _pixelize_2d(host: Node) -> void:
 			olx.material_override = olm
 			olx.name = "OLPX_" + nq.name
 			olx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			nq.add_child(olx)  # E33g11: 壳挂本体下, skeleton照抄(同上算术)
-			if String(nq.skeleton) != "":
-				olx.skeleton = nq.skeleton
+			if nq.get_parent() != null:
+				nq.get_parent().add_child(olx)  # E33g19: 同级挂+骨骼/skin双照抄(蒙皮三件套)
+				if String(nq.skeleton) != "":
+					olx.skeleton = nq.skeleton
+				if nq.skin != null:
+					olx.skin = nq.skin
 # E33e事故链全清: sort_to_previous/sort_offset均非3D属性(瞎猜API名, 出厂带病+验证超时错怪机器=双错)——3D遮挡本应走深度缓冲, 病根在"竖面地面墙", 见E33f回滚
 
 func _update_outline_width() -> void:
