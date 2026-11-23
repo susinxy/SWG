@@ -112,14 +112,9 @@ func _on_scene_pick(idx: int) -> void:
 	host._apply_light_stage()
 
 func open() -> void:
-	var sc: Dictionary = host.load_settings()
-	_sc_opt.selected = 1 if String(sc.get("scene", "training")) == "bamboo" else 0
-	var cvm := float(sc.get("cam_view_m", 15.0))
-	_cv_opt.selected = 0 if cvm >= 14.0 else (1 if cvm >= 11.0 else (2 if cvm >= 9.0 else 3))
-	var rm := String(sc.get("rendering_mode", RM_NAMES[0]))
-	_rm_opt.select(0 if rm != RM_NAMES[1] else 1)
-	_ls_opt.select(clampi(int(sc.get("light_stage", 1)), 0, 4))
-	_fs_chk.button_pressed = bool(sc.get("fullscreen", false))
+	# E35j(主人v181"货不对板说了好几轮依然存在"真身): 本函数前半段读运行时真相(对), 后半段旧代码读配置默认值(错)且后执行覆盖——修了前半没修后半=四轮白修
+	# 正解: 删配置覆盖块, 全控件唯一真相源=运行时(配置只在save时作重启参数用)
+	_fs_chk.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	_info.text = "当前后端: " + RenderingServer.get_current_rendering_method()
 	panel.position = Vector2(maxi(8, (480 - 250) / 2), 40)
 	visible = true

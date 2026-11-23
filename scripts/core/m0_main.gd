@@ -364,6 +364,8 @@ func _ready() -> void:
 				dbg += "player:%d可见mesh; " % mc2
 		print("DIAG ", dbg)
 	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
+	await get_tree().create_timer(2.0).timeout
+	_dump_diag()  # E35k: 启动2秒后自动回传三件套(主人免操作)
 	if OS.get_environment("AI_DEBUG") != "" and player != null:
 		await get_tree().create_timer(10.0).timeout
 		print("DBG_PLAYER hp=", player.hp, " state=", player.state, " pos=", player.global_position)
@@ -497,6 +499,23 @@ func _pixelate_char_tex(nd) -> void:
 						dup.albedo_texture = ImageTexture.create_from_image(img)
 				dup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 				nq.material_override = dup
+
+func _dump_diag() -> void:
+	# E35k实机地面真相三件套(主人v181"货不对板依然存在"后升级): 截图+遮罩图+诊断txt, 启动自动一次+F10随时补, 同步盘飞回后远程直判"遮罩里有没有角色"
+	var base := OS.get_executable_path().get_base_dir()
+	var shot := get_viewport().get_texture().get_image()
+	shot.save_png(base + "/realshot.png")
+	if _mask_sv != null:
+		_mask_sv.get_texture().get_image().save_png(base + "/realmask.png")
+	var diag := "renderer=%s\noutline_mode=%s\npalette_mode=%s\ncam_size=%s\nplayer_pos=%s\n" % [
+		RenderingServer.get_current_rendering_method(),
+		str(style_cfg().get("outline_mode", 1)),
+		str(style_cfg().get("palette_mode", 0)),
+		str(cam.size if cam != null else -1),
+		str(player.global_position.round() if player != null else Vector3.ZERO)]
+	var df := FileAccess.open(base + "/realdiag.txt", FileAccess.WRITE)
+	df.store_string(diag)
+	df.close()
 
 func _harpen_models() -> void:
 	# E31: 全部单位(含玩家)角色纹理像素化(2048→128+nearest)——正面诊断实锤的碎噪主源
@@ -1486,11 +1505,7 @@ func _apply_light_stage() -> void:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10:
-		# E34实机自截图(主人点破"截图路≠出厂路"的闭环): F10把当前帧存到exe同目录realshot.png——同步盘自动飞回Linux侧, 视觉结论以高配实机图为准
-		var shot := get_viewport().get_texture().get_image()
-		var shot_path := OS.get_executable_path().get_base_dir() + "/realshot.png"
-		var err := shot.save_png(shot_path)
-		ir.show_feedback("实机截图已存(同步盘回传): %s" % ("OK" if err == OK else "失败%d" % err))
+		_dump_diag()
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
 		var fm := not (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fm else DisplayServer.WINDOW_MODE_WINDOWED)
