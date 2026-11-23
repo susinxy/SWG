@@ -87,6 +87,12 @@ func _on_cv_pick(idx: int) -> void:
 	# E31d: 视野档进设置页(主人"改json太糙"解)——存settings即时生效
 	var vm: float = float([15.0, 12.0, 10.0, 8.0][idx])
 	var sc: Dictionary = host.load_settings()
+	# E34f(主人v175: 初始值≠游戏现状): 所有控件初始值改读**运行时真相**, 配置文件只做缺省兜底
+	var cur_rm: String = RenderingServer.get_current_rendering_method()
+	_rm_opt.selected = 1 if cur_rm == "vulkan" else 0
+	_ls_opt.selected = clampi(int(host._light_stage), 0, 4)
+	_cv_opt.selected = 0 if float(host.cam.size) >= 14.0 else (1 if float(host.cam.size) >= 11.0 else (2 if float(host.cam.size) >= 9.0 else 3))
+	_sc_opt.selected = 1 if String(host._scene_id) == "bamboo" else 0
 	sc["cam_view_m"] = vm
 	host.save_settings(sc)
 	# 即时生效: 直接改相机size(正交size=垂直视野米数)

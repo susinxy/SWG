@@ -7,6 +7,7 @@ uniform vec4 line_color = vec4(0.04, 0.04, 0.06, 1.0);
 
 void vertex() {
 	VERTEX += NORMAL * grid_m * 1.6;
+	POSITION.z += 0.0002 * POSITION.w;  // E34e: 同深度后推(接缝黑线消除)
 }
 
 void fragment() {

@@ -9,6 +9,8 @@ uniform vec4 line_color = vec4(0.04, 0.04, 0.06, 1.0);
 
 void vertex() {
 	VERTEX += NORMAL * width_m;
+	// E34e(主人v175"大腿与身体接缝处描边"): Inverted Hull经典缺陷=凹陷接缝露壳内壁; 业界标准解=壳深度后推(clip空间z+εw, 与距离无关的常量后推)→壳被身体遮挡, 仅超出剪影的外环可见
+	POSITION.z += 0.0002 * POSITION.w;
 }
 
 void fragment() {
