@@ -64,19 +64,17 @@ void fragment() {
 	}
 	bool is_ring = false;
 	if (outline_on == 1) {
-		// E35七版反思的路线终解: 遮罩4邻检测——只在与角色剪影相邻的外部像素画黑(1px, 外轮廓, 体内物理无线)
-		float a_self = texture(mask_tex, UV).a;
-		if (a_self < 0.5) {
-			vec2 mpx = vec2(1.0 / mask_size.x, 1.0 / mask_size.y);
-			float axp = texture(mask_tex, UV + vec2(mpx.x, 0.0)).a;
-			float axn = texture(mask_tex, UV - vec2(mpx.x, 0.0)).a;
-			float ayp = texture(mask_tex, UV + vec2(0.0, mpx.y)).a;
-			float ayn = texture(mask_tex, UV - vec2(0.0, mpx.y)).a;
-			float nb = max(max(axp, axn), max(ayp, ayn));
-			// E35d洞排除: 外缘=单侧实体(对侧是我=透明); 内洞=两侧夹实体(发丝缝等剪影空腔)→排除
-			bool h_gap = axp > 0.5 && axn > 0.5;
-			bool v_gap = ayp > 0.5 && ayn > 0.5;
-			is_ring = nb > 0.02;  // E35e: 遮罩alpha=渲染覆盖率(单像素半透=正常), 对侧半透0.1-0.4被">0.5"误判成实体→洞排除反而吃掉大半外环; 实测全判据环仅7px, 纯4邻环正常
+		// E35h哨兵法(主人v179"高配有描边低配没有"定案): 遮罩弃alpha依赖——GL兼容渲染器离屏帧缓冲alpha通道在不同Windows驱动不可靠(Vulkan总保留/我的容器Mesa有alpha故测不出), RGB全渲染器保真
+		// 实体=与品红哨兵色距离>0.15; 环=我非实体且4邻有实体(1px外轮廓, 体内物理无线)
+		vec3 SENT = vec3(1.0, 0.0, 1.0);
+		vec2 mpx = vec2(1.0 / mask_size.x, 1.0 / mask_size.y);
+		float d_self = distance(texture(mask_tex, UV).rgb, SENT);
+		if (d_self < 0.15) {
+			float dp = distance(texture(mask_tex, UV + vec2(mpx.x, 0.0)).rgb, SENT);
+			float dn = distance(texture(mask_tex, UV - vec2(mpx.x, 0.0)).rgb, SENT);
+			float du = distance(texture(mask_tex, UV + vec2(0.0, mpx.y)).rgb, SENT);
+			float dd = distance(texture(mask_tex, UV - vec2(0.0, mpx.y)).rgb, SENT);
+			is_ring = max(max(dp, dn), max(du, dd)) > 0.15;
 		}
 	}
 	// E35b: Godot fragment()不许return(第78行实锤)——is_ring延后到末尾COLOR赋值处分支

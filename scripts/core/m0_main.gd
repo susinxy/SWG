@@ -158,7 +158,14 @@ func _ready() -> void:
 	# E35: 剪影遮罩视口——独立相机只渲outline层(角色), 透明底, 供后处理检测外缘
 	_mask_sv = SubViewport.new()
 	_mask_sv.size = sv.size
-	_mask_sv.transparent_bg = true
+	# E35h(主人v179"高配有描边低配没有"): 遮罩弃透明底alpha——GL兼容渲染器的离屏帧缓冲alpha通道在不同驱动上不可靠(Vulkan总保留, 我的容器Mesa有alpha故测不出), 改颜色哨兵法: 纯品红清屏, "非品红=实体", RGB三渲染器全保真
+	_mask_sv.transparent_bg = false
+	var menv := Environment.new()
+	menv.background_mode = Environment.BG_COLOR
+	menv.background_color = Color(1.0, 0.0, 1.0)
+	var mwe := WorldEnvironment.new()
+	mwe.environment = menv
+	_mask_sv.add_child(mwe)
 	_mask_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_mask_sv)
 	_mask_cam = Camera3D.new()
