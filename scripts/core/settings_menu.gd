@@ -94,16 +94,11 @@ func _sync_from_reality() -> void:
 	_fs_chk.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 
 func _on_cv_pick(idx: int) -> void:
-	# E31d: 视野档进设置页(主人"改json太糙"解)——存settings即时生效
+	# E35n(主人v184: 选12m后重开F2仍显示15m): 本函数曾被E34f块误插三行"用旧cam.size回写下拉"——选12m时回调先按15m旧值把下拉拨回, 显示永远停在上一档; 残留删除, 下拉显示唯一归_sync_from_reality管
 	var vm: float = float([15.0, 12.0, 10.0, 8.0][idx])
 	var sc: Dictionary = host.load_settings()
-
-	_ls_opt.selected = clampi(int(host._light_stage), 0, 4)
-	_cv_opt.selected = 0 if float(host.cam.size) >= 14.0 else (1 if float(host.cam.size) >= 11.0 else (2 if float(host.cam.size) >= 9.0 else 3))
-	_sc_opt.selected = 1 if String(host._scene_id) == "bamboo" else 0
 	sc["cam_view_m"] = vm
 	host.save_settings(sc)
-	# 即时生效: 直接改相机size(正交size=垂直视野米数)
 	host.cam.size = vm
 
 func _on_scene_pick(idx: int) -> void:
@@ -146,7 +141,10 @@ func _on_apply() -> void:
 		var args: Array = []
 		if exe != "" and exe != "godot":
 			args = ["--rendering-method", want_rm]
-			var err := OS.execute(exe, args, [], false)
+			# E35n(主人v184: 切换渲染器后老窗口不关): OS.execute非阻塞=新进程起了但老进程继续跑(双开); 正解=先落盘, 起新进程立即quit
+			# E35n双开根治(主人v184): 老进程quit在前、新进程2秒后起——时序隔离双窗
+			var inner := "ping 127.0.0.1 -n 3 > nul & start \"\" \"" + exe + "\" " + " ".join(args)
+			var err := OS.execute("cmd", ["/c", "start", "", "cmd", "/c", inner], [], false)
 			if err == OK or err == ERR_UNAUTHORIZED or err == ERR_CANT_CREATE:
 				get_tree().quit()
 				return
@@ -194,7 +192,8 @@ func _revert_compat() -> void:
 	host.save_settings(sc)
 	var exe2 := OS.get_executable_path()
 	if exe2 != "" and exe2 != "godot":
-		OS.execute(exe2, ["--rendering-method", RM_NAMES[0]], [], false)
+		var inner2 := "ping 127.0.0.1 -n 3 > nul & start \"\" \"" + exe2 + "\" --rendering-method " + RM_NAMES[0]
+		OS.execute("cmd", ["/c", "start", "", "cmd", "/c", inner2], [], false)
 	get_tree().quit()
 
 func _process(delta: float) -> void:
