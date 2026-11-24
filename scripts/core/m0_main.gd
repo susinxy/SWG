@@ -367,8 +367,9 @@ func _ready() -> void:
 				dbg += "player:%d可见mesh; " % mc2
 		print("DIAG ", dbg)
 	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
-	await get_tree().create_timer(2.0).timeout
-	_dump_diag()  # E35k: 启动2秒后自动回传三件套(主人免操作)
+	if "--restart" not in " ".join(OS.get_cmdline_user_args()):
+		await get_tree().create_timer(2.0).timeout
+		_dump_diag()  # E35k: 启动2秒后自动回传三件套; --restart(渲染器重启)跳过提速
 	if OS.get_environment("AI_DEBUG") != "" and player != null:
 		await get_tree().create_timer(10.0).timeout
 		print("DBG_PLAYER hp=", player.hp, " state=", player.state, " pos=", player.global_position)
