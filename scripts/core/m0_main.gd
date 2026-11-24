@@ -75,9 +75,9 @@ func _build_lights() -> void:
 	sun.rotation_degrees = Vector3(-58, 50, 0)  # E35o2同步(建灯处与_apply_light_stage一致)
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
-	sun.shadow_bias = 0.02  # E35o(主人v185红圈案): 1px级像素网格下默认shadow_bias把薄影整体吞掉→建筑明暗差被抹平(棕楼顶侧同色=立体感消失真身, mobile实测差仅0.03); 降偏置让影回来
+	# E35v(主人v192"问题依旧"否决影距假设后重诊): 病根嫌疑=我自己0.02的bias(默认0.1)——bias过低=自影噪点(acne), 且acne图案随影texel滑过立面="干净暗带随移动滑动"完美吻合; v186已用俯角把明暗立体感正解解决, bias无需再压低——回默认0.1(探针实测默认值, 禁猜)
 	# E35t(四张F10 diff定案): 默认max_distance40m+fade0.7=28米外影子淡出——玩家走动楼进出淡出带→立面影覆盖0%↔69%跳变("三态暗带"真身); 训练场44m全图影距覆盖+淡出推到95%
-	sun.directional_shadow_max_distance = 70.0
+	# E35u: 影距不再写死——_load_scene按场景表对角线推导(换场景自动重算, 地图多大都不破)
 	sun.directional_shadow_fade_start = 0.95
 	if sun.shadow_enabled:
 		print("SHADOWMAP ON (实机验证模式)")
@@ -169,9 +169,8 @@ func _ready() -> void:
 	var menv := Environment.new()
 	menv.background_mode = Environment.BG_COLOR
 	menv.background_color = Color(1.0, 0.0, 1.0)
-	var mwe := WorldEnvironment.new()
-	mwe.environment = menv
-	_mask_sv.add_child(mwe)
+	# E35w(v194真凶案): mwe曾挂遮罩viewport下——与主WorldEnvironment同世界争环境(遮罩viewport共享主world), 输赢随相机摆→立面变色pop(v182埋雷, v184主人首发症状, 六轮修影距/bias/俯角/高光全打偏)
+	# 环境唯一权威=_mask_cam.environment(相机私有, 不污染世界); 世界内WorldEnvironment必须且只有一张(断言T27守)
 	_mask_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_mask_sv)
 	_mask_cam = Camera3D.new()
@@ -1716,6 +1715,10 @@ func _load_scene(sid: String) -> void:
 		for foearr in sp.get("foes", []):
 			_spawn_foe(String(foearr[0]), Color(foearr[1][0], foearr[1][1], foearr[1][2]), Vector3(foearr[2][0], 0, foearr[2][2]))
 		_spawn_built = true
+	# E35u机制化(主人v192"调距离=掩盖问题"批评后): 引擎影区锚相机(LOD设计)vs我们"影=世界属性"语义错配才是病根; 影距=对角线+20m→全图恒在影区, 场景表驱动自动跟随
+	var dg33: float = Vector2(float(gsz[0]) if gsz is Array else float(gsz), float(gsz[1]) if gsz is Array else float(gsz)).length()
+	if _sun_ref != null:
+		_sun_ref.directional_shadow_max_distance = dg33 + 20.0
 	_scene_regions = t.get("regions", [])
 	if region_label == null and not _scene_regions.is_empty():
 		region_label = Label.new()
