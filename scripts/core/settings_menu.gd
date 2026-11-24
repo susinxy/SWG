@@ -143,7 +143,7 @@ func _on_apply() -> void:
 			args = ["--rendering-method", want_rm]
 			# E35n(主人v184: 切换渲染器后老窗口不关): OS.execute非阻塞=新进程起了但老进程继续跑(双开); 正解=先落盘, 起新进程立即quit
 			# E35n双开根治(主人v184): 老进程quit在前、新进程2秒后起——时序隔离双窗
-			var inner := "ping 127.0.0.1 -n 3 > nul & start \"\" \"" + exe + "\" " + " ".join(args)
+			var inner := "ping 127.0.0.1 -n 5 > nul & start \"\" \"" + exe + "\" " + " ".join(args) + " -- --restart"
 			var err := OS.execute("cmd", ["/c", "start", "", "cmd", "/c", inner], [], false)
 			if err == OK or err == ERR_UNAUTHORIZED or err == ERR_CANT_CREATE:
 				get_tree().quit()
@@ -192,7 +192,7 @@ func _revert_compat() -> void:
 	host.save_settings(sc)
 	var exe2 := OS.get_executable_path()
 	if exe2 != "" and exe2 != "godot":
-		var inner2 := "ping 127.0.0.1 -n 3 > nul & start \"\" \"" + exe2 + "\" --rendering-method " + RM_NAMES[0]
+		var inner2 := "ping 127.0.0.1 -n 5 > nul & start \"\" \"" + exe2 + "\" --rendering-method " + RM_NAMES[0]
 		OS.execute("cmd", ["/c", "start", "", "cmd", "/c", inner2], [], false)
 	get_tree().quit()
 
