@@ -69,6 +69,8 @@ func _build_lights() -> void:
 	var st := style_cfg()
 	var preset: Dictionary = st.get("light_presets", {}).get(String(st.get("time_of_day", "day")), {})
 	var sun := DirectionalLight3D.new()
+	# E35s(主人v190三态截图定案): 立面暗带=投影影边缘随相机滑过——Godot默认shadow mesh锚相机, 移动时影texel重铺→影边扫过立面("全影/光滑/一半"三态=影边三种位置); 业界标准解=STABLE_FIT影texel钉死世界不跟相机
+	sun.directional_shadow_mode = 2  # E35s: 2=STABLE_FIT(Godot4.7枚举探针实测: 0=16SPLITS 1=4SPLITS 2=STABLE_FIT)——影texel钉世界, 暗带不再随相机滑
 	_sun_ref = sun  # E19c: F8光影档需引用
 	sun.rotation_degrees = Vector3(-58, 50, 0)  # E35o2同步(建灯处与_apply_light_stage一致)
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
@@ -507,17 +509,19 @@ func _pixelate_char_tex(nd) -> void:
 func _dump_diag() -> void:
 	# E35k实机地面真相三件套(主人v181"货不对板依然存在"后升级): 截图+遮罩图+诊断txt, 启动自动一次+F10随时补, 同步盘飞回后远程直判"遮罩里有没有角色"
 	var base := OS.get_executable_path().get_base_dir()
+	# E35s取证修(主人按三次F10互相覆盖只剩最后一张): 文件名带时间戳, 多次按键全保留
+	var ts := Time.get_time_string_from_system().replace(":", "-")
 	var shot := get_viewport().get_texture().get_image()
-	shot.save_png(base + "/realshot.png")
+	shot.save_png(base + "/realshot_%s.png" % ts)
 	if _mask_sv != null:
-		_mask_sv.get_texture().get_image().save_png(base + "/realmask.png")
+		_mask_sv.get_texture().get_image().save_png(base + "/realmask_%s.png" % ts)
 	var diag := "renderer=%s\noutline_mode=%s\npalette_mode=%s\ncam_size=%s\nplayer_pos=%s\n" % [
 		RenderingServer.get_current_rendering_method(),
 		str(style_cfg().get("outline_mode", 1)),
 		str(style_cfg().get("palette_mode", 0)),
 		str(cam.size if cam != null else -1),
 		str(player.global_position.round() if player != null else Vector3.ZERO)]
-	var df := FileAccess.open(base + "/realdiag.txt", FileAccess.WRITE)
+	var df := FileAccess.open(base + "/realdiag_%s.txt" % ts, FileAccess.WRITE)
 	df.store_string(diag)
 	df.close()
 
