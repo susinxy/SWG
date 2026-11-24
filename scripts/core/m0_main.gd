@@ -76,6 +76,9 @@ func _build_lights() -> void:
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
 	sun.shadow_bias = 0.02  # E35o(主人v185红圈案): 1px级像素网格下默认shadow_bias把薄影整体吞掉→建筑明暗差被抹平(棕楼顶侧同色=立体感消失真身, mobile实测差仅0.03); 降偏置让影回来
+	# E35t(四张F10 diff定案): 默认max_distance40m+fade0.7=28米外影子淡出——玩家走动楼进出淡出带→立面影覆盖0%↔69%跳变("三态暗带"真身); 训练场44m全图影距覆盖+淡出推到95%
+	sun.directional_shadow_max_distance = 70.0
+	sun.directional_shadow_fade_start = 0.95
 	if sun.shadow_enabled:
 		print("SHADOWMAP ON (实机验证模式)")
 	sun.light_energy = float(preset.get("sun_energy", 0.9))
