@@ -39,6 +39,7 @@ var _grade_mat: ShaderMaterial = null
 var _ground_mat: ShaderMaterial = null  # E28f
 var _ground_mesh_size := Vector2(44, 44)  # E33b
 var _scene_id := "training"  # E30: 当前场景(表驱动)
+var _scene_shadow_dist := 200.0  # E35z3: 场景影距(每次applied light都要重设——_apply_light_stage会重置引擎默认)
 var _scene_regions: Array = []
 var _cur_region := ""
 var region_label = null
@@ -1507,6 +1508,9 @@ func _apply_light_stage() -> void:
 				lr24.append(oklab_of(c24))
 			_grade_mat.set_shader_parameter("pal_rgb", pr24)
 			_grade_mat.set_shader_parameter("pal_lab", lr24)
+	# E35z3(读回探针实锤: 影距被_apply_light_stage重置回默认50/100=我v192/195的"影距修复"从未生效——"还是没解决"的完整真相): 每次灯档应用后重设场景影距
+	_sun_ref.directional_shadow_max_distance = _scene_shadow_dist
+	_sun_ref.distance_fade_shadow = 0.0
 	var night := _light_stage == 2 or _light_stage == 4
 	# E29档义修正(主人v150: 档2与档4无差): 旧式把档4错开成"有影"(与档2同)——档4本义=夜景无投影影对比档; 档位表: 0无影/1有/2有/3无/4无
 	var smap := _light_stage == 1 or _light_stage == 2
@@ -1716,10 +1720,12 @@ func _load_scene(sid: String) -> void:
 		for foearr in sp.get("foes", []):
 			_spawn_foe(String(foearr[0]), Color(foearr[1][0], foearr[1][1], foearr[1][2]), Vector3(foearr[2][0], 0, foearr[2][2]))
 		_spawn_built = true
-	# E35u机制化(主人v192"调距离=掩盖问题"批评后): 引擎影区锚相机(LOD设计)vs我们"影=世界属性"语义错配才是病根; 影距=对角线+20m→全图恒在影区, 场景表驱动自动跟随
+	# E35z2(主机诊断: compat渲染器无shadow map→前八轮容器实验全在无影系统上测影, 结构性无效; 症状主人mobile可复现): 影区锚相机是引擎LOD, 玩家走远楼出影区→桩投到立面的影消失→"立方体变长方形"; 影距=场景表shadow_dist声明(主人白名单语义), 缺省对角线×2.5保全图恒在影区
 	var dg33: float = Vector2(float(gsz[0]) if gsz is Array else float(gsz), float(gsz[1]) if gsz is Array else float(gsz)).length()
+	_scene_shadow_dist = float(t.get("shadow_dist", dg33 * 2.5))
 	if _sun_ref != null:
-		_sun_ref.directional_shadow_max_distance = dg33 + 20.0
+		_sun_ref.directional_shadow_max_distance = _scene_shadow_dist
+		_sun_ref.distance_fade_shadow = 0.0
 	_scene_regions = t.get("regions", [])
 	if region_label == null and not _scene_regions.is_empty():
 		region_label = Label.new()
