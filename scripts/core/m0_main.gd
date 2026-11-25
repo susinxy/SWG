@@ -75,7 +75,8 @@ func _build_lights() -> void:
 	sun.directional_shadow_mode = 2  # E35s: 2=STABLE_FIT(Godot4.7枚举探针实测: 0=16SPLITS 1=4SPLITS 2=STABLE_FIT)——影texel钉世界, 暗带不再随相机滑
 	_sun_ref = sun  # E19c: F8光影档需引用
 	# E35z6(端盖案定案): 58°俯角下南端盖dot=-0.03(掠射零照明)→发病; 45°dot=+0.39端盖恒亮; 主人红圈图=唯一可信靶子, 容器端盖差实测35°=0.118/58°=0.004
-	sun.rotation_degrees = Vector3(-45, -50, 0)  # E35z7引擎自报定案: +50°光从西北来(南端盖受光0.45北端盖0.00=病根), -50°光从东南来(两端盖0.45/0.45对称恒亮, 永不随位置变脸); 注释旧方位是手算脑补, 错了一整轮
+	# E35z9(主人机器引擎自报终结手算): 光行进=(±0.54,-0.71,-0.45)含z分量→墙两端盖(+z/-z法线)受光必一反号(一端亮一端黑)=随玩家位置变脸物理必然; 方位改±90°(光纯从东/西来, 水平分量垂直墙长轴): 两端盖dot同=0(同暗), 长侧面一明一暗=立体感恒在, 与玩家位置无关
+	sun.rotation_degrees = Vector3(-45, 90, 0)
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
 	# E35v(主人v192"问题依旧"否决影距假设后重诊): 病根嫌疑=我自己0.02的bias(默认0.1)——bias过低=自影噪点(acne), 且acne图案随影texel滑过立面="干净暗带随移动滑动"完美吻合; v186已用俯角把明暗立体感正解解决, bias无需再压低——回默认0.1(探针实测默认值, 禁猜)
@@ -531,14 +532,10 @@ func _dump_diag() -> void:
 	var cam_z8: Vector3 = -cam.global_transform.basis.z if cam != null else Vector3.ZERO
 	diag += "光行进=%.2f/%.2f/%.2f 相机朝=%.2f/%.2f/%.2f\n" % [sun_z8.x, sun_z8.y, sun_z8.z, cam_z8.x, cam_z8.y, cam_z8.z]
 	for nd8 in sv.get_children():
-		if nd8 is MeshInstance3D and nd8.position.x > 8 and nd8.position.y > 1.0 and nd8.mesh is ArrayMesh:
-			var arr8: Array = (nd8.mesh as ArrayMesh).surface_get_arrays(0)
-			var nrm8: PackedVector3Array = arr8[Mesh.ARRAY_NORMAL]
-			var i8 := 0
-			while i8 < nrm8.size():
-				var wn8: Vector3 = nd8.global_transform.basis * nrm8[i8]
+		if nd8 is MeshInstance3D and nd8.position.x > 8 and nd8.position.y > 1.0:
+			for n8 in [Vector3.FORWARD, -Vector3.FORWARD, Vector3.RIGHT, -Vector3.RIGHT, Vector3.UP]:
+				var wn8: Vector3 = nd8.global_transform.basis * n8
 				diag += "墙法线%.2f/%.2f/%.2f 受光=%.2f 朝机=%.2f\n" % [wn8.x, wn8.y, wn8.z, wn8.dot(-sun_z8), wn8.dot(-cam_z8)]
-				i8 += 4
 			break
 	var df := FileAccess.open(base + "/realdiag_%s.txt" % ts, FileAccess.WRITE)
 	df.store_string(diag)
@@ -1534,7 +1531,7 @@ func _apply_light_stage() -> void:
 		_sun_ref.light_color = Color(0.55, 0.62, 0.85) if night else Color(1.0, 0.96, 0.88)
 		_sun_ref.light_energy = 0.55 if night else 1.25  # E35o: 白天方向光1.0→1.25配0.45环境光=明暗比~2.7x
 		# E35z回稳(容器自证否决35°): 35°下顶侧受光趋同, 剖面极差塌到3=全平——58°是厚楼台阶感的实测最优([139→113→93]); 细楼问题归几何(墙厚0.6→1.2m场景表改), 不再动光
-		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-45, -50, 0)  # E35z7: 光从东南, 南北端盖对称受光
+		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-45, 90, 0)  # E35z9: 光从正东, 端盖恒同暗
 		_sun_ref.shadow_enabled = smap
 		if smap:
 			_sun_ref.shadow_opacity = 0.62
@@ -1551,7 +1548,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		# E35诊断轮(主人实机=唯一有病管线): F12循环三档, 主人走到发病位现场切换, 暗带在哪档回来=病在哪档
 		_diag_mode = (_diag_mode + 1) % 5
 		# 每档先回基线再施加自己的差异(防叠加污染)
-		_sun_ref.rotation_degrees = Vector3(-45, -50, 0)
+		_sun_ref.rotation_degrees = Vector3(-45, 90, 0)
 		_sun_ref.light_energy = 1.25
 		_sun_ref.shadow_enabled = _light_stage in [1, 2, 4]
 		var we35 = null
