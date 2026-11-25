@@ -75,7 +75,7 @@ func _build_lights() -> void:
 	sun.directional_shadow_mode = 2  # E35s: 2=STABLE_FIT(Godot4.7枚举探针实测: 0=16SPLITS 1=4SPLITS 2=STABLE_FIT)——影texel钉世界, 暗带不再随相机滑
 	_sun_ref = sun  # E19c: F8光影档需引用
 	# E35z6(端盖案定案): 58°俯角下南端盖dot=-0.03(掠射零照明)→发病; 45°dot=+0.39端盖恒亮; 主人红圈图=唯一可信靶子, 容器端盖差实测35°=0.118/58°=0.004
-	sun.rotation_degrees = Vector3(-45, 50, 0)
+	sun.rotation_degrees = Vector3(-45, -50, 0)  # E35z7引擎自报定案: +50°光从西北来(南端盖受光0.45北端盖0.00=病根), -50°光从东南来(两端盖0.45/0.45对称恒亮, 永不随位置变脸); 注释旧方位是手算脑补, 错了一整轮
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
 	# E35v(主人v192"问题依旧"否决影距假设后重诊): 病根嫌疑=我自己0.02的bias(默认0.1)——bias过低=自影噪点(acne), 且acne图案随影texel滑过立面="干净暗带随移动滑动"完美吻合; v186已用俯角把明暗立体感正解解决, bias无需再压低——回默认0.1(探针实测默认值, 禁猜)
@@ -526,6 +526,20 @@ func _dump_diag() -> void:
 		str(style_cfg().get("palette_mode", 0)),
 		str(cam.size if cam != null else -1),
 		str(player.global_position.round() if player != null else Vector3.ZERO)]
+	# E35z8: 墙面光照真相并入自动回传(发病机器的引擎自报=唯一可信数据源, 容器判断此案十三连败作废)
+	var sun_z8: Vector3 = -_sun_ref.global_transform.basis.z
+	var cam_z8: Vector3 = -cam.global_transform.basis.z if cam != null else Vector3.ZERO
+	diag += "光行进=%.2f/%.2f/%.2f 相机朝=%.2f/%.2f/%.2f\n" % [sun_z8.x, sun_z8.y, sun_z8.z, cam_z8.x, cam_z8.y, cam_z8.z]
+	for nd8 in sv.get_children():
+		if nd8 is MeshInstance3D and nd8.position.x > 8 and nd8.position.y > 1.0 and nd8.mesh is ArrayMesh:
+			var arr8: Array = (nd8.mesh as ArrayMesh).surface_get_arrays(0)
+			var nrm8: PackedVector3Array = arr8[Mesh.ARRAY_NORMAL]
+			var i8 := 0
+			while i8 < nrm8.size():
+				var wn8: Vector3 = nd8.global_transform.basis * nrm8[i8]
+				diag += "墙法线%.2f/%.2f/%.2f 受光=%.2f 朝机=%.2f\n" % [wn8.x, wn8.y, wn8.z, wn8.dot(-sun_z8), wn8.dot(-cam_z8)]
+				i8 += 4
+			break
 	var df := FileAccess.open(base + "/realdiag_%s.txt" % ts, FileAccess.WRITE)
 	df.store_string(diag)
 	df.close()
@@ -1520,7 +1534,7 @@ func _apply_light_stage() -> void:
 		_sun_ref.light_color = Color(0.55, 0.62, 0.85) if night else Color(1.0, 0.96, 0.88)
 		_sun_ref.light_energy = 0.55 if night else 1.25  # E35o: 白天方向光1.0→1.25配0.45环境光=明暗比~2.7x
 		# E35z回稳(容器自证否决35°): 35°下顶侧受光趋同, 剖面极差塌到3=全平——58°是厚楼台阶感的实测最优([139→113→93]); 细楼问题归几何(墙厚0.6→1.2m场景表改), 不再动光
-		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-45, 50, 0)  # E35z6: 45°端盖恒亮
+		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-45, -50, 0)  # E35z7: 光从东南, 南北端盖对称受光
 		_sun_ref.shadow_enabled = smap
 		if smap:
 			_sun_ref.shadow_opacity = 0.62
@@ -1537,7 +1551,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		# E35诊断轮(主人实机=唯一有病管线): F12循环三档, 主人走到发病位现场切换, 暗带在哪档回来=病在哪档
 		_diag_mode = (_diag_mode + 1) % 5
 		# 每档先回基线再施加自己的差异(防叠加污染)
-		_sun_ref.rotation_degrees = Vector3(-45, 50, 0)
+		_sun_ref.rotation_degrees = Vector3(-45, -50, 0)
 		_sun_ref.light_energy = 1.25
 		_sun_ref.shadow_enabled = _light_stage in [1, 2, 4]
 		var we35 = null
@@ -1569,6 +1583,34 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_grade_mat.set_shader_parameter("palette_mode", 0)
 			_grade_mat.set_shader_parameter("outline_on", 0)
 			ir.show_feedback("诊断E: 关色板+关描边环 — 暗带回来=病在后处理")
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		pass
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10 and ev.ctrl_pressed:
+		# E35z7(端盖案v211未愈+反向): 不再外部猜——引擎自报墙每个面: 世界法线/太阳dot/朝相机dot/最终色
+		var rep := ""
+		var sun_d37: Vector3 = -_sun_ref.global_transform.basis.z  # 光行进方向
+		var cam_f37: Vector3 = -cam.global_transform.basis.z
+		rep += "光行进=%.2f/%.2f/%.2f 相机朝=%.2f/%.2f/%.2f 玩家=%s\n" % [sun_d37.x, sun_d37.y, sun_d37.z, cam_f37.x, cam_f37.y, cam_f37.z, str(player.global_position)]
+		for nd in sv.get_children():
+			if nd is MeshInstance3D and nd.position.x > 8 and nd.position.y > 1.0:
+				var msh: ArrayMesh = nd.mesh
+				if msh == null:
+					rep += "墙mesh空\n"
+					break
+				var arr: Array = msh.surface_get_arrays(0)
+				var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+				var tr37: Transform3D = nd.global_transform
+				var i37 := 0
+				while i37 < nrm.size():
+					var wn: Vector3 = tr37.basis * nrm[i37]
+					# 每面只报一次(4顶点同法线): 法线/朝太阳dot(受光)/朝相机dot(可见性,负=面向相机)
+					rep += "法线%.2f/%.2f/%.2f 受光=%.2f 朝机=%.2f\n" % [wn.x, wn.y, wn.z, wn.dot(-sun_d37), wn.dot(-cam_f37)]
+					i37 += 4
+				break
+		var rf := FileAccess.open(OS.get_executable_path().get_base_dir() + "/wallreport.txt", FileAccess.WRITE)
+		rf.store_string(rep)
+		rf.close()
+		ir.show_feedback("墙面光照报告已存(CTRL+F10)")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10:
 		_dump_diag()
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
