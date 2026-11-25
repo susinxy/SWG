@@ -20,7 +20,7 @@ if '--baseline' in sys.argv:
     h_new = hashlib.md5(open(new,'rb').read()).hexdigest()
     h_base = hashlib.md5(open(base,'rb').read()).hexdigest()
     if h_new == h_base:
-        print("!!!假交付警报: 新包与基准字节级相同(源码改动未进包或修复为空操作), 拦停")
+        print("!!!假交付警报(回退包请带--expect-identical豁免): 新包与基准字节级相同(源码改动未进包或修复为空操作), 拦停")
         sys.exit(3)
 for must in ['maria_0', 'maria_2', 'maria_scene', 'barbarian_scene', 'b_char_0']:
     if not any(must in x for x in m_new):
