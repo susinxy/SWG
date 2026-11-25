@@ -40,6 +40,7 @@ var _ground_mat: ShaderMaterial = null  # E28f
 var _ground_mesh_size := Vector2(44, 44)  # E33b
 var _scene_id := "training"  # E30: 当前场景(表驱动)
 var _scene_shadow_dist := 200.0  # E35z3: 场景影距(每次applied light都要重设——_apply_light_stage会重置引擎默认)
+var _diag_mode := 0  # E35诊断轮: F12循环 C基线/A无影/B俯角35
 var _scene_regions: Array = []
 var _cur_region := ""
 var region_label = null
@@ -1531,6 +1532,42 @@ func _apply_light_stage() -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F12:
+		# E35诊断轮(主人实机=唯一有病管线): F12循环三档, 主人走到发病位现场切换, 暗带在哪档回来=病在哪档
+		_diag_mode = (_diag_mode + 1) % 5
+		# 每档先回基线再施加自己的差异(防叠加污染)
+		_sun_ref.rotation_degrees = Vector3(-58, 50, 0)
+		_sun_ref.light_energy = 1.25
+		_sun_ref.shadow_enabled = _light_stage in [1, 2, 4]
+		var we35 = null
+		for c35 in sv.get_children():
+			if c35 is WorldEnvironment:
+				we35 = c35
+				break
+		if we35 != null:
+			we35.environment.ambient_light_energy = 0.45
+		_grade_mat.set_shader_parameter("palette_mode", 1)
+		_grade_mat.set_shader_parameter("outline_on", 1)
+		if _diag_mode == 0:
+			ir.show_feedback("诊断C: 基线 — 病应在这档")
+		elif _diag_mode == 1:
+			_sun_ref.shadow_enabled = false
+			ir.show_feedback("诊断A: 关投影影 (已枪毙)")
+		elif _diag_mode == 2:
+			_sun_ref.rotation_degrees = Vector3(-35, 50, 0)
+			ir.show_feedback("诊断B: 俯角35° (已枪毙)")
+		elif _diag_mode == 3:
+			# 诊断D: v184光能快照(俯角35+环境光0.7+太阳1.0)——B只测角度没测能量, 这档测整套
+			_sun_ref.rotation_degrees = Vector3(-35, 50, 0)
+			_sun_ref.light_energy = 1.0
+			if we35 != null:
+				we35.environment.ambient_light_energy = 0.7
+			ir.show_feedback("诊断D: v184光能全套(35°+0.7+1.0) — 暗带回来=病在v186能量")
+		else:
+			# 诊断E: 后处理全关(色板/环检测)——兜底: 病在grade管线内
+			_grade_mat.set_shader_parameter("palette_mode", 0)
+			_grade_mat.set_shader_parameter("outline_on", 0)
+			ir.show_feedback("诊断E: 关色板+关描边环 — 暗带回来=病在后处理")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10:
 		_dump_diag()
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
