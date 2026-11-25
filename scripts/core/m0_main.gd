@@ -1710,13 +1710,11 @@ func _load_scene(sid: String) -> void:
 			var bm := BoxMesh.new()
 			bm.size = Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
 			mi.mesh = bm
-			var mat := StandardMaterial3D.new()
-			mat.albedo_color = Color(float(col[0]), float(col[1]), float(col[2]))
-			# E35q(主人v188"立面暗带随移动滑动"定案): 高光=视线方向函数, 相机随角色走→高光带扫过立面; 与投影影开关无关(档3也中), 兼容路llvmpipe高光弱故容器复现不出——像素世界铁律: 道具无高光(rough1+specular关), 立体感只靠光比与色板
-			mat.roughness = 1.0
-			mat.metallic = 0.0
-			mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-			mi.material_override = mat
+			# E35z10(主人设计判决"立体感依赖太阳方向就不合理"): 建筑=结构化面着色shader——明暗由法线朝向定(顶1.0/侧0.72/端面0.62), unshaded与太阳解耦; 太阳只剩投影影/光池职责
+			var fsm := ShaderMaterial.new()
+			fsm.shader = load("res://shaders/facet_shade.gdshader")
+			fsm.set_shader_parameter("base_color", Vector3(float(col[0]), float(col[1]), float(col[2])))
+			mi.material_override = fsm
 			mi.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
 			mi.add_to_group("scene_obj")
 			mi.name = "bld_box" if float(sz[1]) > 1.5 else "prop_box"
