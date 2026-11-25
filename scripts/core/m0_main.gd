@@ -73,7 +73,7 @@ func _build_lights() -> void:
 	# E35s(主人v190三态截图定案): 立面暗带=投影影边缘随相机滑过——Godot默认shadow mesh锚相机, 移动时影texel重铺→影边扫过立面("全影/光滑/一半"三态=影边三种位置); 业界标准解=STABLE_FIT影texel钉死世界不跟相机
 	sun.directional_shadow_mode = 2  # E35s: 2=STABLE_FIT(Godot4.7枚举探针实测: 0=16SPLITS 1=4SPLITS 2=STABLE_FIT)——影texel钉世界, 暗带不再随相机滑
 	_sun_ref = sun  # E19c: F8光影档需引用
-	sun.rotation_degrees = Vector3(-58, 50, 0)  # E35z回稳(与_apply_light_stage一致)
+	sun.rotation_degrees = Vector3(-35, 50, 0)  # E35z4版本二分定案: v186的58°把楼影甩南侧盖住立面带(46%→0%), 回35°影落北侧不盖带
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
 	# E35v(主人v192"问题依旧"否决影距假设后重诊): 病根嫌疑=我自己0.02的bias(默认0.1)——bias过低=自影噪点(acne), 且acne图案随影texel滑过立面="干净暗带随移动滑动"完美吻合; v186已用俯角把明暗立体感正解解决, bias无需再压低——回默认0.1(探针实测默认值, 禁猜)
@@ -1518,7 +1518,7 @@ func _apply_light_stage() -> void:
 		_sun_ref.light_color = Color(0.55, 0.62, 0.85) if night else Color(1.0, 0.96, 0.88)
 		_sun_ref.light_energy = 0.55 if night else 1.25  # E35o: 白天方向光1.0→1.25配0.45环境光=明暗比~2.7x
 		# E35z回稳(容器自证否决35°): 35°下顶侧受光趋同, 剖面极差塌到3=全平——58°是厚楼台阶感的实测最优([139→113→93]); 细楼问题归几何(墙厚0.6→1.2m场景表改), 不再动光
-		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-58, 50, 0)
+		_sun_ref.rotation_degrees = Vector3(-46, 130, 0) if night else Vector3(-35, 50, 0)  # E35z4: 58°影盖立面带, 回35°
 		_sun_ref.shadow_enabled = smap
 		if smap:
 			_sun_ref.shadow_opacity = 0.62
