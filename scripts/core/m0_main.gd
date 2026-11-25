@@ -173,6 +173,9 @@ func _ready() -> void:
 	var menv := Environment.new()
 	menv.background_mode = Environment.BG_COLOR
 	menv.background_color = Color(1.0, 0.0, 1.0)
+	# E35z13(主人v217"低配下角色有些区域有描边有些没有"): Godot环境默认把背景色当环境光——遮罩里角色被品红光染紫, 紫部件离哨兵品红近→误判背景→环局部消失; 关环境光: 角色进遮罩=本色或黑, 与品红距离恒远, 环恒全
+	menv.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	menv.ambient_light_energy = 0.0
 	# E35w(v194真凶案): mwe曾挂遮罩viewport下——与主WorldEnvironment同世界争环境(遮罩viewport共享主world), 输赢随相机摆→立面变色pop(v182埋雷, v184主人首发症状, 六轮修影距/bias/俯角/高光全打偏)
 	# 环境唯一权威=_mask_cam.environment(相机私有, 不污染世界); 世界内WorldEnvironment必须且只有一张(断言T27守)
 	_mask_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -520,7 +523,9 @@ func _dump_diag() -> void:
 	var shot := get_viewport().get_texture().get_image()
 	shot.save_png(base + "/realshot_%s.png" % ts)
 	if _mask_sv != null:
-		_mask_sv.get_texture().get_image().save_png(base + "/realmask_%s.png" % ts)
+		var mimg = _mask_sv.get_texture().get_image()
+		if mimg != null and mimg.get_width() > 0:
+			mimg.save_png(base + "/realmask_%s.png" % ts)
 	var diag := "renderer=%s\noutline_mode=%s\npalette_mode=%s\ncam_size=%s\nplayer_pos=%s\n" % [
 		RenderingServer.get_current_rendering_method(),
 		str(style_cfg().get("outline_mode", 1)),
