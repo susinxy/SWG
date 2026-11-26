@@ -143,11 +143,14 @@ func _on_apply() -> void:
 			args = ["--rendering-method", want_rm]
 			# E35n(主人v184: 切换渲染器后老窗口不关): OS.execute非阻塞=新进程起了但老进程继续跑(双开); 正解=先落盘, 起新进程立即quit
 			# E35n双开根治(主人v184): 老进程quit在前、新进程2秒后起——时序隔离双窗
-			# E35z11(主人v215复发案): quit()不可靠(Vulkan清理可卡死)——起新+延时+taskkill自我断后, 老窗口关闭不再依赖自觉
+			# E35z15(主人v219截图定案: 黑cmd窗=launcher链cmd /c start的产物, 游戏exe本身subsystem=2无控制台): create_process直起直杀, 零cmd窗
 			var pid39 := OS.get_process_id()
-			var inner := "start \"\" \"" + exe + "\" " + " ".join(args) + " -- --restart & ping 127.0.0.1 -n 6 > nul & taskkill /pid " + str(pid39) + " /f"
-			var err := OS.execute("cmd", ["/c", "start", "", "cmd", "/c", inner], [], false)
-			if err == OK or err == ERR_UNAUTHORIZED or err == ERR_CANT_CREATE:
+			var full_args: PackedStringArray = PackedStringArray(args)
+			full_args.append("--")
+			full_args.append("--restart")
+			var np := OS.create_process(exe, full_args)
+			if np != -1:
+				OS.create_process("taskkill", PackedStringArray(["/pid", str(pid39), "/f"]))
 				get_tree().quit()
 				return
 		_info.text = "此环境无法自重启, 请退出后手动带参数 --rendering-method " + want_rm
@@ -194,9 +197,11 @@ func _revert_compat() -> void:
 	host.save_settings(sc)
 	var exe2 := OS.get_executable_path()
 	if exe2 != "" and exe2 != "godot":
+		# E35z15看门狗路同修: 直起直杀零cmd窗
 		var pid39b := OS.get_process_id()
-		var inner2 := "start \"\" \"" + exe2 + "\" --rendering-method " + RM_NAMES[0] + " -- --restart & ping 127.0.0.1 -n 6 > nul & taskkill /pid " + str(pid39b) + " /f"
-		OS.execute("cmd", ["/c", "start", "", "cmd", "/c", inner2], [], false)
+		var np2 := OS.create_process(exe2, PackedStringArray(["--rendering-method", RM_NAMES[0], "--", "--restart"]))
+		if np2 != -1:
+			OS.create_process("taskkill", PackedStringArray(["/pid", str(pid39b), "/f"]))
 	get_tree().quit()
 
 func _process(delta: float) -> void:

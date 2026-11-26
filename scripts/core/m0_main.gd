@@ -168,6 +168,8 @@ func _ready() -> void:
 	# E35: 剪影遮罩视口——独立相机只渲outline层(角色), 透明底, 供后处理检测外缘
 	_mask_sv = SubViewport.new()
 	_mask_sv.size = sv.size
+	# E35z14(DV绿=0定案): 遮罩纹理GPU采样=黑帧(CPU回读正常GPU死, 两路不同源=验尸全瞎原因); 4.7探针实锤无texture_format/hdr属性可设, 走"手动抓帧"路: 每帧把遮罩GPU纹理拷成独立ImageTexture喂shader(与3D渲染器解耦, 全渲染器一致)
+	# (遮罩纹理喂给grade走手动抓帧路, 见_physics_process)
 	# E35h(主人v179"高配有描边低配没有"): 遮罩弃透明底alpha——GL兼容渲染器的离屏帧缓冲alpha通道在不同驱动上不可靠(Vulkan总保留, 我的容器Mesa有alpha故测不出), 改颜色哨兵法: 纯品红清屏, "非品红=实体", RGB三渲染器全保真
 	_mask_sv.transparent_bg = false
 	var menv := Environment.new()
@@ -191,7 +193,7 @@ func _ready() -> void:
 	blit.set_anchors_preset(Control.PRESET_FULL_RECT)
 	blit.stretch_mode = TextureRect.STRETCH_SCALE
 	blit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	blit.texture = sv.get_texture()
+	blit.texture = sv.get_texture()  # E35z15回正: 裸奔实验基于错误假设(容器grade整体不执行是headless -s环境特性, 非blit问题), 恢复验收态
 	var gm := ShaderMaterial.new()
 	var lut_path := String(st.get("lut", ""))
 	if int(st.get("palette_mode", 0)) == 1:
@@ -885,6 +887,9 @@ var _spawn_built := false
 var _outline_mats: Array = []  # E32: 所有描边材质(视野变时统一喂width_m)
 var _mask_sv: SubViewport = null       # E35: 剪影遮罩视口(只渲角色层)
 var _mask_cam: Camera3D = null
+var _mask_rt: Texture2D = null
+var _mask_img: Image = null
+var _mask_frame_i := 0
 var _sil_mat: ShaderMaterial = null
 
 func _attach_outline(host: Node) -> void:
@@ -1452,6 +1457,20 @@ func _physics_process(delta: float) -> void:
 	if _mask_cam != null and cam != null:
 		_mask_cam.global_transform = cam.global_transform  # E35: 遮罩相机=主相机克隆(剪影对齐)
 		_mask_cam.size = cam.size
+		# E35z14手动抓帧: GPU纹理→Image→新Texture2D喂grade(隔2帧一次, 480x270拷贝<0.5ms)
+		_mask_frame_i += 1
+		if _mask_frame_i % 2 == 0 and _mask_sv != null:
+			_mask_img = _mask_sv.get_texture().get_image()
+			if _mask_img != null and not _mask_img.is_empty():
+				# E35z14c: 降采样2x再传(129KB/帧)+尺寸恒一致防update失败; 环宽=1遮罩px
+				_mask_img.resize(240, 135, Image.INTERPOLATE_NEAREST)
+				if _mask_rt == null:
+					_mask_rt = ImageTexture.create_from_image(_mask_img)
+				else:
+					_mask_rt.update(_mask_img)
+				if _grade_mat != null:
+					_grade_mat.set_shader_parameter("mask_tex", _mask_rt)
+					_grade_mat.set_shader_parameter("mask_size", Vector2(240, 135))
 	_update_outline_width()
 	_update_regions()
 	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
