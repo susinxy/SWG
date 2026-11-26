@@ -681,6 +681,9 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 		mat.albedo_color = col
 		mi.material_override = mat
 		mi.position = Vector3(0, 0.8, 0)
+		# E35z21(串位案根治): 占位盒出生即命名+层1——无名期被进层循环扫中=遮罩幽灵盒与真身错位并存(主人maskdbg实锤: 264px剪影x264宽=占位盒, 真身12px细)
+		mi.name = "PlaceholderBody"
+		mi.layers = 1
 		u.add_child(mi)
 		u.body_mesh = mi
 		u.base_color = col
@@ -720,7 +723,7 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 		var nq35: Node = stq35.pop_back()
 		for cq35 in nq35.get_children():
 			stq35.append(cq35)
-		if nq35 is GeometryInstance3D and not String(nq35.name).begins_with("OL_") and not String(nq35.name).begins_with("Bar_") and String(nq35.name) != "HpBar":
+		if nq35 is GeometryInstance3D and not String(nq35.name).begins_with("OL_") and not String(nq35.name).begins_with("Bar_") and String(nq35.name) != "HpBar" and String(nq35.name) != "PlaceholderBody":
 			(nq35 as GeometryInstance3D).layers = 2  # E35z20f(条糊环案终修): 血条/韧性条/内光条不进遮罩——环只围身体; 此前排除名单编辑从未真正落上(锚文本不符=grep验证又拦一次)
 	var cp33: int = int(OS.get_environment("CHAR_PIXEL_OVERRIDE")) if OS.get_environment("CHAR_PIXEL_OVERRIDE") != "" else int(style_cfg().get("char_pixel", 1))
 	if cp33 == 3:
