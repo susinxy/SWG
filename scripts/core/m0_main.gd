@@ -706,7 +706,9 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	barm.set_shader_parameter("bar_color", Color(0.85, 0.2, 0.2, 1.0))
 	bg.material_override = barm
 	bg.rotation_degrees = Vector3(-90, 0, 0)  # E25l: 同躺平
+	# E35z20e定案: 血框bg在进层循环(名字设置行之后)才得名→被扫成layers=2糊进遮罩环; 名回HpBar(T19与隐藏表引用), 显式钉层1+循环排除名单双保险
 	bg.name = "HpBar"
+	bg.layers = 1
 	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	u.bar_mat = barm
 	# E35: Inverted Hull壳停用(七版参数梯度=错路线内调参); 剪影描边接管, 壳保留代码供style.outline_mode=0回退
@@ -718,8 +720,8 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 		var nq35: Node = stq35.pop_back()
 		for cq35 in nq35.get_children():
 			stq35.append(cq35)
-		if nq35 is GeometryInstance3D and not String(nq35.name).begins_with("OL_"):
-			(nq35 as GeometryInstance3D).layers = 2  # E35: 4.7属性名=layers(探针get_property_list定案, 禁猜API再犯案入档)
+		if nq35 is GeometryInstance3D and not String(nq35.name).begins_with("OL_") and not String(nq35.name).begins_with("Bar_") and String(nq35.name) != "HpBar":
+			(nq35 as GeometryInstance3D).layers = 2  # E35z20f(条糊环案终修): 血条/韧性条/内光条不进遮罩——环只围身体; 此前排除名单编辑从未真正落上(锚文本不符=grep验证又拦一次)
 	var cp33: int = int(OS.get_environment("CHAR_PIXEL_OVERRIDE")) if OS.get_environment("CHAR_PIXEL_OVERRIDE") != "" else int(style_cfg().get("char_pixel", 1))
 	if cp33 == 3:
 		_pixelize_2d(u)  # E33: 活体默认3D→2D像素化(主人方案); env口=探针安全注入(禁动出厂文件规矩)
@@ -1650,6 +1652,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 		rf.store_string(rep)
 		rf.close()
 		ir.show_feedback("墙面光照报告已存(CTRL+F10)")
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		# E35z20g(条糊环案): 鼠标左键+F10=遮罩落盘maskdbg.png——主人实机遮罩直证(容器blob已证血条出遮罩, 需实机复核火区)
+		var mdbg: Image = _mask_sv.get_texture().get_image()
+		mdbg.save_png(OS.get_executable_path().get_base_dir() + "/maskdbg.png")
+		ir.show_feedback("遮罩已存 maskdbg.png")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10:
 		_dump_diag()
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:

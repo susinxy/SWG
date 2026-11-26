@@ -4,7 +4,7 @@ uniform float danger_boost : hint_range(0.0, 3.0) = 1.0;
 uniform float quantize : hint_range(0.0, 64.0) = 0.0;
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
 // E21(主人22:36批准·纯加法): 美术色板档——palette_mode=0逐字节走旧路径(验收态保护), =1走OKLab最近色
-uniform sampler2D mask_tex : filter_nearest;
+uniform sampler2D mask_tex : filter_nearest, source_color;  // E35z19b: 遮罩是数据纹理(哨兵色不参与sRGB转换)——source_color按raw读取, 三渲染器色彩管理下判据一致(自动sRGB转换正是品红被搬动的通路)
 uniform vec2 mask_size = vec2(480.0, 270.0);
 uniform int outline_on = 1;  // E35剪影描边开关
 uniform int palette_mode = 0;
@@ -66,7 +66,7 @@ void fragment() {
 	if (outline_on == 1) {
 		// E35h哨兵法(主人v179"高配有描边低配没有"定案): 遮罩弃alpha依赖——GL兼容渲染器离屏帧缓冲alpha通道在不同Windows驱动不可靠(Vulkan总保留/我的容器Mesa有alpha故测不出), RGB全渲染器保真
 		// 实体=与品红哨兵色距离>0.15; 环=我非实体且4邻有实体(1px外轮廓, 体内物理无线)
-		vec3 SENT = vec3(1.0, 0.0, 1.0);
+		vec3 SENT = vec3(1.0, 0.0, 1.0);  // 哨兵回品红(端点色, 配source_color raw读取=三渲染器一致)
 		vec2 mpx = vec2(1.0 / mask_size.x, 1.0 / mask_size.y);
 		float d_self = distance(texture(mask_tex, UV).rgb, SENT);
 		if (d_self < 0.15) {
