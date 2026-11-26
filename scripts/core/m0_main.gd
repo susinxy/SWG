@@ -41,6 +41,7 @@ var _ground_mesh_size := Vector2(44, 44)  # E33b
 var _scene_id := "training"  # E30: 当前场景(表驱动)
 var _scene_shadow_dist := 200.0  # E35z3: 场景影距(每次applied light都要重设——_apply_light_stage会重置引擎默认)
 var _diag_mode := 0  # E35诊断轮: F12循环 C基线/A无影/B俯角35
+var _cmp_pid := -1  # E35z16: F4对比实例pid
 var _scene_regions: Array = []
 var _cur_region := ""
 var region_label = null
@@ -1462,15 +1463,14 @@ func _physics_process(delta: float) -> void:
 		if _mask_frame_i % 2 == 0 and _mask_sv != null:
 			_mask_img = _mask_sv.get_texture().get_image()
 			if _mask_img != null and not _mask_img.is_empty():
-				# E35z14c: 降采样2x再传(129KB/帧)+尺寸恒一致防update失败; 环宽=1遮罩px
-				_mask_img.resize(240, 135, Image.INTERPOLATE_NEAREST)
+				# E35z16(主人v219"锯齿感强"): 240×135降采样=环宽2画布px楼梯感; 回全分辨率480×270(环=1px), 尺寸恒一致由create保证
 				if _mask_rt == null:
 					_mask_rt = ImageTexture.create_from_image(_mask_img)
 				else:
 					_mask_rt.update(_mask_img)
 				if _grade_mat != null:
 					_grade_mat.set_shader_parameter("mask_tex", _mask_rt)
-					_grade_mat.set_shader_parameter("mask_size", Vector2(240, 135))
+					_grade_mat.set_shader_parameter("mask_size", Vector2(480, 270))
 	_update_outline_width()
 	_update_regions()
 	if _grade_mat != null and int(st28.get("palette_mode", 0)) == 1:
@@ -1606,6 +1606,20 @@ func _unhandled_input(ev: InputEvent) -> void:
 			ir.show_feedback("诊断E: 关色板+关描边环 — 暗带回来=病在后处理")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		pass
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F4:
+		# E35z16(主人v219追问F4): 对比模式——一键起/收另一渲染器第二实例(同场景表, 独立进程, 窗口并排看差异)
+		if _cmp_pid == -1:
+			var exe44 := OS.get_executable_path()
+			if exe44 == "" or exe44 == "godot":
+				ir.show_feedback("对比模式仅打包版可用")
+			else:
+				var other := "gl_compatibility" if RenderingServer.get_current_rendering_method() != "gl_compatibility" else "mobile"
+				_cmp_pid = OS.create_process(exe44, PackedStringArray(["--rendering-method", other, "--", "--compare", "--position", "1932,80"]))
+				ir.show_feedback("对比实例(%s)已拉起 pid=%d, 再按F4收起" % [other, _cmp_pid])
+		else:
+			OS.create_process("taskkill", PackedStringArray(["/pid", str(_cmp_pid), "/f"]))
+			_cmp_pid = -1
+			ir.show_feedback("对比实例已收起")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10 and ev.ctrl_pressed:
 		# E35z7(端盖案v211未愈+反向): 不再外部猜——引擎自报墙每个面: 世界法线/太阳dot/朝相机dot/最终色
 		var rep := ""
