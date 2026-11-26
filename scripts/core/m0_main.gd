@@ -173,9 +173,12 @@ func _ready() -> void:
 	# (遮罩纹理喂给grade走手动抓帧路, 见_physics_process)
 	# E35h(主人v179"高配有描边低配没有"): 遮罩弃透明底alpha——GL兼容渲染器的离屏帧缓冲alpha通道在不同驱动上不可靠(Vulkan总保留, 我的容器Mesa有alpha故测不出), 改颜色哨兵法: 纯品红清屏, "非品红=实体", RGB三渲染器全保真
 	_mask_sv.transparent_bg = false
+	# E35z17(两张F10对质定案): 环"该画没画"缺失全在玩家身上且火向侧先失——环像素落在火光照亮的亮地面上, 亮橙(≈1,0.6,0.2)距黑阈值(0.12)一步之遥→被色板/抖动搬离黑区, 肉眼即"无描边"; 修=环色加粗为2px带+纯黑阈值放宽(0.12→0.22)双保险
 	var menv := Environment.new()
 	menv.background_mode = Environment.BG_COLOR
 	menv.background_color = Color(1.0, 0.0, 1.0)
+	menv.glow_enabled = false
+	menv.adjustment_enabled = false
 	# E35z13(主人v217"低配下角色有些区域有描边有些没有"): Godot环境默认把背景色当环境光——遮罩里角色被品红光染紫, 紫部件离哨兵品红近→误判背景→环局部消失; 关环境光: 角色进遮罩=本色或黑, 与品红距离恒远, 环恒全
 	menv.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	menv.ambient_light_energy = 0.0

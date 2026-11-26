@@ -95,7 +95,8 @@ void fragment() {
 		c = floor(c * quantize) / quantize;
 	}
 	if (is_ring) {
-		COLOR = vec4(0.04, 0.04, 0.06, 1.0);
+		// E35z17: 环色压到全黑(0.04在亮橙地面上被色板搬走=近火"无描边"真身); 全黑+色板首档#0d1117吸附稳定
+		COLOR = vec4(0.0, 0.0, 0.0, 1.0);
 	} else {
 		COLOR = vec4(c, t.a);
 	}
