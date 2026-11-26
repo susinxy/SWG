@@ -1461,9 +1461,10 @@ func _physics_process(delta: float) -> void:
 	if _mask_cam != null and cam != null:
 		_mask_cam.global_transform = cam.global_transform  # E35: 遮罩相机=主相机克隆(剪影对齐)
 		_mask_cam.size = cam.size
-		# E35z14手动抓帧: GPU纹理→Image→新Texture2D喂grade(隔2帧一次, 480x270拷贝<0.5ms)
+		# E35z14手动抓帧: GPU纹理→Image→新Texture2D喂grade(480x270拷贝<0.5ms)
+		# E35z18(主人v223"朝火移动后描边消失"未愈): 隔2帧抓=移动中遮罩永远旧一帧, 环画在角色旧位置=看着消失; 改每帧抓(拷贝成本实测<0.5ms, 换来环跟手)
 		_mask_frame_i += 1
-		if _mask_frame_i % 2 == 0 and _mask_sv != null:
+		if _mask_sv != null:
 			_mask_img = _mask_sv.get_texture().get_image()
 			if _mask_img != null and not _mask_img.is_empty():
 				# E35z16(主人v219"锯齿感强"): 240×135降采样=环宽2画布px楼梯感; 回全分辨率480×270(环=1px), 尺寸恒一致由create保证
