@@ -737,7 +737,19 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	if cp33 == 3:
 		_pixelize_2d(u)  # E33: 活体默认3D→2D像素化(主人方案); env口=探针安全注入(禁动出厂文件规矩)
 	sv.add_child(u)
+	# E36-W1: 击杀经验归属(仅玩家作为受方以外的死者; 木桩0经验自然跳过)
+	u.died.connect(_on_unit_died_for_exp)
 	return u
+
+func _on_unit_died_for_exp(u) -> void:
+	# E36-W1: 敌人被杀→击杀者(玩家)得经验; kills_exp表驱动, 无表项=0
+	if u == player or u.last_attacker == null or u.last_attacker != player:
+		return
+	var kexp: Dictionary = URScript.growth_cfg.get("kills_exp", {})
+	var n := int(kexp.get(String(u.data.get("id", "")), 0))
+	if n > 0:
+		player.add_exp(n)
+		ir.show_feedback("击败%s +%d经验 (Lv%d, %d/%s)" % [String(u.data.get("display_name","?")), n, player.level, player.exp, str(URScript.growth_cfg.get("player",{}).get("exp_to_level",[0,3])[mini(player.level, 9)])])
 
 func _find_anim_player(n: Node) -> AnimationPlayer:
 	if n is AnimationPlayer:

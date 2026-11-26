@@ -13,6 +13,12 @@ var visuals: UnitVisuals = null
 var ai: UnitAI = null
 var data: Dictionary = {}
 var hp := 100.0
+var hp_max := 100.0  # E36-W1: 管线化生命上限(表max×等级曲线×装备)
+var level := 1
+var exp := 0
+var equip_mods: Dictionary = {}  # E36-W2预留: 装备词条乘区(空=1.0)
+var last_attacker = null  # E36-W1: 击杀归属(take_hit调用处回填)
+signal leveled(unit, new_level: int)
 var poise := 0.0
 
 var poise_max := 0.0
@@ -108,6 +114,7 @@ func setup(d: Dictionary) -> void:
 	ai.u = self
 	speed = float(d.get("speed", 4.2))  # 表域: 单位身份速度(铁塔汉慢/夜煞快), 缺省回退
 	hp = float(d["resources"]["hp"]["max"])
+	hp_max = hp
 	poise_max = float(d["resources"].get("poise", {}).get("max", 0))
 	poise = poise_max
 	inner_max = float(d["resources"].get("inner", {}).get("max", 0))
@@ -137,12 +144,47 @@ func purge_status(key: String) -> void:
 		statuses.erase(key)
 
 func stat_mult(attr: String, base: float) -> float:
+	# E36-W1数值管线: base × 等级曲线 × 装备乘区 × 状态乘区。缺省全1.0=与v230行为逐位一致(验收态保护)
 	var m := base
+	m *= _level_mult(attr)
+	if equip_mods.has(attr):
+		m *= float(equip_mods[attr])
 	for k in statuses:
 		var mods: Dictionary = statuses[k]["mods"]
 		if mods.has(attr):
 			m *= float(mods[attr])
 	return m
+
+static var growth_cfg: Dictionary = {}
+func _level_mult(attr: String) -> float:
+	if growth_cfg.is_empty():
+		var f := FileAccess.open("res://data/config/growth.json", FileAccess.READ)
+		if f != null:
+			growth_cfg = JSON.parse_string(f.get_as_text())
+	var curve: Array = growth_cfg.get("player", {}).get("curve", {}).get(attr, [])
+	if curve.is_empty() or level < 1 or level > curve.size():
+		return 1.0
+	return float(curve[level - 1])
+
+func add_exp(n: int) -> void:
+	# E36-W1: 经验入账+升级(玩家专用; 敌人暂留Lv1)
+	if n <= 0:
+		return
+	exp += n
+	var thresholds: Array = growth_cfg.get("player", {}).get("exp_to_level", [])
+	while thresholds.size() >= 10 and level < thresholds.size() and exp >= int(thresholds[level]):
+		level += 1
+		_recalc_stats()
+		leveled.emit(self, level)
+
+func _recalc_stats() -> void:
+	var new_max := float(data["resources"]["hp"]["max"]) * _level_mult("hp")
+	if new_max > hp_max:
+		hp += new_max - hp_max  # 升级补足增量(不满血回, 手感连续)
+	hp_max = new_max
+	poise_max = float(data["resources"].get("poise", {}).get("max", 0)) * _level_mult("poise")
+	poise = minf(poise, poise_max)
+	speed = float(data.get("speed", 4.2)) * _level_mult("speed")
 
 func _tick_statuses(delta: float) -> void:
 	if state == DEAD:
@@ -644,8 +686,9 @@ func _try_hits() -> void:
 		swing_hit_ids[node.get_instance_id()] = true
 		if chain_active:
 			chain_armed = true
-		var dmg := float(m.get("damage", 1.0))
+		var dmg := float(m.get("damage", 1.0)) * stat_mult("attack", 1.0)  # E36-W1: 攻乘区入管线(Lv1=1.0逐位同基线)
 		var pd := float(m.get("poise_damage", 3))
+		node.last_attacker = self  # E36-W1: 击杀归属回填
 		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool)
 		var hs := float(m.get("hitstop_frames", 0)) / 60.0
 		if hs > 0.0:

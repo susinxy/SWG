@@ -1,0 +1,75 @@
+extends SceneTree
+# E36-W1数值底座闸: 管线合成/曲线单调/Lv1基线不变/经验升级
+var UR := preload("res://scripts/core/unit_runtime.gd")
+func _initialize():
+	var sc = load("res://scenes/m0.tscn").instantiate()
+	root.add_child(sc)
+	for i in 80:
+		await physics_frame
+		await process_frame
+	var fails := 0
+	# T1 Lv1基线: 攻乘区=1.0(伤害与v230逐位一致的前提)
+	var m1: float = sc.player.stat_mult("attack", 1.0)
+	if absf(m1 - 1.0) > 0.0001:
+		print("FAIL W1-T1 Lv1攻乘区=", m1)
+		fails += 1
+	else:
+		print("OK W1-T1 Lv1攻乘区=1.0(基线不变)")
+	# T2 管线合成: 升级后攻乘区=曲线值; 装备乘区叠加
+	sc.player.level = 3
+	var m3: float = sc.player.stat_mult("attack", 1.0)
+	sc.player.equip_mods = {"attack": 2.0}
+	var me: float = sc.player.stat_mult("attack", 1.0)
+	if absf(m3 - 1.1) > 0.001 or absf(me - 2.2) > 0.001:
+		print("FAIL W1-T2 曲线=", m3, " 带装备=", me)
+		fails += 1
+	else:
+		print("OK W1-T2 管线合成(Lv3=1.1 × 装备2.0=2.2)")
+	sc.player.equip_mods = {}
+	sc.player.level = 1
+	# T3 经验升级: add_exp跨阈值→level+1且leveled信号发过
+	var got := [0]
+	sc.player.leveled.connect(func(_u, nl): got[0] = nl)
+	sc.player.exp = 2
+	sc.player.add_exp(1)  # 到3=Lv2阈值
+	if got[0] != 2 or sc.player.level != 2:
+		print("FAIL W1-T3 升级=", sc.player.level, " 信号=", got[0])
+		fails += 1
+	else:
+		print("OK W1-T3 经验阈值升级+信号(Lv2)")
+	# T4 升级补足hp: max 100→105, 当前血+5不满血回
+	var hp_before: float = sc.player.hp
+	var mx_before: float = sc.player.hp_max
+	sc.player.level = 3
+	sc.player._recalc_stats()
+	if absf(sc.player.hp_max - mx_before * (1.1 / 1.05)) > 0.01 or absf(sc.player.hp - (hp_before + sc.player.hp_max - mx_before)) > 0.01:
+		print("FAIL W1-T4 max=", sc.player.hp_max, " hp=", sc.player.hp)
+		fails += 1
+	else:
+		print("OK W1-T4 升级补足(增量补血非回满)")
+	# 复位
+	sc.player.level = 1
+	sc.player._recalc_stats()
+	# T5 击杀归属: 玩家打死山贼→经验入账
+	var foe = null
+	for u in sc.units_all:
+		if String(u.data.get("id", "")) == "shanzei":
+			foe = u
+			break
+	if foe != null:
+		foe.last_attacker = sc.player
+		foe.hp = 1.0
+		var exp_before: int = sc.player.exp
+		foe.take_hit(50.0, 0.0)
+		for i in 3:
+			await physics_frame
+		if sc.player.exp <= exp_before:
+			print("FAIL W1-T5 击杀未入账 exp=", sc.player.exp)
+			fails += 1
+		else:
+			print("OK W1-T5 击杀归属→经验入账")
+	if fails == 0:
+		print("RESULT PASS (E36-W1数值底座 5/5)")
+	else:
+		print("RESULT FAIL ", fails)
+	quit(1 if fails > 0 else 0)
