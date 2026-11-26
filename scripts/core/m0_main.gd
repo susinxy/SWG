@@ -384,6 +384,13 @@ func _ready() -> void:
 				dbg += "player:%d可见mesh; " % mc2
 		print("DIAG ", dbg)
 	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
+	# E35z22(主人"可能测错版本"案): 版本号进标题栏——同步盘6个exe不再靠文件名肉眼认
+	if FileAccess.file_exists("res://data/config/version.json"):
+		var vj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/version.json"))
+		var vb := "jianghu v" + str(vj.get("build", "?"))
+		DisplayServer.window_set_title(vb)
+		if OS.get_cmdline_user_args().has("--compare"):
+			DisplayServer.window_set_title(vb + " [对比实例]")
 	if "--restart" not in " ".join(OS.get_cmdline_user_args()):
 		await get_tree().create_timer(2.0).timeout
 		_dump_diag()  # E35k: 启动2秒后自动回传三件套; --restart(渲染器重启)跳过提速
