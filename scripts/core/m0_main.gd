@@ -80,6 +80,7 @@ func _build_lights() -> void:
 	sun.rotation_degrees = Vector3(-45, 90, 0)
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
+	sun.shadow_caster_mask = 1  # E35z23: 太阳投影同样不收到遮罩层(结构性: 遮罩只要形状, 一切投影影不得参与)
 	# E35v(主人v192"问题依旧"否决影距假设后重诊): 病根嫌疑=我自己0.02的bias(默认0.1)——bias过低=自影噪点(acne), 且acne图案随影texel滑过立面="干净暗带随移动滑动"完美吻合; v186已用俯角把明暗立体感正解解决, bias无需再压低——回默认0.1(探针实测默认值, 禁猜)
 	# E35t(四张F10 diff定案): 默认max_distance40m+fade0.7=28米外影子淡出——玩家走动楼进出淡出带→立面影覆盖0%↔69%跳变("三态暗带"真身); 训练场44m全图影距覆盖+淡出推到95%
 	# E35u: 影距不再写死——_load_scene按场景表对角线推导(换场景自动重算, 地图多大都不破)
@@ -1814,6 +1815,10 @@ func _load_scene(sid: String) -> void:
 			cfl.position = Vector3(cfx, 0.6, cfz)
 			cfl.add_to_group("campfire")
 			cfl.add_to_group("scene_obj")
+			# E35z23b(容器复现定案: 白天114/夜景火影开0/关149): 遮罩相机不收篝火灯——light_cull_mask=1让火光(含其投影影)只作用层1主世界; 遮罩层2角色纯太阳造型, 火影再也染不了它; 主世界角色身上的火光表现由blob与光池承担(像素游戏本分)
+			cfl.light_cull_mask = 1
+			# E35z23(夜景火影断环定案): 篝火投影caster只收层1——遮罩层2角色不被火影投成纯黑剪影(compat第二视口shadowmap→遮罩实体黑→误判背景→断环, 容器三档复现: 白天110/夜景0/关火影149)
+			cfl.shadow_caster_mask = 1
 			_cf_fire = cfl
 			sv.add_child(cfl)
 			var cfm := MeshInstance3D.new()
