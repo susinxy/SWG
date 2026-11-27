@@ -47,6 +47,12 @@ var _cur_region := ""
 var region_label = null
 var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
 var corner_hud: CanvasLayer = null
+var exp_label: Label = null          # E36: 常驻等级/经验条(成长可感知=系统的一部分, 主人11-27拍板)
+var exp_fill: ColorRect = null
+var levelup_label: Label = null
+var levelup_t := 0.0
+var char_panel: ColorRect = null
+var panel_labels: Array = []
 var corner_fills: Array = []
 var _ui_font: Font = null  # 中文字体子集(11-18主人"没看见HUD"案: 默认字体无CJK=汉字全豆腐块)
 var fx: FxSpawner = null
@@ -295,6 +301,7 @@ func _ready() -> void:
 			pd = Vector3(3.0, 0.0, 0.0)
 			dd = Vector3(4.75, 0.0, 0.0)
 	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), pd)
+	player.leveled.connect(_on_player_leveled)  # E36: 升级弹窗
 	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), dd)
 	if OS.get_environment("DEMO") == "e5":
 		# 桩列在搭场景时就位(第一帧前), 演示期间零搬运零凭空
@@ -327,6 +334,14 @@ func _ready() -> void:
 	player.bleed_tick.connect(_on_bleed)
 	dummy.bleed_tick.connect(_on_bleed)
 	_build_hud()
+	# E36: 升级弹窗+P面板——必须在_build_hud之后(corner_hud在其内创建; 此前挪错位置挂null致_ready中断, 常驻条/面板双双没出生)
+	levelup_label = Label.new()
+	_ui(levelup_label)
+	levelup_label.position = Vector2(140, 100)
+	levelup_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.4))
+	levelup_label.visible = false
+	corner_hud.add_child(levelup_label)
+	_build_char_panel()
 	_settings_menu = SettingsMenu.new()
 	_settings_menu.host = self
 	add_child(_settings_menu)
@@ -1138,6 +1153,24 @@ func _build_hud() -> void:
 	cname.text = "女剑士"
 	cname.position = Vector2(8, 214)  # E18d: 窗口÷ps=480x270画布, 底部留白(232太靠边被裁)
 	corner_hud.add_child(cname)
+	# E36: 常驻Lv+经验条(名牌上方一行, 灰盒但恒在——成长必须可见可感)
+	var elv := Label.new()
+	_ui(elv)
+	elv.text = "Lv1  经验 0/3"
+	elv.position = Vector2(8, 200)
+	elv.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	corner_hud.add_child(elv)
+	exp_label = elv
+	var ebx := ColorRect.new()
+	ebx.color = Color(0.04, 0.04, 0.06, 0.9)
+	ebx.position = Vector2(8, 212)
+	ebx.size = Vector2(120, 4)
+	corner_hud.add_child(ebx)
+	exp_fill = ColorRect.new()
+	exp_fill.color = Color(0.85, 0.75, 0.3)
+	exp_fill.position = Vector2(8, 212)
+	exp_fill.size = Vector2(0, 4)
+	corner_hud.add_child(exp_fill)
 	var rows := [["hp", Color(0.85, 0.2, 0.2), 512], ["poise", Color(0.35, 0.85, 0.9), 524], ["inner", Color(0.3, 0.9, 0.45), 536]]
 	corner_fills = []
 	# E26d: 玩家三槽同名牌风格——黑框+暗色残量底+亮fill(残量不再是纯黑, 掉血可见"少了哪一截")
@@ -1242,9 +1275,58 @@ func _update_foe_bars_2d() -> void:
 		fb["hp"].size.x = roundf(24.0 * hr)
 		fb["po"].size.x = roundf(24.0 * pr2)
 
+func _build_char_panel() -> void:
+	# E36: P键角色面板(灰盒: 等级/经验/四属性/装备三槽) — 与W2装备系统共用
+	char_panel = ColorRect.new()
+	char_panel.color = Color(0.05, 0.05, 0.08, 0.92)
+	char_panel.position = Vector2(140, 60)
+	char_panel.size = Vector2(200, 150)
+	char_panel.visible = false
+	corner_hud.add_child(char_panel)
+	panel_labels = []
+	for i in 8:
+		var pl := Label.new()
+		_ui(pl)
+		pl.position = Vector2(12, 8 + i * 17)
+		pl.add_theme_color_override("font_color", Color(0.9, 0.9, 0.92))
+		char_panel.add_child(pl)
+		panel_labels.append(pl)
+
+func _refresh_panel() -> void:
+	if char_panel == null or not char_panel.visible:
+		return
+	var g: Dictionary = URScript.growth_cfg.get("player", {})
+	var th: Array = g.get("exp_to_level", [0, 3])
+	var nxt: int = int(th[mini(player.level, th.size() - 1)]) if player.level < th.size() else -1
+	panel_labels[0].text = "角色 · %s" % String(player.data.get("display_name", "?"))
+	panel_labels[1].text = "等级 Lv%d" % player.level
+	panel_labels[2].text = ("经验 %d/%d" % [player.exp, nxt]) if nxt >= 0 else "经验 %d(MAX)" % player.exp
+	panel_labels[3].text = "生命 %.0f/%.0f" % [player.hp, player.hp_max]
+	panel_labels[4].text = "攻击 x%.2f" % player.stat_mult("attack", 1.0)
+	panel_labels[5].text = "韧性 %.0f" % player.poise_max
+	panel_labels[6].text = "速度 %.2f" % player.speed
+	panel_labels[7].text = "装备: 武器[无] 护甲[无] 饰品[无]"
+
+func _on_player_leveled(_u, nl: int) -> void:
+	# E36: 升级=屏幕中央弹窗2秒+面板即时刷新
+	levelup_label.text = "升级！Lv%d  攻击+5%%  生命上限+5%%" % nl
+	levelup_label.visible = true
+	levelup_t = 2.0
+	_refresh_panel()
+
 func _update_hud() -> void:
 	# E18: 左下角三槽每帧刷(2D整数宽度, 无3D相位问题)
 	# (兜底挪到函数首行——旧版在frame_hud早退之后, 开关一关三槽永不刷新=您截图"槽乱变"的当下真身)
+	if exp_label != null and player != null:
+		var gth: Array = URScript.growth_cfg.get("player", {}).get("exp_to_level", [0, 3])
+		var nx: int = int(gth[mini(player.level, gth.size() - 1)]) if player.level < gth.size() else player.exp + 1
+		exp_label.text = "Lv%d  经验 %d/%d" % [player.level, player.exp, nx]
+		var frac := clampf(float(player.exp) / maxf(1.0, float(nx)), 0.0, 1.0)
+		exp_fill.size.x = 118.0 * frac
+	if levelup_t > 0.0:
+		levelup_t -= get_process_delta_time()
+		if levelup_t <= 0.0:
+			levelup_label.visible = false
 	if corner_fills.size() == 3 and player != null:
 		var rr0 := clampf(player.hp / maxf(1.0, float(player.data["resources"]["hp"]["max"])), 0.0, 1.0)
 		var rr1 := clampf(player.poise / maxf(1.0, player.poise_max), 0.0, 1.0)
@@ -1728,6 +1810,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if state_label != null:
 			state_label.text = "光影档: %s" % ["原3D", "像素·白天·投影影", "像素·夜景·篝火·投影影", "像素·白天·无投影影(对比)", "像素·夜景·无投影影(对比)"][_light_stage]
 		return
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_P:
+		# E36: P键角色面板(成长/装备统一入口)
+		if char_panel != null:
+			char_panel.visible = not char_panel.visible
+			_refresh_panel()
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_T and not _demo:
 		_combat = not _combat
 		for u1 in sv.get_children():

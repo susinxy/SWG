@@ -68,8 +68,37 @@ func _initialize():
 			fails += 1
 		else:
 			print("OK W1-T5 击杀归属→经验入账")
+	# T6 成长UI可见性(主人11-27拍板: 可见可感知=系统的一部分)
+	if sc.exp_label == null or not String(sc.exp_label.text).contains("经验"):
+		print("FAIL W1-T6 常驻经验条缺失/文案错: ", sc.exp_label.text if sc.exp_label != null else "null")
+		fails += 1
+	else:
+		print("OK W1-T6 常驻Lv/经验条在位: ", sc.exp_label.text)
+	sc.player.level = 1
+	sc.player.exp = 0
+	sc.player.add_exp(3)
+	if not sc.levelup_label.visible or not String(sc.levelup_label.text).contains("升级"):
+		print("FAIL W1-T7 升级弹窗未出现")
+		fails += 1
+	else:
+		print("OK W1-T7 升级弹窗: ", sc.levelup_label.text)
+	var pk := InputEventKey.new()
+	pk.pressed = true
+	pk.physical_keycode = KEY_P
+	sc._unhandled_input(pk)
+	if sc.char_panel == null or not sc.char_panel.visible or not String(sc.panel_labels[1].text).contains("Lv"):
+		print("FAIL W1-T8 P面板未开/内容缺")
+		fails += 1
+	else:
+		print("OK W1-T8 P面板已开: ", sc.panel_labels[1].text, " / ", sc.panel_labels[4].text)
+	sc._unhandled_input(pk)
+	if sc.char_panel.visible:
+		print("FAIL W1-T9 面板不可关")
+		fails += 1
+	else:
+		print("OK W1-T9 面板可关(P键toggle)")
 	if fails == 0:
-		print("RESULT PASS (E36-W1数值底座 5/5)")
+		print("RESULT PASS (E36-W1数值底座+成长UI 9/9)")
 	else:
 		print("RESULT FAIL ", fails)
 	quit(1 if fails > 0 else 0)
