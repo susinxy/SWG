@@ -1309,7 +1309,16 @@ func _refresh_panel() -> void:
 
 func _on_player_leveled(_u, nl: int) -> void:
 	# E36: 升级=屏幕中央弹窗2秒+面板即时刷新
-	levelup_label.text = "升级！Lv%d  攻击+5%%  生命上限+5%%" % nl
+	# E36c(主人11-27"数值是硬编码吗"自查): 文案从曲线实时算差值——改表+8%弹窗就喊+8%, 消灭写死文案(广告先行家族补刀)
+	var cv: Dictionary = URScript.growth_cfg.get("player", {}).get("curve", {})
+	var atk_c: Array = cv.get("attack", [])
+	var hp_c: Array = cv.get("hp", [])
+	var txt := "升级！Lv%d" % nl
+	if atk_c.size() >= nl and nl >= 2:
+		txt += "  攻击+%d%%" % int(round((float(atk_c[nl - 1]) - float(atk_c[nl - 2])) * 100))
+	if hp_c.size() >= nl and nl >= 2:
+		txt += "  生命上限+%d%%" % int(round((float(hp_c[nl - 1]) - float(hp_c[nl - 2])) * 100))
+	levelup_label.text = txt
 	levelup_label.visible = true
 	levelup_t = 2.0
 	_refresh_panel()

@@ -2,6 +2,31 @@ extends SceneTree
 # 表域安检门: 导出/换装前必跑。引用完整性+必填字段, 违规即 FAIL
 func _initialize():
 	var fails := 0
+	# E36c(growth.json消费者安检, 主人"硬编码吗"之问的制度化): 表字段必须有代码消费者, 无主字段=FAIL(宪法2)
+	if FileAccess.file_exists("res://data/config/growth.json"):
+		var gfa := FileAccess.open("res://data/config/growth.json", FileAccess.READ)
+		var gd: Dictionary = JSON.parse_string(gfa.get_as_text())
+		var gneed := ["player.exp_to_level", "player.curve.attack", "player.curve.hp", "kills_exp"]
+		for kpath in gneed:
+			var cur: Variant = gd
+			var okp := true
+			for seg in kpath.split("."):
+				if cur is Dictionary and cur.has(seg):
+					cur = cur[seg]
+				else:
+					okp = false
+					break
+			if not okp:
+				print("FAIL 表检: growth.json 缺字段 ", kpath)
+				fails += 1
+		# 反向: 表里出现的顶层字段都要有消费者(新增字段没接线=红灯)
+		var gconsumed := {"player": true, "kills_exp": true, "schema_version": true, "id": true, "note": true}
+		for gk in gd.keys():
+			if not gconsumed.has(gk):
+				print("FAIL 表检: growth.json 字段无消费者 ", gk, " (宪法2: 实现或删)")
+				fails += 1
+		if fails == 0:
+			print("OK 表检: growth.json 字段全有主")
 	var dir := DirAccess.open("res://data/units")
 	var ids := {}
 	for f in dir.get_files():
