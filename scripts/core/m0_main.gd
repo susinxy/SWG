@@ -564,6 +564,8 @@ func _dump_diag() -> void:
 	# E35z8: 墙面光照真相并入自动回传(发病机器的引擎自报=唯一可信数据源, 容器判断此案十三连败作废)
 	var sun_z8: Vector3 = -_sun_ref.global_transform.basis.z
 	var cam_z8: Vector3 = -cam.global_transform.basis.z if cam != null else Vector3.ZERO
+	var perf: Dictionary = _perf_snapshot()
+	diag += "perf: fps=%.0f 单位=%d 物理帧p50=%.1fms p95=%.1fms draw=%d 原语=%d\n" % [perf["fps"], perf["units"], perf["phys_p50"] / 1000.0, perf["phys_p95"] / 1000.0, perf["draw_calls"], perf["primitives"]]
 	diag += "光行进=%.2f/%.2f/%.2f 相机朝=%.2f/%.2f/%.2f\n" % [sun_z8.x, sun_z8.y, sun_z8.z, cam_z8.x, cam_z8.y, cam_z8.z]
 	for nd8 in sv.get_children():
 		if nd8 is MeshInstance3D and nd8.position.x > 8 and nd8.position.y > 1.0:
@@ -1394,6 +1396,39 @@ func _update_hud() -> void:
 	else:
 		hud.visible = false
 
+func _perf_snapshot() -> Dictionary:
+	# E37c(主人"要实测不要猜测"): 性能快照随遥测回传——实机群怪帧时/渲染量自动上报
+	# p50/p95: 最近120帧的physics/process采样(m0每帧记录)
+	return {
+		"fps": Engine.get_frames_per_second(),
+		"units": units_all.size(),
+		"phys_p50": _pt_p50, "phys_p95": _pt_p95,
+		"proc_p50": _pr_p50, "proc_p95": _pr_p95,
+		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"primitives": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+	}
+
+var _pt_hist: Array = []
+var _pr_hist: Array = []
+var _pt_p50 := 0.0
+var _pt_p95 := 0.0
+var _pr_p50 := 0.0
+var _pr_p95 := 0.0
+var _perf_t0 := 0
+
+func _perf_tick() -> void:
+	# 每物理帧记录; 每2秒重算分位(排序成本摊薄)
+	var now := Time.get_ticks_usec()
+	if _perf_t0 > 0:
+		_pt_hist.append(float(now - _perf_t0))
+		if _pt_hist.size() > 120:
+			_pt_hist.pop_front()
+		if _pt_hist.size() >= 120 and Engine.get_physics_frames() % 120 == 0:
+			var sh := _pt_hist.duplicate()
+			sh.sort()
+			_pt_p50 = sh[60]
+			_pt_p95 = sh[int(120 * 0.95)]
+
 func _spawn_foe(path: String, col: Color, pos: Vector3):
 	var u = _make_unit(preload("res://scripts/core/unit_data.gd"), path, col, pos)
 	u.scene_ref = sv
@@ -1488,6 +1523,7 @@ func _set_cursor(hand: bool) -> void:
 		Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
 
 func _physics_process(delta: float) -> void:
+	_perf_tick()  # E37c: 帧时采样
 	var st28: Dictionary = style_cfg()
 	# E13 配方§4: 光源逐帧抖动(隔离区实测: 成本极低观感收益大)
 	for fl in _fire_lights:
