@@ -546,11 +546,14 @@ func _pixelate_char_tex(nd) -> void:
 
 func _dump_diag() -> void:
 	# E35k实机地面真相三件套(主人v181"货不对板依然存在"后升级): 截图+遮罩图+诊断txt, 启动自动一次+F10随时补, 同步盘飞回后远程直判"遮罩里有没有角色"
+	if RenderingServer.get_current_rendering_method() == "dummy":
+		return  # E37d: 无渲染后端(headless测试)整段跳过——server级报错在null检查前就打印, 只能源头绕
 	var base := OS.get_executable_path().get_base_dir()
 	# E35s取证修(主人按三次F10互相覆盖只剩最后一张): 文件名带时间戳, 多次按键全保留
 	var ts := Time.get_time_string_from_system().replace(":", "-")
 	var shot := get_viewport().get_texture().get_image()
-	shot.save_png(base + "/realshot_%s.png" % ts)
+	if shot != null and not shot.is_empty():
+		shot.save_png(base + "/realshot_%s.png" % ts)  # headless无viewport(测试环境), 空图防崩(实机不受影响)
 	if _mask_sv != null:
 		var mimg = _mask_sv.get_texture().get_image()
 		if mimg != null and mimg.get_width() > 0:
@@ -936,6 +939,7 @@ var _mask_cam: Camera3D = null
 var _mask_rt: Texture2D = null
 var _mask_img: Image = null
 var _mask_frame_i := 0
+var _grab_dead := false  # E37d: dummy渲染器抓帧失败一次即停(防每帧ERROR刷屏)
 var _sil_mat: ShaderMaterial = null
 
 func _attach_outline(host: Node) -> void:
@@ -1617,10 +1621,15 @@ func _physics_process(delta: float) -> void:
 		# E35z14手动抓帧: GPU纹理→Image→新Texture2D喂grade(480x270拷贝<0.5ms)
 		# E35z18(主人v223"朝火移动后描边消失"未愈): 隔2帧抓=移动中遮罩永远旧一帧, 环画在角色旧位置=看着消失; 改每帧抓(拷贝成本实测<0.5ms, 换来环跟手)
 		_mask_frame_i += 1
-		if _mask_sv != null:
+		# E37d(dummy渲染器防刷屏): 无真实渲染后端时抓帧=每帧刷ERROR(闸日志2.5万行), 一次性探测后停用
+		if _mask_sv != null and not _grab_dead:
 			_mask_img = _mask_sv.get_texture().get_image()
+			if _mask_img == null or _mask_img.is_empty():
+				_grab_dead = true
+				_mask_img = null
 			if _mask_img != null and not _mask_img.is_empty():
 				# E35z16(主人v219"锯齿感强"): 240×135降采样=环宽2画布px楼梯感; 回全分辨率480×270(环=1px), 尺寸恒一致由create保证
+				_grab_dead = false
 				if _mask_rt == null:
 					_mask_rt = ImageTexture.create_from_image(_mask_img)
 				else:
