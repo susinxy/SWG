@@ -342,6 +342,20 @@ func _ready() -> void:
 	levelup_label.visible = false
 	corner_hud.add_child(levelup_label)
 	_build_char_panel()
+	# E38: 性能浮窗(右上角, 默认关)
+	perf_panel = ColorRect.new()
+	perf_panel.color = Color(0.02, 0.02, 0.04, 0.78)
+	# E38b: corner_hud在根视口坐标(960×540), 用锚点定右上(绝对坐标会随窗口尺寸错位——刚在容器实测压屏幕中间)
+	perf_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	perf_panel.position = Vector2(-132, 6)
+	perf_panel.size = Vector2(124, 142)  # E38b终: 实测文字底沿136+边距6(176留白过多)
+	perf_panel.visible = false
+	corner_hud.add_child(perf_panel)
+	perf_label = Label.new()
+	_ui(perf_label)
+	perf_label.position = Vector2(6, 4)
+	perf_label.add_theme_color_override("font_color", Color(0.7, 0.95, 0.7))
+	perf_panel.add_child(perf_label)
 	_settings_menu = SettingsMenu.new()
 	_settings_menu.host = self
 	add_child(_settings_menu)
@@ -940,6 +954,9 @@ var _mask_rt: Texture2D = null
 var _mask_img: Image = null
 var _mask_frame_i := 0
 var _grab_dead := false  # E37d: dummy渲染器抓帧失败一次即停(防每帧ERROR刷屏)
+var perf_panel: ColorRect = null  # E38(主人11-28建议): 性能浮窗——默认关, F5开关, 右上角每秒刷
+var perf_label: Label = null
+var perf_acc := 0.0
 var _sil_mat: ShaderMaterial = null
 
 func _attach_outline(host: Node) -> void:
@@ -1339,6 +1356,7 @@ func _update_hud() -> void:
 		exp_label.text = "Lv%d  经验 %d/%d" % [player.level, player.exp, nx]
 		var frac := clampf(float(player.exp) / maxf(1.0, float(nx)), 0.0, 1.0)
 		exp_fill.size.x = 70.0 * frac
+	_perf_overlay(get_physics_process_delta_time())  # E38
 	if levelup_t > 0.0:
 		levelup_t -= get_process_delta_time()
 		if levelup_t <= 0.0:
@@ -1420,6 +1438,18 @@ var _pt_p95 := 0.0
 var _pr_p50 := 0.0
 var _pr_p95 := 0.0
 var _perf_t0 := 0
+
+func _perf_overlay(delta: float) -> void:
+	# E38: 浮窗可见时每秒刷一次(逐帧刷=仪表本身成负载, 本末倒置)
+	if perf_panel == null or not perf_panel.visible:
+		return
+	perf_acc += delta
+	if perf_acc < 1.0:
+		return
+	perf_acc = 0.0
+	var snap: Dictionary = _perf_snapshot()
+	perf_label.text = "FPS %.0f\n帧p50 %.1fms\n帧p95 %.1fms\n单位 %d\ndraw %d" % [
+		float(snap["fps"]), snap["phys_p50"] / 1000.0, snap["phys_p95"] / 1000.0, int(snap["units"]), int(snap["draw_calls"])]
 
 func _perf_tick() -> void:
 	# E37c修复(主人实机遥测当场逮住: p50恒0): _perf_t0从未赋值致永不采样——"设了≠生效了"第N次, 遥测的价值
@@ -1545,7 +1575,7 @@ func _physics_process(delta: float) -> void:
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
 		_ui(legend_label)
-		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F8=光影档   F2=设置   F10=实机截图   F11=全屏"
+		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F8=光影档   F2=设置   F10=实机截图   F11=全屏   F5=性能浮窗"
 		legend_label.position = Vector2(12, 10)
 		legend_label.modulate = Color(1, 1, 1, 0.72)
 		add_child(legend_label)
@@ -1773,6 +1803,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			ir.show_feedback("诊断E: 关色板+关描边环 — 暗带回来=病在后处理")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		pass
+	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F5:
+		if perf_panel != null:
+			perf_panel.visible = not perf_panel.visible
+			ir.show_feedback("性能浮窗: " + ("开" if perf_panel.visible else "关"))
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F4:
 		# E35z16(主人v219追问F4): 对比模式——一键起/收另一渲染器第二实例(同场景表, 独立进程, 窗口并排看差异)
 		if _cmp_pid == -1:
