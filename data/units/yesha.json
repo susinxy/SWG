@@ -84,7 +84,7 @@
      "anim": "attack_c"
     }
    ],
-   "element": "water"
+   "element": "fire"
   }
  ],
  "ai": {
@@ -128,5 +128,5 @@
   "attack_c": "AtkC"
  },
  "defense": 12,
- "wuxing": "water"
+ "wuxing": "fire"
 }

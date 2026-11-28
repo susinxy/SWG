@@ -1438,7 +1438,7 @@ func _on_damage_number(u, amount: float, kind: String) -> void:
 	_ui(lbl)
 	lbl.text = str(roundi(amount))
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if kind == "ke" else (Color(0.55, 0.55, 0.58) if kind == "kebei" else Color(0.92, 0.92, 0.95)))
-	lbl.scale = Vector2(1.3, 1.3) if kind == "ke" else Vector2.ONE
+	lbl.scale = Vector2(1.3, 1.3) if kind == "ke" else (Vector2(0.85, 0.85) if kind == "kebei" else Vector2.ONE)
 	_foe_hud.add_child(lbl)  # E39c(主人实机"伤害数字完全看不见"): 飘字须与unproject同坐标系(sv画布层), corner_hud是根视口系=数字挤角落(与浮窗同款坐标系坑, E26c前科)
 	dmg_nums.append({"lbl": lbl, "t": 0.7, "u": u})
 

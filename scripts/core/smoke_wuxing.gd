@@ -85,8 +85,39 @@ func _initialize():
 			fails += 1
 		else:
 			print("OK E39-T6 飘字在sv画布层且贴目标头顶(距%.1fpx)" % far2)
+	# T7 被克场景可达性(主人实机"没见过灰字"=场上无火怪): 夜煞现火, 金招打之=0.75灰小
+	var foe7 = null
+	for u in sc.units_all:
+		if String(u.data.get("id", "")) == "yesha":
+			foe7 = u
+			break
+	if foe7 != null:
+		var m7: float = foe7._wuxing_mult("metal")
+		if absf(m7 - 0.75) > 0.001 or String(foe7.wuxing) != "fire":
+			print("FAIL E39-T7 夜煞火/被金克=", foe7.wuxing, m7)
+			fails += 1
+		else:
+			print("OK E39-T7 被克场景可达(金打夜煞火=0.75灰小字)")
+	# T8 铁塔汉减伤可感: def60 K100 → 0.625
+	var foe8 = null
+	for u in sc.units_all:
+		if String(u.data.get("id", "")) == "tiezhang":
+			foe8 = u
+			break
+	if foe8 != null:
+		foe8.wuxing = "none"
+		foe8.hp = 200.0
+		foe8.state = 0
+		var h8: float = foe8.hp
+		foe8.stats.set_base("defense", 60.0)
+		foe8.take_hit(40.0, 0.0, Vector2.ZERO, 0.0, "none")
+		if absf((h8 - foe8.hp) - 40.0 * 0.625) > 0.01:
+			print("FAIL E39-T8 铁塔汉实扣=", h8 - foe8.hp)
+			fails += 1
+		else:
+			print("OK E39-T8 高防可感(40伤实扣25)")
 	if fails == 0:
-		print("RESULT PASS (E39五行防御 6/6)")
+		print("RESULT PASS (E39五行防御 8/8)")
 	else:
 		print("RESULT FAIL ", fails)
 	quit(1 if fails > 0 else 0)
