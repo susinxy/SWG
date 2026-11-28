@@ -1163,19 +1163,20 @@ func _build_hud() -> void:
 	var elv := Label.new()
 	_ui(elv)
 	elv.text = "Lv1  经验 0/3"
-	elv.position = Vector2(8, 200)
+	elv.position = Vector2(8, 184)  # E35z25(主人截图: 经验行200与名牌214/条212三线叠压): 文字上移, 行距拉开
 	elv.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
 	corner_hud.add_child(elv)
 	exp_label = elv
+	# E35z25c(两次竖排都压字——竖空间本来就不够): 经验条改横排在文字右侧同行, 垂直方向零交叠(结构解)
 	var ebx := ColorRect.new()
 	ebx.color = Color(0.04, 0.04, 0.06, 0.9)
-	ebx.position = Vector2(8, 212)
-	ebx.size = Vector2(120, 4)
+	ebx.position = Vector2(120, 188)
+	ebx.size = Vector2(72, 8)
 	corner_hud.add_child(ebx)
 	exp_fill = ColorRect.new()
 	exp_fill.color = Color(0.85, 0.75, 0.3)
-	exp_fill.position = Vector2(8, 212)
-	exp_fill.size = Vector2(0, 4)
+	exp_fill.position = Vector2(121, 189)
+	exp_fill.size = Vector2(0, 6)
 	corner_hud.add_child(exp_fill)
 	var rows := [["hp", Color(0.85, 0.2, 0.2), 512], ["poise", Color(0.35, 0.85, 0.9), 524], ["inner", Color(0.3, 0.9, 0.45), 536]]
 	corner_fills = []
@@ -1337,7 +1338,7 @@ func _update_hud() -> void:
 		var nx: int = int(gth[mini(player.level, gth.size() - 1)]) if player.level < gth.size() else player.exp + 1
 		exp_label.text = "Lv%d  经验 %d/%d" % [player.level, player.exp, nx]
 		var frac := clampf(float(player.exp) / maxf(1.0, float(nx)), 0.0, 1.0)
-		exp_fill.size.x = 118.0 * frac
+		exp_fill.size.x = 70.0 * frac
 	if levelup_t > 0.0:
 		levelup_t -= get_process_delta_time()
 		if levelup_t <= 0.0:
