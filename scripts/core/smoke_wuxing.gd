@@ -72,8 +72,21 @@ func _initialize():
 	else:
 		var dn: Dictionary = sc.dmg_nums[sc.dmg_nums.size() - 1]
 		print("OK E39-T5 飘字生成: ", dn["lbl"].text, " 金色=", dn["lbl"].modulate)
+	# T6 飘字可见性(主人实机"看不见"补闸): 挂sv画布层(_foe_hud)且位置在目标头顶投影±40px内——只测生成不测位置=半个瞎子
+	if not sc.dmg_nums.is_empty():
+		var dn6: Dictionary = sc.dmg_nums[sc.dmg_nums.size() - 1]
+		var on_hud: bool = String(dn6["lbl"].get_parent().get_name()).begins_with("@CanvasLayer") and dn6["lbl"].get_parent() == sc._foe_hud
+		var want: Vector2 = sc.cam.unproject_position((dn6["u"] as Node3D).global_position + Vector3(0, 2.4, 0))
+		var far: float = (dn6["lbl"].position - want).length()
+		sc._tick_dmg_nums(0.016)
+		var far2: float = (dn6["lbl"].position - sc.cam.unproject_position((dn6["u"] as Node3D).global_position + Vector3(0, 2.4, 0))).length()
+		if not on_hud or far2 > 40.0:
+			print("FAIL E39-T6 飘字层=", on_hud, " 距离=", far2)
+			fails += 1
+		else:
+			print("OK E39-T6 飘字在sv画布层且贴目标头顶(距%.1fpx)" % far2)
 	if fails == 0:
-		print("RESULT PASS (E39五行防御 5/5)")
+		print("RESULT PASS (E39五行防御 6/6)")
 	else:
 		print("RESULT FAIL ", fails)
 	quit(1 if fails > 0 else 0)
