@@ -12,6 +12,7 @@ var _dirty := true
 var _finals: Dictionary = {}
 var _order_i := 0
 var _time := 0.0
+var _next_expire := 0.0  # 群怪规模优化(主人11-28定标50-80单位): 最近到期时刻, 未到即整帧免扫
 
 const OPS := ["add", "mult_base", "mult_total", "override"]
 
@@ -56,7 +57,10 @@ func add_modifier(src: String, attr: String, op: String, value: float, duration 
 			mods.erase(m)
 			break
 	_order_i += 1
-	mods.append({"src": src, "attr": attr, "op": op, "value": value, "expire": (_time + duration) if duration > 0.0 else 0.0, "order": _order_i})
+	var exp_t := (_time + duration) if duration > 0.0 else 0.0
+	mods.append({"src": src, "attr": attr, "op": op, "value": value, "expire": exp_t, "order": _order_i})
+	if exp_t > 0.0 and (_next_expire <= 0.0 or exp_t < _next_expire):
+		_next_expire = exp_t
 	_dirty = true
 
 func remove_modifiers_by_src(src: String) -> void:
@@ -66,18 +70,37 @@ func remove_modifiers_by_src(src: String) -> void:
 			mods.remove_at(i)
 	if mods.size() != before:
 		_dirty = true
+		_rebuild_next_expire()
 
 func tick(delta: float) -> void:
 	# 计时修改器到期自动撤(状态系统只登记, 不各自管失效)
+	# 群怪规模档(主人定标50-80单位): 快路径——无到期项或未到最近时刻, O(1)返回
+	if _next_expire <= 0.0:
+		return
 	_time += delta
+	if _time < _next_expire:
+		return
 	var changed := false
+	_next_expire = 0.0
 	for i in range(mods.size() - 1, -1, -1):
 		var m: Dictionary = mods[i]
-		if m["expire"] > 0.0 and _time >= m["expire"]:
+		var ex: float = m["expire"]
+		if ex <= 0.0:
+			continue
+		if _time >= ex:
 			mods.remove_at(i)
 			changed = true
+		elif _next_expire <= 0.0 or ex < _next_expire:
+			_next_expire = ex
 	if changed:
 		_dirty = true
+
+func _rebuild_next_expire() -> void:
+	_next_expire = 0.0
+	for m in mods:
+		var ex: float = m["expire"]
+		if ex > 0.0 and (_next_expire <= 0.0 or ex < _next_expire):
+			_next_expire = ex
 
 # ---------- 消费接口(只读) ----------
 func get_final(attr: String) -> float:
