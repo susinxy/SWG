@@ -1,0 +1,79 @@
+extends SceneTree
+# E39五行/防御闸: 倍率表/减伤公式/缺省零变化回归/飘字
+func _initialize():
+	var sc = load("res://scenes/m0.tscn").instantiate()
+	root.add_child(sc)
+	for i in 80:
+		await physics_frame
+		await process_frame
+	var fails := 0
+	var foe = null
+	for u in sc.units_all:
+		if String(u.data.get("id", "")) == "shanzei":
+			foe = u
+			break
+	# T1 五行倍率逐位: 山贼=wood; 金招克木=1.3, 水招被木克? 木克土——水不被木克, 水生木无关系=1.0; 火招克金不克木=1.0? 检查: ke表 wood被metal克, wood克earth
+	if foe == null:
+		print("FAIL 无山贼")
+		fails += 1
+	else:
+		var m_me: float = foe._wuxing_mult("metal")
+		var m_same: float = foe._wuxing_mult("wood")
+		var m_neu: float = foe._wuxing_mult("none")
+		var m_fire: float = foe._wuxing_mult("fire")  # 火克金, 火vs木: 无关=1.0? 木生火一期不做 → 1.0
+		var m_water: float = foe._wuxing_mult("water")  # 水克火; water vs wood 无克 → 1.0? 但wood克earth... water不被wood克不克wood → 1.0
+		if absf(m_me - 1.3) > 0.001 or absf(m_same - 1.0) > 0.001 or absf(m_neu - 1.0) > 0.001 or absf(m_fire - 1.0) > 0.001:
+			print("FAIL E39-T1 倍率=", m_me, m_same, m_neu, m_fire)
+			fails += 1
+		else:
+			print("OK E39-T1 五行倍率表逐位(克1.3/同行1.0/中性1.0)")
+		# T2 被克: 找earth怪? 无——直接测函数: earth打wood=被克(wood克earth? 不, ke[wood]=earth → wood克earth; 对wood目标放earth招: ke[earth]=water≠wood; ke[wood]=earth → 目标wood克招earth? 方向: 目标克招=被克=0.75
+		var m_kebei: float = foe._wuxing_mult("earth")
+		if absf(m_kebei - 0.75) > 0.001:
+			print("FAIL E39-T2 被克=", m_kebei)
+			fails += 1
+		else:
+			print("OK E39-T2 被克0.75(木克土→土招打木=被克)")
+	# T3 减伤公式: def=5,K=100 → mit=0.0476; 100伤害→95.24(中性招)
+	foe.hp = 60.0
+	foe.state = 0
+	var hp0: float = foe.hp
+	foe.wuxing = "none"
+	foe.take_hit(20.0, 0.0, Vector2.ZERO, 0.0, "none")
+	var dealt: float = hp0 - foe.hp
+	if absf(dealt - 20.0 * (1.0 - 5.0 / 105.0)) > 0.01:
+		print("FAIL E39-T3 减伤实扣=", dealt, " 期望=", 20.0 * (1.0 - 5.0 / 105.0))
+		fails += 1
+	else:
+		print("OK E39-T3 比值减伤 def5→20伤实扣%.2f" % dealt)
+	# T4 缺省零变化: def=0+none → 逐位=dmg
+	var foe2 = null
+	for u in sc.units_all:
+		if String(u.data.get("id", "")) == "muzhuang":
+			foe2 = u
+			break
+	if foe2 != null:
+		var h0: float = foe2.hp
+		foe2.take_hit(37.0, 0.0, Vector2.ZERO, 0.0, "none")
+		if absf((h0 - foe2.hp) - 37.0) > 0.001:
+			print("FAIL E39-T4 零防御基线=", h0 - foe2.hp)
+			fails += 1
+		else:
+			print("OK E39-T4 缺省零变化(中性招vs0防=原值逐位)")
+	# T5 飘字信号与上限
+	var before: int = sc.dmg_nums.size()
+	foe.hp = 60.0
+	foe.state = 0  # T3/T4打残/打死复位(IDLE), 否则take_hit早退
+	foe.wuxing = "wood"
+	foe.take_hit(20.0, 0.0, Vector2.ZERO, 0.0, "metal")
+	if sc.dmg_nums.size() <= before:
+		print("FAIL E39-T5 飘字未生成")
+		fails += 1
+	else:
+		var dn: Dictionary = sc.dmg_nums[sc.dmg_nums.size() - 1]
+		print("OK E39-T5 飘字生成: ", dn["lbl"].text, " 金色=", dn["lbl"].modulate)
+	if fails == 0:
+		print("RESULT PASS (E39五行防御 5/5)")
+	else:
+		print("RESULT FAIL ", fails)
+	quit(1 if fails > 0 else 0)

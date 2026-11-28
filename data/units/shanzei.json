@@ -59,7 +59,8 @@
      "refund_inner": 8,
      "anim": "attack_c"
     }
-   ]
+   ],
+   "element": "wood"
   },
   {
    "id": "smash_h",
@@ -82,7 +83,8 @@
     "inner": 0,
     "cooldown_s": 2.5
    },
-   "category": "重劈"
+   "category": "重劈",
+   "element": "wood"
   }
  ],
  "ai": {
@@ -123,5 +125,7 @@
   "hit": "Reaction",
   "dead": "Death",
   "attack_c": "AtkC"
- }
+ },
+ "defense": 5,
+ "wuxing": "wood"
 }

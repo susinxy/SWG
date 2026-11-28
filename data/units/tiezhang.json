@@ -60,7 +60,8 @@
      "refund_inner": 14,
      "anim": "attack_g"
     }
-   ]
+   ],
+   "element": "earth"
   },
   {
    "id": "club_h",
@@ -83,7 +84,8 @@
     "inner": 0,
     "cooldown_s": 4.0
    },
-   "category": "重劈"
+   "category": "重劈",
+   "element": "earth"
   }
  ],
  "ai": {
@@ -124,5 +126,7 @@
   "hit": "Reaction",
   "dead": "Death",
   "attack_g": "AtkG"
- }
+ },
+ "defense": 30,
+ "wuxing": "earth"
 }

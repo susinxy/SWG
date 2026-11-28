@@ -781,6 +781,7 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	sv.add_child(u)
 	# E36-W1: 击杀经验归属(仅玩家作为受方以外的死者; 木桩0经验自然跳过)
 	u.died.connect(_on_unit_died_for_exp)
+	u.damage_number.connect(_on_damage_number)  # E39.4
 	return u
 
 func _on_unit_died_for_exp(u) -> void:
@@ -965,6 +966,7 @@ var _grab_dead := false  # E37d: dummy渲染器抓帧失败一次即停(防每�
 var perf_panel: ColorRect = null  # E38(主人11-28建议): 性能浮窗——默认关, F5开关, 右上角每秒刷
 var perf_label: Label = null
 var perf_acc := 0.0
+var dmg_nums: Array = []  # E39.4飘字: [{label, t, vy}] 上限40(群怪防刷屏)
 var _sil_mat: ShaderMaterial = null
 
 func _attach_outline(host: Node) -> void:
@@ -1365,6 +1367,7 @@ func _update_hud() -> void:
 		var frac := clampf(float(player.exp) / maxf(1.0, float(nx)), 0.0, 1.0)
 		exp_fill.size.x = 70.0 * frac
 	_perf_overlay(get_physics_process_delta_time())  # E38
+	_tick_dmg_nums(get_physics_process_delta_time())  # E39.4
 	if levelup_t > 0.0:
 		levelup_t -= get_process_delta_time()
 		if levelup_t <= 0.0:
@@ -1426,6 +1429,35 @@ func _update_hud() -> void:
 		hud_label.text = "%s: startup %df | hit %df | recover %df" % [String(atkr.data.get("display_name", atkr.data.get("id", "?"))), int(su), int(ac), int(rc)]
 	else:
 		hud.visible = false
+
+func _on_damage_number(u, amount: float, kind: String) -> void:
+	# E39.4伤害飘字: 2D层头顶上浮0.7s; 克制=金色放大/被克=灰小/普通白; 上限40个
+	if amount < 0.5 or dmg_nums.size() >= 40:
+		return
+	var lbl := Label.new()
+	_ui(lbl)
+	lbl.text = str(roundi(amount))
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if kind == "ke" else (Color(0.55, 0.55, 0.58) if kind == "kebei" else Color(0.92, 0.92, 0.95)))
+	lbl.scale = Vector2(1.3, 1.3) if kind == "ke" else Vector2.ONE
+	corner_hud.add_child(lbl)
+	dmg_nums.append({"lbl": lbl, "t": 0.7, "u": u})
+
+func _tick_dmg_nums(delta: float) -> void:
+	for i in range(dmg_nums.size() - 1, -1, -1):
+		var dn: Dictionary = dmg_nums[i]
+		dn["t"] -= delta
+		var uu = dn["u"]
+		if not is_instance_valid(uu) or not is_instance_valid(dn["lbl"]):
+			if is_instance_valid(dn["lbl"]):
+				dn["lbl"].queue_free()
+			dmg_nums.remove_at(i)
+			continue
+		var sp: Vector2 = cam.unproject_position(uu.global_position + Vector3(0, 2.4 + (0.7 - dn["t"]) * 1.2, 0))
+		dn["lbl"].position = sp
+		dn["lbl"].modulate.a = clampf(dn["t"] / 0.25, 0.0, 1.0)
+		if dn["t"] <= 0.0:
+			dn["lbl"].queue_free()
+			dmg_nums.remove_at(i)
 
 func _perf_snapshot() -> Dictionary:
 	# E37c(主人"要实测不要猜测"): 性能快照随遥测回传——实机群怪帧时/渲染量自动上报

@@ -123,6 +123,8 @@ func setup(d: Dictionary) -> void:
 	knock_resist_max = float(d.get("knock_resist", 80))
 	knock_resist = knock_resist_max
 	group = int(d.get("group", 0))
+	wuxing = String(d.get("wuxing", "none"))  # E39
+	stats.set_base("defense", float(d.get("defense", 0)))  # E39-T3修: setup时序在resolve后, 单位表值权威入基值
 	_anim_map = d.get("anim_map", {})
 	_ai_rng.randomize()
 	runner = preload("res://scripts/core/move_runner.gd").new()
@@ -408,12 +410,43 @@ func respond(source := "script") -> bool:
 	return false
 
 # ---------- 受击 ----------
-func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount := 0.0) -> float:
+signal damage_number(unit, amount: float, kind: String)  # E39.4飘字: kind=normal/ke/kebei
+var wuxing := "none"
+var wuxing_cfg: Dictionary = {}
+
+static var wuxing_static: Dictionary = {}
+
+func _wuxing_mult(atk_elem: String) -> float:
+	# E39.2五行倍率: 查表O(1)(克+30/被克-25/其余1.0), 表=wuxing.json
+	# E39b修复(全闸复跑逮住): 敌人AI调用take_hit不传element(默认none)→旧版惰性加载永不触发, 结算静默走100/100默认——静态加载一次, 全员共享
+	if wuxing_static.is_empty():
+		var wf := FileAccess.open("res://data/config/wuxing.json", FileAccess.READ)
+		if wf != null:
+			wuxing_static = JSON.parse_string(wf.get_as_text())
+	wuxing_cfg = wuxing_static
+	var ke: Dictionary = wuxing_cfg.get("ke", {})
+	if atk_elem == "none" or wuxing == "none" or atk_elem == wuxing:
+		return float(wuxing_cfg.get("mult_neutral", 1.0))
+	if String(ke.get(atk_elem, "")) == wuxing:
+		return float(wuxing_cfg.get("mult_ke", 1.3))  # 我克它
+	if String(ke.get(wuxing, "")) == atk_elem:
+		return float(wuxing_cfg.get("mult_kebei", 0.75))  # 它克我
+	return float(wuxing_cfg.get("mult_neutral", 1.0))
+
+func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount := 0.0, atk_elem := "none") -> float:
 	if state == DEAD:
 		return kb_amount
 	var remain_kb := kb_amount
-	var mult := stat_mult("damage_taken", 1.0)
-	hp = maxf(0.0, hp - dmg * mult)
+	# E39.1防御减伤(比值型, 业界标准收益递减): mit=def/(def+K), K=100表配
+	var defv: float = stats.get_final("defense") if _stats_ready else 0.0
+	_wuxing_mult("none")  # 确保静态表已加载
+	var Kv: float = float(wuxing_cfg.get("defense_K", 100.0))
+	var mit := defv / maxf(1.0, defv + Kv)
+	var wm := _wuxing_mult(atk_elem)
+	var final_dmg := dmg * (1.0 - mit) * wm * stat_mult("damage_taken", 1.0)
+	var kind := "ke" if wm > 1.05 else ("kebei" if wm < 0.95 else "normal")
+	damage_number.emit(self, final_dmg, kind)
+	hp = maxf(0.0, hp - final_dmg)
 	if dmg > 0.0 or poise_dmg > 0.0:
 
 		_flash_t = 0.12  # 叠加表现: 不论何状态挨打都闪
@@ -733,7 +766,7 @@ func _try_hits() -> void:
 		var dmg := float(m.get("damage", 1.0)) * stat_mult("attack", 1.0)  # E36-W1: 攻乘区入管线(Lv1=1.0逐位同基线)
 		var pd := float(m.get("poise_damage", 3))
 		node.last_attacker = self  # E36-W1: 击杀归属回填
-		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool)
+		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool, String(m.get("element", "none")))  # E39.2: 招式五行入结算
 		var hs := float(m.get("hitstop_frames", 0)) / 60.0
 		if hs > 0.0:
 			_hitstop_t = hs

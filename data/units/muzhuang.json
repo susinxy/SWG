@@ -22,5 +22,7 @@
  },
  "knock_resist": 300,
  "group": 0,
- "speed": 0.0
+ "speed": 0.0,
+ "defense": 0,
+ "wuxing": "none"
 }

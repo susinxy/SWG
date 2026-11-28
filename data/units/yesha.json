@@ -83,7 +83,8 @@
      "refund_inner": 6,
      "anim": "attack_c"
     }
-   ]
+   ],
+   "element": "water"
   }
  ],
  "ai": {
@@ -125,5 +126,7 @@
   "attack_g": "AtkG",
   "attack_b": "AtkB",
   "attack_c": "AtkC"
- }
+ },
+ "defense": 12,
+ "wuxing": "water"
 }
