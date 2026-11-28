@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "stats_registry",
+  "note": "E37属性引擎注册表(对齐业界: GAS AttributeSet / Minecraft attribute registry)。属性=形式化定义一次; 一切变更走修改器栈(add/mult_base/mult_total/override, 聚合与顺序=Minecraft三运算+GAS Aggregation)。新属性必须在此注册, 未注册=表检FAIL。",
+  "ops_order": ["add", "mult_base", "mult_total", "override"],
+  "aggregation": {
+    "add": "sum",
+    "mult_base": "1_plus_sum",
+    "mult_total": "1_plus_sum",
+    "override": "last_by_priority"
+  },
+  "attributes": [
+    { "id": "attack",       "base": 1.0,  "kind": "multiplier", "note": "攻乘区(伤害=招式damage×attack)" },
+    { "id": "damage_taken", "base": 1.0,  "kind": "multiplier", "note": "受伤系数(状态/防御衍生)" },
+    { "id": "hp_max",       "base_from": "resources.hp.max",  "kind": "resource_cap" },
+    { "id": "poise_max",    "base_from": "resources.poise.max", "kind": "resource_cap", "default": 0.0 },
+    { "id": "speed",        "base_from": "speed", "kind": "absolute" }
+  ]
+}

@@ -17,15 +17,17 @@ func _initialize():
 		print("OK W1-T1 Lv1攻乘区=1.0(基线不变)")
 	# T2 管线合成: 升级后攻乘区=曲线值; 装备乘区叠加
 	sc.player.level = 3
+	sc.player._sync_level_mods()  # E37: 直接改level测试时须手动同步修改器(正式路径走add_exp/_recalc_stats)
 	var m3: float = sc.player.stat_mult("attack", 1.0)
-	sc.player.equip_mods = {"attack": 2.0}
+	sc.player.set_equip_mods({"attack": 2.0})
 	var me: float = sc.player.stat_mult("attack", 1.0)
-	if absf(m3 - 1.1) > 0.001 or absf(me - 2.2) > 0.001:
+	# E37标准语义: 同属性多源=聚合(1+Σ), 非旧版连乘——2.0装备(+100%)×1.1等级(+10%)=2.1(GAS/MC业界口径)
+	if absf(m3 - 1.1) > 0.001 or absf(me - 2.1) > 0.001:
 		print("FAIL W1-T2 曲线=", m3, " 带装备=", me)
 		fails += 1
 	else:
-		print("OK W1-T2 管线合成(Lv3=1.1 × 装备2.0=2.2)")
-	sc.player.equip_mods = {}
+		print("OK W1-T2 管线合成(Lv3=1.1 聚合装备2.0=2.1)")
+	sc.player.set_equip_mods({})
 	sc.player.level = 1
 	# T3 经验升级: add_exp跨阈值→level+1且leveled信号发过
 	var got := [0]

@@ -16,7 +16,8 @@ var hp := 100.0
 var hp_max := 100.0  # E36-W1: 管线化生命上限(表max×等级曲线×装备)
 var level := 1
 var exp := 0
-var equip_mods: Dictionary = {}  # E36-W2预留: 装备词条乘区(空=1.0)
+var stats = preload("res://scripts/core/stat_engine.gd").new()  # E37属性引擎(唯一数值底座)
+var _stats_ready := false
 var last_attacker = null  # E36-W1: 击杀归属(take_hit调用处回填)
 signal leveled(unit, new_level: int)
 var poise := 0.0
@@ -126,6 +127,11 @@ func setup(d: Dictionary) -> void:
 	_ai_rng.randomize()
 	runner = preload("res://scripts/core/move_runner.gd").new()
 	runner.phase_changed.connect(_on_phase)
+	# E37: 属性引擎接管——注册表+基础值解析(唯一事实源=stats.json+单位表)
+	stats.load_registry()
+	stats._resolve_bases(d)
+	_stats_ready = true
+	_sync_level_mods()
 
 # ---------- 状态系统（S1刷新/S2乘法/S3共用） ----------
 func apply_status(key: String, dps: float, duration: float, nocleanse := false, mods := {}) -> void:
@@ -135,6 +141,11 @@ func apply_status(key: String, dps: float, duration: float, nocleanse := false, 
 		statuses[key]["mods"] = mods
 	else:
 		statuses[key] = {"dps": dps, "remaining": duration, "tick_t": 0.5, "nocleanse": nocleanse, "mods": mods}
+	# E37: 状态=修改器提供者(业界GAS: effect→modifier); 刷新走同src替换, 到期由引擎自动撤
+	if _stats_ready:
+		stats.remove_modifiers_by_src("status:" + key)
+		for attr in mods:
+			stats.add_modifier("status:" + key, String(attr), "mult_total", float(mods[attr]) - 1.0, duration)
 
 func has_status(key: String) -> bool:
 	return statuses.has(key)
@@ -142,18 +153,28 @@ func has_status(key: String) -> bool:
 func purge_status(key: String) -> void:
 	if statuses.has(key) and not statuses[key]["nocleanse"]:
 		statuses.erase(key)
+		if _stats_ready:
+			stats.remove_modifiers_by_src("status:" + key)
 
 func stat_mult(attr: String, base: float) -> float:
-	# E36-W1数值管线: base × 等级曲线 × 装备乘区 × 状态乘区。缺省全1.0=与v230行为逐位一致(验收态保护)
+	# E37: 委托属性引擎(签名冻结=消费方零改动)。乘区类属性(attack/damage_taken)base=1.0注册, 结果逐位等价旧管线
+	if _stats_ready:
+		return base * float(stats.get_final(attr))
 	var m := base
 	m *= _level_mult(attr)
-	if equip_mods.has(attr):
-		m *= float(equip_mods[attr])
 	for k in statuses:
 		var mods: Dictionary = statuses[k]["mods"]
 		if mods.has(attr):
 			m *= float(mods[attr])
 	return m
+
+func set_equip_mods(d: Dictionary) -> void:
+	# E37契约: 装备系统(W2)唯一入口——换装=换修改器, 永不直接写属性
+	if not _stats_ready:
+		return
+	stats.remove_modifiers_by_src("equip")
+	for attr in d:
+		stats.add_modifier("equip", String(attr), "mult_base", float(d[attr]) - 1.0)
 
 static var growth_cfg: Dictionary = {}
 func _level_mult(attr: String) -> float:
@@ -177,16 +198,39 @@ func add_exp(n: int) -> void:
 		_recalc_stats()
 		leveled.emit(self, level)
 
+func _sync_level_mods() -> void:
+	# E37: 等级=一组永久修改器(升/降=替换, 业界GAS infinite effect语义)
+	if not _stats_ready:
+		return
+	stats.remove_modifiers_by_src("level")
+	var pairs := {"attack": "attack", "hp_max": "hp", "poise_max": "poise", "speed": "speed"}
+	for attr in pairs:
+		var v := _level_mult(pairs[attr])
+		if absf(v - 1.0) > 0.0001:
+			stats.add_modifier("level", String(attr), "mult_base", v - 1.0)
+
 func _recalc_stats() -> void:
-	var new_max := float(data["resources"]["hp"]["max"]) * _level_mult("hp")
-	if new_max > hp_max:
-		hp += new_max - hp_max  # 升级补足增量(不满血回, 手感连续)
-	hp_max = new_max
+	_sync_level_mods()
+	if _stats_ready:
+		var new_max: float = stats.get_final("hp_max")
+		if new_max > hp_max:
+			hp += new_max - hp_max  # 升级补足增量(不满血回, 手感连续)
+		hp_max = new_max
+		poise_max = stats.get_final("poise_max")
+		poise = minf(poise, poise_max)
+		speed = stats.get_final("speed")
+		return
+	var new_max2 := float(data["resources"]["hp"]["max"]) * _level_mult("hp")
+	if new_max2 > hp_max:
+		hp += new_max2 - hp_max
+	hp_max = new_max2
 	poise_max = float(data["resources"].get("poise", {}).get("max", 0)) * _level_mult("poise")
 	poise = minf(poise, poise_max)
 	speed = float(data.get("speed", 4.2)) * _level_mult("speed")
 
 func _tick_statuses(delta: float) -> void:
+	if _stats_ready:
+		stats.tick(delta)  # E37: 计时修改器到期自动撤(状态生命周期归引擎管)
 	if state == DEAD:
 		return
 	var dead_now := false

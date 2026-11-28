@@ -3,6 +3,22 @@ extends SceneTree
 func _initialize():
 	var fails := 0
 	# E36c(growth.json消费者安检, 主人"硬编码吗"之问的制度化): 表字段必须有代码消费者, 无主字段=FAIL(宪法2)
+	# E37: stats.json注册表安检(属性id唯一+必有base/base_from+全单位可解析)
+	if FileAccess.file_exists("res://data/config/stats.json"):
+		var sfa := FileAccess.open("res://data/config/stats.json", FileAccess.READ)
+		var sd: Dictionary = JSON.parse_string(sfa.get_as_text())
+		var seen_ids := {}
+		for a in sd.get("attributes", []):
+			var aid := String(a.get("id", ""))
+			if aid == "" or seen_ids.has(aid):
+				print("FAIL 表检: stats.json 属性id空或重复 ", aid)
+				fails += 1
+			seen_ids[aid] = true
+			if not a.has("base") and not a.has("base_from"):
+				print("FAIL 表检: stats.json 属性无基值来源 ", aid)
+				fails += 1
+		if fails == 0:
+			print("OK 表检: stats.json 注册表规范")
 	if FileAccess.file_exists("res://data/config/growth.json"):
 		var gfa := FileAccess.open("res://data/config/growth.json", FileAccess.READ)
 		var gd: Dictionary = JSON.parse_string(gfa.get_as_text())
