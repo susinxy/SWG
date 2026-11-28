@@ -1417,17 +1417,18 @@ var _pr_p95 := 0.0
 var _perf_t0 := 0
 
 func _perf_tick() -> void:
-	# 每物理帧记录; 每2秒重算分位(排序成本摊薄)
+	# E37c修复(主人实机遥测当场逮住: p50恒0): _perf_t0从未赋值致永不采样——"设了≠生效了"第N次, 遥测的价值
 	var now := Time.get_ticks_usec()
 	if _perf_t0 > 0:
 		_pt_hist.append(float(now - _perf_t0))
 		if _pt_hist.size() > 120:
 			_pt_hist.pop_front()
 		if _pt_hist.size() >= 120 and Engine.get_physics_frames() % 120 == 0:
-			var sh := _pt_hist.duplicate()
+			var sh: Array = _pt_hist.duplicate()
 			sh.sort()
-			_pt_p50 = sh[60]
-			_pt_p95 = sh[int(120 * 0.95)]
+			_pt_p50 = float(sh[60])
+			_pt_p95 = float(sh[int(120 * 0.95)])
+	_perf_t0 = now
 
 func _spawn_foe(path: String, col: Color, pos: Vector3):
 	var u = _make_unit(preload("res://scripts/core/unit_data.gd"), path, col, pos)
