@@ -310,6 +310,9 @@ func _initialize():
 		_check(rd18 >= int(22.0 * hr18) - 3, "T18[%s] 血条红px=%d 与ratio%.2f相称" % [fid18, rd18, hr18])
 		_check(cy18 >= 18, "T18[%s] 韧性条青px=%d" % [fid18, cy18])
 	# T27b(E37c): 性能遥测采样必须活着(p50>0)——静默遥测=假遥测(主人实机逮住p50恒0案)
+	# E37d修闸自身: 采样需攒满120帧窗口才出分位, 检查点前必须暖机(否则仪表没通电就查表=假红灯)
+	for i in 300:
+		await physics_frame
 	var snap27b: Dictionary = sc._perf_snapshot()
 	_check(float(snap27b["phys_p50"]) > 0.0, "T27b 性能遥测采样活着(p50=%.1fus)" % float(snap27b["phys_p50"]))
 	# T27(E35w真凶案立闸): 场景树WorldEnvironment必须==1——第二张=世界环境争抢(v182埋雷v184炸, 六轮才挖回)
