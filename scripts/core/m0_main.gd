@@ -414,6 +414,14 @@ func _ready() -> void:
 				dbg += "player:%d可见mesh; " % mc2
 		print("DIAG ", dbg)
 	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
+	# E39a(主人11-28: 只有3怪没法测群怪): HORDE=n 环境变量=开局加刷n只山贼(环形布位, 切磋激活即群怪)——性能采集用, 正式遭遇归W4
+	var horde_n := int(OS.get_environment("HORDE"))
+	if horde_n > 0:
+		for hi in mini(horde_n, 80):
+			var hang := float(hi) * 2.399963  # 黄金角布位不扎堆
+			var hr := 4.0 + float(hi % 4) * 1.8
+			_spawn_foe("res://data/units/shanzei.json", Color(0.75, 0.55, 0.25), Vector3(cos(hang) * hr, 0, sin(hang) * hr))
+		print("HORDE 加刷=", horde_n)
 	# E35z22(主人"可能测错版本"案): 版本号进标题栏——同步盘6个exe不再靠文件名肉眼认
 	if FileAccess.file_exists("res://data/config/version.json"):
 		var vj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/version.json"))
