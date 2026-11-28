@@ -92,8 +92,29 @@ func _initialize():
 		fails += 1
 	else:
 		print("OK E37-T8 可解释: ", bd)
+	# T9 群怪规模基准(主人11-28定标: 同屏50-80单位)
+	var engines := []
+	for u in 80:
+		var st2 = preload("res://scripts/core/stat_engine.gd").new()
+		st2.load_registry()
+		st2._resolve_bases(sc.player.data)
+		for k in 5:
+			st2.add_modifier("status:s" + str(k), "attack", "mult_total", 0.05, 999.0)
+			st2.add_modifier("status:t" + str(k), "damage_taken", "mult_base", 0.03, 999.0)
+		engines.append(st2)
+	var t0 := Time.get_ticks_usec()
+	for i in 200:
+		for st3 in engines:
+			st3.tick(0.016)
+	var t1 := Time.get_ticks_usec()
+	var per_frame: float = float(t1 - t0) / 200.0
+	if per_frame > 80.0:
+		print("FAIL E37-T9 群怪tick=", per_frame, "us/帧 (超预算80)")
+		fails += 1
+	else:
+		print("OK E37-T9 群怪基准: 80单位tick=", "%.1f" % per_frame, "us/帧")
 	if fails == 0:
-		print("RESULT PASS (E37属性引擎 8/8)")
+		print("RESULT PASS (E37属性引擎 9/9)")
 	else:
 		print("RESULT FAIL ", fails)
 	quit(1 if fails > 0 else 0)
