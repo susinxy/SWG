@@ -1518,7 +1518,8 @@ func _tick_dmg_nums(delta: float) -> void:
 		dn["lbl"].position = sp * k39 + Vector2(jit * k39, 0)
 		var base_scale: float = dn["s"]
 		var pop: float = 1.0 + pop_o * maxf(0.0, 1.0 - life / pop_t)
-		dn["lbl"].scale = Vector2(base_scale * pop, base_scale * pop)
+		# E39k(主人实机"没看见图标"病根): 内容(徽记/字体/偏移)随窗口同比缩放——旧版只缩位置, 1080p下16px徽记缩成针尖
+		dn["lbl"].scale = Vector2(base_scale * pop * k39, base_scale * pop * k39)
 		dn["lbl"].modulate.a = clampf(float(dn["t"]) / fade_t, 0.0, 1.0)
 		if dn["t"] <= 0.0:
 			dn["lbl"].queue_free()
