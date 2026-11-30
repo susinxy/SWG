@@ -1433,7 +1433,7 @@ func _update_hud() -> void:
 var _pix_font: Font = null  # E39e(主人"字体不好看"): 伤害数字=像素点阵体(Press Start 2P, OFL), 正文黑体与像素武侠不搭
 
 func _on_damage_number(u, amount: float, kind: String) -> void:
-	# E39.4伤害飘字: 2D层头顶上浮0.7s; 克制=金色放大/被克=灰小/普通白; 上限40个
+	# E39.4伤害飘字; E39f(主人"还是简陋, 借LoL效果")升级: LoL配方=粗描边+弹出回弹+上浮减速+尾段淡出+颜色语义, 全引擎能力零美术
 	if amount < 0.5 or dmg_nums.size() >= 40:
 		return
 	var lbl := Label.new()
@@ -1443,12 +1443,17 @@ func _on_damage_number(u, amount: float, kind: String) -> void:
 	if _pix_font != null:
 		lbl.add_theme_font_override("font", _pix_font)
 	lbl.text = str(roundi(amount))
+	var base_scale := 1.3 if kind == "ke" else (0.85 if kind == "kebei" else 1.0)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if kind == "ke" else (Color(0.55, 0.55, 0.58) if kind == "kebei" else Color(0.92, 0.92, 0.95)))
-	lbl.scale = Vector2(1.3, 1.3) if kind == "ke" else (Vector2(0.85, 0.85) if kind == "kebei" else Vector2.ONE)
+	# LoL式描边: 黑边让数字在任何背景上立住
+	lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03))
+	lbl.add_theme_constant_override("outline_size", 6)
+	lbl.scale = Vector2(base_scale, base_scale)
 	_foe_hud.add_child(lbl)  # E39c(主人实机"伤害数字完全看不见"): 飘字须与unproject同坐标系(sv画布层), corner_hud是根视口系=数字挤角落(与浮窗同款坐标系坑, E26c前科)
-	dmg_nums.append({"lbl": lbl, "t": 0.7, "u": u})
+	dmg_nums.append({"lbl": lbl, "t": 0.7, "u": u, "s": base_scale, "jx": randf_range(-8.0, 8.0)})
 
 func _tick_dmg_nums(delta: float) -> void:
+	# E39f: 运动曲线化——上浮用ease-out(起步快尾减速, LoL手感), 缩放用弹出回弹(1.35倍弹入0.12s回基), 淡出后0.3s
 	for i in range(dmg_nums.size() - 1, -1, -1):
 		var dn: Dictionary = dmg_nums[i]
 		dn["t"] -= delta
@@ -1458,9 +1463,15 @@ func _tick_dmg_nums(delta: float) -> void:
 				dn["lbl"].queue_free()
 			dmg_nums.remove_at(i)
 			continue
-		var sp: Vector2 = cam.unproject_position(uu.global_position + Vector3(0, 2.4 + (0.7 - dn["t"]) * 1.2, 0))
-		dn["lbl"].position = sp
-		dn["lbl"].modulate.a = clampf(dn["t"] / 0.25, 0.0, 1.0)
+		var life: float = 0.7 - float(dn["t"])  # 已存活时长
+		var rise: float = 1.6 * (1.0 - exp(-life * 6.0))  # ease-out上浮(渐停)
+		var sp: Vector2 = cam.unproject_position(uu.global_position + Vector3(0, 2.4 + rise * 0.55, 0))
+		var jit: float = dn.get("jx", 0.0)
+		dn["lbl"].position = sp + Vector2(jit, 0)
+		var base_scale: float = dn["s"]
+		var pop: float = 1.0 + 0.35 * maxf(0.0, 1.0 - life / 0.12)  # 弹入回弹
+		dn["lbl"].scale = Vector2(base_scale * pop, base_scale * pop)
+		dn["lbl"].modulate.a = clampf(dn["t"] / 0.3, 0.0, 1.0)
 		if dn["t"] <= 0.0:
 			dn["lbl"].queue_free()
 			dmg_nums.remove_at(i)
