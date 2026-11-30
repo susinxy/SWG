@@ -1430,12 +1430,18 @@ func _update_hud() -> void:
 	else:
 		hud.visible = false
 
+var _pix_font: Font = null  # E39e(主人"字体不好看"): 伤害数字=像素点阵体(Press Start 2P, OFL), 正文黑体与像素武侠不搭
+
 func _on_damage_number(u, amount: float, kind: String) -> void:
 	# E39.4伤害飘字: 2D层头顶上浮0.7s; 克制=金色放大/被克=灰小/普通白; 上限40个
 	if amount < 0.5 or dmg_nums.size() >= 40:
 		return
 	var lbl := Label.new()
 	_ui(lbl)
+	if _pix_font == null:
+		_pix_font = load("res://fonts/PressStart2P.ttf") as Font
+	if _pix_font != null:
+		lbl.add_theme_font_override("font", _pix_font)
 	lbl.text = str(roundi(amount))
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if kind == "ke" else (Color(0.55, 0.55, 0.58) if kind == "kebei" else Color(0.92, 0.92, 0.95)))
 	lbl.scale = Vector2(1.3, 1.3) if kind == "ke" else (Vector2(0.85, 0.85) if kind == "kebei" else Vector2.ONE)
