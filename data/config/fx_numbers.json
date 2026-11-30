@@ -1,20 +1,51 @@
 {
-  "schema_version": 1,
-  "id": "fx_numbers",
-  "note": "E39g伤害数字美术槽(主人11-30: 后期美术可优化不改代码)。全参数表驱动: 字体/描边/三态颜色尺寸/弹跳曲线/上浮/寿命/淡出/防叠偏移。美术迭代=改这张表; 未来换位图数字图集时, 加字段与实现同步落地(宪法2, 不预留空字段)。",
-  "font": "res://fonts/PressStart2P.ttf",
-  "font_size": 16,
-  "outline_size": 6,
-  "outline_color": [0.02, 0.02, 0.03],
-  "life_s": 0.7,
-  "fade_s": 0.3,
-  "max_on_screen": 40,
-  "jitter_px": 8.0,
-  "pop": { "overshoot": 0.35, "settle_s": 0.12 },
-  "rise": { "height_m": 0.88, "ease_rate": 6.0 },
-  "kinds": {
-    "ke":     { "color": [1.0, 0.85, 0.3], "scale": 1.3 },
-    "kebei":  { "color": [0.55, 0.55, 0.58], "scale": 0.85 },
-    "normal": { "color": [0.92, 0.92, 0.95], "scale": 1.0 }
+ "schema_version": 1,
+ "id": "fx_numbers",
+ "note": "E39g伤害数字美术槽(主人11-30: 后期美术可优化不改代码)。全参数表驱动: 字体/描边/三态颜色尺寸/弹跳曲线/上浮/寿命/淡出/防叠偏移。美术迭代=改这张表; 未来换位图数字图集时, 加字段与实现同步落地(宪法2, 不预留空字段)。",
+ "font": "res://fonts/PressStart2P.ttf",
+ "font_size": 16,
+ "outline_size": 6,
+ "outline_color": [
+  0.02,
+  0.02,
+  0.03
+ ],
+ "life_s": 0.7,
+ "fade_s": 0.3,
+ "max_on_screen": 40,
+ "jitter_px": 8.0,
+ "pop": {
+  "overshoot": 0.35,
+  "settle_s": 0.12
+ },
+ "rise": {
+  "height_m": 0.88,
+  "ease_rate": 6.0
+ },
+ "kinds": {
+  "ke": {
+   "color": [
+    1.0,
+    0.85,
+    0.3
+   ],
+   "scale": 1.5
+  },
+  "kebei": {
+   "color": [
+    0.62,
+    0.62,
+    0.66
+   ],
+   "scale": 0.75
+  },
+  "normal": {
+   "color": [
+    0.92,
+    0.92,
+    0.95
+   ],
+   "scale": 1.0
   }
+ }
 }

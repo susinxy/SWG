@@ -342,6 +342,9 @@ func _ready() -> void:
 	levelup_label.visible = false
 	corner_hud.add_child(levelup_label)
 	_build_char_panel()
+	dmg_hud = CanvasLayer.new()
+	dmg_hud.layer = 3  # 名牌(2)之上: 飘字永远浮在最前
+	add_child(dmg_hud)
 	# E38: 性能浮窗(右上角, 默认关)
 	perf_panel = ColorRect.new()
 	perf_panel.color = Color(0.02, 0.02, 0.04, 0.78)
@@ -1433,6 +1436,7 @@ func _update_hud() -> void:
 var _pix_font: Font = null  # E39e(主人"字体不好看"): 伤害数字=像素点阵体(Press Start 2P, OFL), 正文黑体与像素武侠不搭
 var _fxn: Dictionary = {}  # E39g(主人: 美术槽要留, 后期优化不改代码): 伤害数字全参数表驱动 fx_numbers.json
 var _fxn_font_loaded := false
+var dmg_hud: CanvasLayer = null  # E39h(主人"灰图像深青"): 飘字挂根视口层=grade色板管线之外, 数字保持表配真色(旧挂sv内被24色吸附=灰→深青真身)
 
 func _fxn_get() -> Dictionary:
 	if _fxn.is_empty():
@@ -1465,7 +1469,7 @@ func _on_damage_number(u, amount: float, kind: String) -> void:
 	lbl.add_theme_color_override("font_outline_color", Color(float(ocol[0]), float(ocol[1]), float(ocol[2])))
 	lbl.add_theme_constant_override("outline_size", int(fx["outline_size"]))
 	lbl.scale = Vector2(base_scale, base_scale)
-	_foe_hud.add_child(lbl)  # E39c(主人实机"伤害数字完全看不见"): 飘字须与unproject同坐标系(sv画布层), corner_hud是根视口系=数字挤角落(与浮窗同款坐标系坑, E26c前科)
+	dmg_hud.add_child(lbl)  # E39h: 根视口层(色板外真色); 坐标×窗口缩放见tick(E39c坐标系坑的配套解)
 	dmg_nums.append({"lbl": lbl, "t": 0.7, "u": u, "s": base_scale, "jx": randf_range(-float(_fxn_get().get("jitter_px", 8.0)), float(_fxn_get().get("jitter_px", 8.0)))})
 
 func _tick_dmg_nums(delta: float) -> void:
@@ -1488,8 +1492,9 @@ func _tick_dmg_nums(delta: float) -> void:
 		var life: float = float(fx2["life_s"]) - float(dn["t"])
 		var rise: float = rise_h * (1.0 - exp(-life * ease_r))
 		var sp: Vector2 = cam.unproject_position(uu.global_position + Vector3(0, 2.4 + rise * 0.55, 0))
+		var k39: float = float(get_viewport().get_visible_rect().size.x) / 480.0  # 画布→窗口缩放(整数倍铁律保证恒整)
 		var jit: float = dn.get("jx", 0.0)
-		dn["lbl"].position = sp + Vector2(jit, 0)
+		dn["lbl"].position = sp * k39 + Vector2(jit * k39, 0)
 		var base_scale: float = dn["s"]
 		var pop: float = 1.0 + pop_o * maxf(0.0, 1.0 - life / pop_t)
 		dn["lbl"].scale = Vector2(base_scale * pop, base_scale * pop)
