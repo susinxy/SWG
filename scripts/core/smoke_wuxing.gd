@@ -71,7 +71,16 @@ func _initialize():
 		fails += 1
 	else:
 		var dn: Dictionary = sc.dmg_nums[sc.dmg_nums.size() - 1]
-		print("OK E39-T5 飘字生成: ", dn["lbl"].text, " 金色=", dn["lbl"].modulate)
+		# E39i: 组合体后lbl键=HBox容器, 数字在其子节点
+		var numtxt := ""
+		for ch2 in dn["lbl"].get_children():
+			if ch2 is Label:
+				numtxt = ch2.text
+		if dn["lbl"].get_child_count() != 2:
+			print("FAIL E39-T5b 金属攻击应带徽记图标(数字+图标), 实=", dn["lbl"].get_child_count())
+			fails += 1
+		else:
+			print("OK E39-T5 飘字组合体生成: ", numtxt, " +徽记图标")
 	# T6 飘字可见性(主人实机"看不见"补闸): 挂sv画布层(_foe_hud)且位置在目标头顶投影±40px内——只测生成不测位置=半个瞎子
 	if not sc.dmg_nums.is_empty():
 		var dn6: Dictionary = sc.dmg_nums[sc.dmg_nums.size() - 1]

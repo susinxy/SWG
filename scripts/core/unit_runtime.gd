@@ -410,7 +410,7 @@ func respond(source := "script") -> bool:
 	return false
 
 # ---------- 受击 ----------
-signal damage_number(unit, amount: float, kind: String)  # E39.4飘字: kind=normal/ke/kebei
+signal damage_number(unit, amount: float, kind: String, elem: String)  # E39i: 带攻击五行(徽记图标)
 var wuxing := "none"
 var wuxing_cfg: Dictionary = {}
 
@@ -445,7 +445,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 	var wm := _wuxing_mult(atk_elem)
 	var final_dmg := dmg * (1.0 - mit) * wm * stat_mult("damage_taken", 1.0)
 	var kind := "ke" if wm > 1.05 else ("kebei" if wm < 0.95 else "normal")
-	damage_number.emit(self, final_dmg, kind)
+	damage_number.emit(self, final_dmg, kind, atk_elem)
 	hp = maxf(0.0, hp - final_dmg)
 	if dmg > 0.0 or poise_dmg > 0.0:
 

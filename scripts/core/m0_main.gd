@@ -1446,14 +1446,30 @@ func _fxn_get() -> Dictionary:
 		assert(_fxn.has("kinds") and _fxn.has("pop") and _fxn.has("rise"), "FXN 表结构缺关键段")
 	return _fxn
 
-func _on_damage_number(u, amount: float, kind: String) -> void:
+func _on_damage_number(u, amount: float, kind: String, elem: String) -> void:
 	# E39.4伤害飘字; E39f(主人"还是简陋, 借LoL效果")升级: LoL配方=粗描边+弹出回弹+上浮减速+尾段淡出+颜色语义, 全引擎能力零美术
 	if amount < 0.5 or dmg_nums.size() >= int(_fxn_get().get("max_on_screen", 40)):
 		return
 	var fx: Dictionary = _fxn_get()
 	var kd: Dictionary = fx["kinds"].get(kind, fx["kinds"]["normal"])
 	var kcol: Array = kd["color"]
+	# E39i(主人批LoL式数字+图标): 战斗文本组合体=HBox[徽记图标?+数字]; 图标=攻击五行, 无属性不挂
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	dmg_hud.add_child(box)
+	var icn_path := String(_fxn_get().get("icons", {}).get(elem, ""))
+	if icn_path != "":
+		var ic := TextureRect.new()
+		var itex := load(icn_path) as Texture2D
+		if itex != null:
+			ic.texture = itex
+			var isc: float = float(_fxn_get().get("icon_scale", 2.0))
+			ic.custom_minimum_size = Vector2(8.0 * isc, 8.0 * isc)
+			ic.stretch_mode = TextureRect.STRETCH_SCALE
+			ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			box.add_child(ic)
 	var lbl := Label.new()
+	box.add_child(lbl)
 	_ui(lbl)
 	if not _fxn_font_loaded:
 		_pix_font = load(String(fx["font"])) as Font
@@ -1468,9 +1484,8 @@ func _on_damage_number(u, amount: float, kind: String) -> void:
 	var ocol: Array = fx["outline_color"]
 	lbl.add_theme_color_override("font_outline_color", Color(float(ocol[0]), float(ocol[1]), float(ocol[2])))
 	lbl.add_theme_constant_override("outline_size", int(fx["outline_size"]))
-	lbl.scale = Vector2(base_scale, base_scale)
-	dmg_hud.add_child(lbl)  # E39h: 根视口层(色板外真色); 坐标×窗口缩放见tick(E39c坐标系坑的配套解)
-	dmg_nums.append({"lbl": lbl, "t": 0.7, "u": u, "s": base_scale, "jx": randf_range(-float(_fxn_get().get("jitter_px", 8.0)), float(_fxn_get().get("jitter_px", 8.0)))})
+	lbl.scale = Vector2(1, 1)
+	dmg_nums.append({"lbl": box, "t": 0.7, "u": u, "s": base_scale, "jx": randf_range(-float(_fxn_get().get("jitter_px", 8.0)), float(_fxn_get().get("jitter_px", 8.0)))})
 
 func _tick_dmg_nums(delta: float) -> void:
 	# E39f: 运动曲线化——上浮用ease-out(起步快尾减速, LoL手感), 缩放用弹出回弹(1.35倍弹入0.12s回基), 淡出后0.3s

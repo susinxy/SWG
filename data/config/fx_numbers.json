@@ -47,5 +47,15 @@
    ],
    "scale": 1.0
   }
- }
+ },
+ "icons": {
+  "metal": "res://art/fx/wuxing_metal.png",
+  "wood": "res://art/fx/wuxing_wood.png",
+  "water": "res://art/fx/wuxing_water.png",
+  "fire": "res://art/fx/wuxing_fire.png",
+  "earth": "res://art/fx/wuxing_earth.png",
+  "none": "",
+  "note": "E39i: 前导图标=攻击五行徽记(LoL式图形第三通道); 无属性攻击不显图; 美术换图=替换png文件, 零代码"
+ },
+ "icon_scale": 2.0
 }
