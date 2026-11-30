@@ -19,6 +19,28 @@ func _initialize():
 				fails += 1
 		if fails == 0:
 			print("OK 表检: stats.json 注册表规范")
+	# E39g: fx_numbers.json美术槽安检(结构完整+代码消费者在位)
+	if FileAccess.file_exists("res://data/config/fx_numbers.json"):
+		var xfa := FileAccess.open("res://data/config/fx_numbers.json", FileAccess.READ)
+		var xd: Dictionary = JSON.parse_string(xfa.get_as_text())
+		for seg in ["kinds.ke", "kinds.kebei", "kinds.normal", "pop.overshoot", "rise.height_m"]:
+			var cur: Variant = xd
+			var okp := true
+			for sp in seg.split("."):
+				if cur is Dictionary and cur.has(sp):
+					cur = cur[sp]
+				else:
+					okp = false
+					break
+			if not okp:
+				print("FAIL 表检: fx_numbers.json 缺 ", seg)
+				fails += 1
+		var cs := FileAccess.open("res://scripts/core/m0_main.gd", FileAccess.READ)
+		if cs != null and not cs.get_as_text().contains("fx_numbers.json"):
+			print("FAIL 表检: fx_numbers.json 无消费者(m0_main未引用)")
+			fails += 1
+		if fails == 0:
+			print("OK 表检: fx_numbers.json 美术槽规范")
 	if FileAccess.file_exists("res://data/config/growth.json"):
 		var gfa := FileAccess.open("res://data/config/growth.json", FileAccess.READ)
 		var gd: Dictionary = JSON.parse_string(gfa.get_as_text())
