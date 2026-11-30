@@ -1453,10 +1453,11 @@ func _on_damage_number(u, amount: float, kind: String, elem: String) -> void:
 	var fx: Dictionary = _fxn_get()
 	var kd: Dictionary = fx["kinds"].get(kind, fx["kinds"]["normal"])
 	var kcol: Array = kd["color"]
-	# E39i(主人批LoL式数字+图标): 战斗文本组合体=HBox[徽记图标?+数字]; 图标=攻击五行, 无属性不挂
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
+	# E39j(主人问位置关系可否表驱动): 组合体=自由容器, 图标/数字偏移全走fx_numbers.layout——横排/叠加/数字进图标中心, 改表不改码
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dmg_hud.add_child(box)
+	var lay: Dictionary = _fxn_get().get("layout", {})
 	var icn_path := String(_fxn_get().get("icons", {}).get(elem, ""))
 	if icn_path != "":
 		var ic := TextureRect.new()
@@ -1464,11 +1465,15 @@ func _on_damage_number(u, amount: float, kind: String, elem: String) -> void:
 		if itex != null:
 			ic.texture = itex
 			var isc: float = float(_fxn_get().get("icon_scale", 2.0))
-			ic.custom_minimum_size = Vector2(8.0 * isc, 8.0 * isc)
+			ic.size = Vector2(8.0 * isc, 8.0 * isc)
 			ic.stretch_mode = TextureRect.STRETCH_SCALE
 			ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			var ipos: Dictionary = lay.get("icon", {})
+			ic.position = Vector2(float(ipos.get("x", 0)), float(ipos.get("y", 0)))
 			box.add_child(ic)
 	var lbl := Label.new()
+	var npos: Dictionary = lay.get("number", {})
+	lbl.position = Vector2(float(npos.get("x", 20)), float(npos.get("y", 0)))
 	box.add_child(lbl)
 	_ui(lbl)
 	if not _fxn_font_loaded:
@@ -1485,6 +1490,7 @@ func _on_damage_number(u, amount: float, kind: String, elem: String) -> void:
 	lbl.add_theme_color_override("font_outline_color", Color(float(ocol[0]), float(ocol[1]), float(ocol[2])))
 	lbl.add_theme_constant_override("outline_size", int(fx["outline_size"]))
 	lbl.scale = Vector2(1, 1)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dmg_nums.append({"lbl": box, "t": 0.7, "u": u, "s": base_scale, "jx": randf_range(-float(_fxn_get().get("jitter_px", 8.0)), float(_fxn_get().get("jitter_px", 8.0)))})
 
 func _tick_dmg_nums(delta: float) -> void:
