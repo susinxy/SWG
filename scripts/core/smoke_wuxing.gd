@@ -87,19 +87,33 @@ func _initialize():
 			print("FAIL E39-T5b 金属攻击应带徽记图标+数字, 子件=", dn["lbl"].get_child_count())
 			fails += 1
 		else:
-			print("OK E39-T5 飘字组合体生成: ", numtxt, " +徽记图标")
+			print("OK E39-T5 飘字组合体生成: ", numtxt, " +克制图标")
 	# T5c E39l: ke克制挂第二图标(暴击星) + z_order图层序(icon底/number顶)
 	if not sc.dmg_nums.is_empty():
 		var dn5c: Dictionary = sc.dmg_nums[sc.dmg_nums.size() - 1]
 		var bx: Control = dn5c["lbl"]
-		if bx.get_child_count() != 3:
-			print("FAIL E39-T5c ke攻击应=五行徽记+暴击星+数字三件套, 实=", bx.get_child_count())
+		if bx.get_child_count() != 2:
+			print("FAIL E39-T5c(改版) ke攻击应=克制红星+数字两件套(招式徽记已收), 实=", bx.get_child_count())
 			fails += 1
-		elif not (bx.get_child(0) is TextureRect and bx.get_child(2) is Label):
+		elif not (bx.get_child(0) is TextureRect and bx.get_child(1) is Label):
 			print("FAIL E39-T5c z_order图层序应为icon底/number顶")
 			fails += 1
 		else:
-			print("OK E39-T5c 三件套+z_order表驱动图层序")
+			print("OK E39-T5c 克制红星+数字, 招式徽记出厂不挂")
+	# T5e E39m(主人批'加'): 被克场景须挂灰降箭图标+数字, 且图例label在位
+	# 图例: dmg_hud里须有非飘字的常驻Label
+	var legend_found := false
+	var stack5f: Array = Array(sc.dmg_hud.get_children())
+	while not stack5f.is_empty():
+		var n5f = stack5f.pop_back()
+		if n5f is Label and String((n5f as Label).text).contains("+30%"):
+			legend_found = true
+		stack5f.append_array(n5f.get_children())
+	if not legend_found:
+		print("FAIL E39-T5e 克制图例未上HUD")
+		fails += 1
+	else:
+		print("OK E39-T5e 图例常驻在位")
 	# T5d E39l: layout_overrides分元素生效(注入wood覆盖→number偏移须变)
 	if not sc.dmg_nums.is_empty():
 		var ov: Dictionary = sc._fxn.get("layout_overrides", {})
@@ -155,6 +169,21 @@ func _initialize():
 			fails += 1
 		else:
 			print("OK E39-T7 被克场景可达(金打夜煞火=0.75灰小字)")
+			# T7b E39m(主人批'加'): 被克飘字须挂灰降箭图标+数字两件套
+			if not sc.dmg_nums.is_empty():
+				var bx7: Control = sc.dmg_nums[sc.dmg_nums.size() - 1]["lbl"]
+				var kb_icon := false
+				var kb_num := false
+				for ch7 in bx7.get_children():
+					if ch7 is TextureRect and (ch7 as TextureRect).texture != null:
+						kb_icon = true
+					if ch7 is Label:
+						kb_num = true
+				if not (kb_icon and kb_num):
+					print("FAIL E39-T7b 被克飘字缺灰降箭图标(子件=", bx7.get_child_count(), ")")
+					fails += 1
+				else:
+					print("OK E39-T7b 被克灰降箭图标+数字两件套")
 	# T8 铁塔汉减伤可感: def60 K100 → 0.625
 	var foe8 = null
 	for u in sc.units_all:

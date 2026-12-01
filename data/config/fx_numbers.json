@@ -49,13 +49,13 @@
   }
  },
  "icons": {
-  "metal": "res://art/fx/wuxing_metal.png",
-  "wood": "res://art/fx/wuxing_wood.png",
-  "water": "res://art/fx/wuxing_water.png",
-  "fire": "res://art/fx/wuxing_fire.png",
-  "earth": "res://art/fx/wuxing_earth.png",
+  "metal": "",
+  "wood": "",
+  "water": "",
+  "fire": "",
+  "earth": "",
   "none": "",
-  "note": "E39i: 前导图标=攻击五行徽记(LoL式图形第三通道); 无属性攻击不显图; 美术换图=替换png文件, 零代码"
+  "note": "E39m(主人拍板'收'): 招式五行徽记出厂不挂(玩家全金系=冗余); 图文件仍在art/fx/, 学多属性招式后填路径即开, 零代码"
  },
  "icon_scale": 2.0,
  "layout": {
@@ -79,12 +79,35 @@
   }
  },
  "kind_icons": {
-  "note": "E39l第二图标位: 按克制kind挂图(美术换图=替换png, 留空=不挂)",
+  "note": "E39m(主人拍板'加'): 图标只在克制关系时出现——ke红星/kebei灰降箭/normal不挂",
   "ke": "res://art/fx/icon_crit.png",
-  "kebei": "",
+  "kebei": "res://art/fx/icon_kebei.png",
   "normal": ""
  },
  "layout_overrides": {
   "note": "E39l分元素布局: 某元素配专属layout则整体替换全局layout(如只调火徽记偏移不动其他); 出厂=空覆盖(行为中性), 美术按需加元素键"
+ },
+ "legend": {
+  "note": "E39m图例=图标+数字拼件(病根自纠: ui.woff2子集缺'克/+/%'=豆腐块): 图标复用飘字同一套png(图例与实物天然对齐), 数字走PressStart2P(ASCII全有); 美术改文本/换图标=改此处零代码",
+  "parts": [
+   {
+    "icon": "res://art/fx/icon_crit.png",
+    "text": "+30%"
+   },
+   {
+    "icon": "res://art/fx/icon_kebei.png",
+    "text": "-25%"
+   }
+  ],
+  "x": 474,
+  "y": 6,
+  "gap": 10,
+  "font_size": 8,
+  "alpha": 0.6,
+  "color": [
+   0.92,
+   0.92,
+   0.95
+  ]
  }
 }

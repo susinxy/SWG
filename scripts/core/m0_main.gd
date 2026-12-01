@@ -344,6 +344,41 @@ func _ready() -> void:
 	_build_char_panel()
 	dmg_hud = CanvasLayer.new()
 	dmg_hud.layer = 3  # 名牌(2)之上: 飘字永远浮在最前
+	# E39m图例(子集字体病自纠): 图标+数字拼件——红星/灰箭复用飘字同套png, 数字走PressStart2P(ASCII全有), 零豆腐块
+	var lg: Dictionary = _fxn_get().get("legend", {})
+	if lg.has("parts"):
+		var lrow := HBoxContainer.new()
+		dmg_hud.add_child(lrow)
+		_ui(lrow)
+		lrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lcol: Array = lg.get("color", [0.92, 0.92, 0.95])
+		lrow.add_theme_constant_override("separation", int(lg.get("gap", 10)))
+		if not _fxn_font_loaded:
+			_pix_font = load(String(_fxn_get().get("font", ""))) as Font
+			_fxn_font_loaded = true
+		for part in lg["parts"]:
+			var pcell := HBoxContainer.new()
+			pcell.add_theme_constant_override("separation", 2)
+			lrow.add_child(pcell)
+			var ptex := load(String(part.get("icon", ""))) as Texture2D
+			if ptex != null:
+				var pic := TextureRect.new()
+				pic.texture = ptex
+				pic.custom_minimum_size = Vector2(8, 8)
+				pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				pcell.add_child(pic)
+			var pl := Label.new()
+			pl.text = String(part.get("text", ""))
+			if _pix_font != null:
+				pl.add_theme_font_override("font", _pix_font)
+			pl.add_theme_font_size_override("font_size", int(lg.get("font_size", 8)))
+			pl.add_theme_color_override("font_color", Color(float(lcol[0]), float(lcol[1]), float(lcol[2])))
+			pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pcell.add_child(pl)
+		lrow.modulate.a = float(lg.get("alpha", 0.6))
+		dmg_legend = lrow
 	add_child(dmg_hud)
 	# E38: 性能浮窗(右上角, 默认关)
 	perf_panel = ColorRect.new()
@@ -1436,7 +1471,8 @@ func _update_hud() -> void:
 var _pix_font: Font = null  # E39e(主人"字体不好看"): 伤害数字=像素点阵体(Press Start 2P, OFL), 正文黑体与像素武侠不搭
 var _fxn: Dictionary = {}  # E39g(主人: 美术槽要留, 后期优化不改代码): 伤害数字全参数表驱动 fx_numbers.json
 var _fxn_font_loaded := false
-var dmg_hud: CanvasLayer = null  # E39h(主人"灰图像深青"): 飘字挂根视口层=grade色板管线之外, 数字保持表配真色(旧挂sv内被24色吸附=灰→深青真身)
+var dmg_hud: CanvasLayer = null
+var dmg_legend: Control = null  # E39m: 图例每帧随窗口同比(ready时窗口未定尺寸=一次性k39必错)  # E39h(主人"灰图像深青"): 飘字挂根视口层=grade色板管线之外, 数字保持表配真色(旧挂sv内被24色吸附=灰→深青真身)
 
 func _fxn_get() -> Dictionary:
 	if _fxn.is_empty():
@@ -1534,6 +1570,10 @@ func _tick_dmg_nums(delta: float) -> void:
 		var rise: float = rise_h * (1.0 - exp(-life * ease_r))
 		var sp: Vector2 = cam.unproject_position(uu.global_position + Vector3(0, 2.4 + rise * 0.55, 0))
 		var k39: float = float(get_viewport().get_visible_rect().size.x) / 480.0  # 画布→窗口缩放(整数倍铁律保证恒整)
+		if dmg_legend != null and is_instance_valid(dmg_legend):
+			var lg3: Dictionary = _fxn_get().get("legend", {})
+			dmg_legend.scale = Vector2(k39, k39)
+			dmg_legend.position = Vector2(float(lg3.get("x", 474)) * k39 - dmg_legend.size.x * k39, float(lg3.get("y", 6)) * k39)
 		var jit: float = dn.get("jx", 0.0)
 		dn["lbl"].position = sp * k39 + Vector2(jit * k39, 0)
 		var base_scale: float = dn["s"]
