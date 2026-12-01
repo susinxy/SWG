@@ -10,6 +10,7 @@ const TABLE := "res://data/config/fx_numbers.json"
 var data: Dictionary = {}
 var edits: Dictionary = {}          # 路径串 → 当前值
 var preview_nodes: Array = []       # 三态预览组合体
+var _stage: Control = null          # E40b修: 缓存stage引用, 每帧按实际尺寸摆位(随窗口同比)
 var anim_t: float = 0.0
 var anim_running: bool = false
 var status_lbl: Label = null
@@ -119,13 +120,17 @@ func _build_ui() -> void:
 	# 右: 预览区
 	var prev := VBoxContainer.new()
 	prev.custom_minimum_size = Vector2(360, 0)
+	prev.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # E40b修(主人"有效画面不随窗口变"): 预览列吃满剩余宽度
 	root.add_child(prev)
 	prev.add_child(_hdr("LIVE PREVIEW (3 kinds)"))
 	var stage := Control.new()
 	stage.name = "Stage"
 	stage.custom_minimum_size = Vector2(360, 420)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.clip_contents = true
 	prev.add_child(stage)
+	_stage = stage  # E40b修: 建时即缓存(改名回归的结构性免疫)
 
 func kind_name(k: String) -> String:
 	return {"ke": "ke gold-big", "kebei": "kebei gray-small", "normal": "normal white-mid"}.get(k, k)
@@ -195,16 +200,17 @@ func _walk(n: Node, f: Callable) -> void:
 
 # ---------- 预览 ----------
 func _rebuild_preview() -> void:
-	var stage := get_node_or_null("Stage")
-	if stage == null:
-		stage = _find_stage(self)
+	if _stage == null or not is_instance_valid(_stage):
+		_stage = _find_stage(self)
+	if _stage == null:
+		return
 	for pn in preview_nodes:
 		pn.queue_free()
 	preview_nodes.clear()
-	var xs := [60, 180, 300]
 	var i := 0
 	for kind in ["ke", "kebei", "normal"]:
-		_make_composite(stage, kind, Vector2(xs[i], 200))
+		_make_composite(_stage, kind, Vector2.ZERO)
+		preview_nodes[-1].set_meta("idx", i)
 		i += 1
 	anim_running = true
 	anim_t = 0.0
@@ -246,6 +252,7 @@ func _make_composite(stage: Node, kind: String, at: Vector2) -> void:
 	box.add_child(lbl)
 	preview_nodes.append(box)
 	box.set_meta("base", float(kd.get("scale", 1.0)))
+	box.set_meta("num_x", float(np.get("x", 20)))
 
 func _find_stage(n: Node) -> Control:
 	if n.name == "Stage":
@@ -261,7 +268,25 @@ func _replay() -> void:
 	anim_t = 0.0
 
 func _process(delta: float) -> void:
-	if not anim_running or preview_nodes.is_empty():
+	if _stage == null or not is_instance_valid(_stage) or preview_nodes.is_empty():
+		return
+	# E40b修(主人报①②): 三列等分stage实际宽, 预览缩放随stage同比——窗口怎么开都显示全
+	var sw: float = _stage.size.x
+	var sh: float = maxf(_stage.size.y, 200.0)
+	var ps: float = maxf(1.2, sw / 300.0)
+	for box in preview_nodes:
+		if not is_instance_valid(box):
+			continue
+		var idx := int(box.get_meta("idx"))
+		var bs := float(box.get_meta("base"))
+		var est_w: float = (float(box.get_meta("num_x")) + 2.0 * float(_pick("font_size"))) * bs * ps
+		box.position = Vector2(sw * (idx + 0.5) / 3.0 - est_w * 0.5, sh * 0.5)
+	if not anim_running:
+		for box in preview_nodes:
+			if is_instance_valid(box):
+				box.modulate.a = 1.0
+				var bs2 := float(box.get_meta("base"))
+				box.scale = Vector2(bs2 * ps, bs2 * ps)
 		return
 	anim_t += delta
 	var life := float(_pick("life_s"))
@@ -270,20 +295,20 @@ func _process(delta: float) -> void:
 	var rise_h := float(_pick("rise/height_m"))
 	var ease_r := float(_pick("rise/ease_rate"))
 	var fade_t := float(_pick("fade_s"))
-	var k39 := 2.0  # 预览放大系数(画布px→屏幕)
 	for box in preview_nodes:
 		if not is_instance_valid(box):
 			continue
 		var t := anim_t
 		if t > life:
 			box.modulate.a = 1.0
-			box.scale = Vector2(float(box.get_meta("base")) * k39, float(box.get_meta("base")) * k39)
+			var bs0 := float(box.get_meta("base"))
+			box.scale = Vector2(bs0 * ps, bs0 * ps)
 			continue
 		var pop := 1.0 + pop_o * maxf(0.0, 1.0 - t / maxf(pop_t, 0.001))
 		var rise := rise_h * (1.0 - exp(-t * ease_r))
 		var bs := float(box.get_meta("base"))
-		box.scale = Vector2(bs * pop * k39, bs * pop * k39)
-		box.position.y = 200.0 - rise * 40.0
+		box.scale = Vector2(bs * pop * ps, bs * pop * ps)
+		box.position.y = sh * 0.5 - rise * 40.0 * ps
 		box.modulate.a = clampf((life - t) / maxf(fade_t, 0.001), 0.0, 1.0)
 
 # ---------- 写回 ----------
