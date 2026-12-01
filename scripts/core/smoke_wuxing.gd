@@ -76,11 +76,59 @@ func _initialize():
 		for ch2 in dn["lbl"].get_children():
 			if ch2 is Label:
 				numtxt = ch2.text
-		if dn["lbl"].get_child_count() != 2:
-			print("FAIL E39-T5b 金属攻击应带徽记图标(数字+图标), 实=", dn["lbl"].get_child_count())
+		var has_elem_icon := false
+		var has_num := false
+		for chb in dn["lbl"].get_children():
+			if chb is TextureRect and (chb as TextureRect).texture != null:
+				has_elem_icon = true
+			if chb is Label:
+				has_num = true
+		if not has_elem_icon or not has_num:
+			print("FAIL E39-T5b 金属攻击应带徽记图标+数字, 子件=", dn["lbl"].get_child_count())
 			fails += 1
 		else:
 			print("OK E39-T5 飘字组合体生成: ", numtxt, " +徽记图标")
+	# T5c E39l: ke克制挂第二图标(暴击星) + z_order图层序(icon底/number顶)
+	if not sc.dmg_nums.is_empty():
+		var dn5c: Dictionary = sc.dmg_nums[sc.dmg_nums.size() - 1]
+		var bx: Control = dn5c["lbl"]
+		if bx.get_child_count() != 3:
+			print("FAIL E39-T5c ke攻击应=五行徽记+暴击星+数字三件套, 实=", bx.get_child_count())
+			fails += 1
+		elif not (bx.get_child(0) is TextureRect and bx.get_child(2) is Label):
+			print("FAIL E39-T5c z_order图层序应为icon底/number顶")
+			fails += 1
+		else:
+			print("OK E39-T5c 三件套+z_order表驱动图层序")
+	# T5d E39l: layout_overrides分元素生效(注入wood覆盖→number偏移须变)
+	if not sc.dmg_nums.is_empty():
+		var ov: Dictionary = sc._fxn.get("layout_overrides", {})
+		ov["water"] = {"icon": {"x": 1, "y": 0}, "number": {"x": 33, "y": 2}, "kind_icon": {"x": 0, "y": -10}, "z_order": ["icon", "kind_icon", "number"]}
+		sc._fxn["layout_overrides"] = ov
+		var foe5d = null
+		for u5 in sc.units_all:
+			if String(u5.data.get("id", "")) == "muzhuang":
+				foe5d = u5
+				break
+		if foe5d != null:
+			foe5d.state = 0
+			var b5: int = sc.dmg_nums.size()
+			foe5d.take_hit(18.0, 0.0, Vector2.ZERO, 0.0, "water")
+			if sc.dmg_nums.size() <= b5:
+				print("FAIL E39-T5d water攻击飘字未生成")
+				fails += 1
+			else:
+				var bx5d: Control = sc.dmg_nums[sc.dmg_nums.size() - 1]["lbl"]
+				var nx: float = -1.0
+				for ch5 in bx5d.get_children():
+					if ch5 is Label:
+						nx = ch5.position.x
+				if absf(nx - 33.0) > 0.01:
+					print("FAIL E39-T5d wood覆盖未生效, number.x=", nx)
+					fails += 1
+				else:
+					print("OK E39-T5d layout_overrides分元素布局生效")
+		ov.erase("water")
 	# T6 飘字可见性(主人实机"看不见"补闸): 挂sv画布层(_foe_hud)且位置在目标头顶投影±40px内——只测生成不测位置=半个瞎子
 	if not sc.dmg_nums.is_empty():
 		var dn6: Dictionary = sc.dmg_nums[sc.dmg_nums.size() - 1]

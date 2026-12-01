@@ -1453,28 +1453,30 @@ func _on_damage_number(u, amount: float, kind: String, elem: String) -> void:
 	var fx: Dictionary = _fxn_get()
 	var kd: Dictionary = fx["kinds"].get(kind, fx["kinds"]["normal"])
 	var kcol: Array = kd["color"]
-	# E39j(主人问位置关系可否表驱动): 组合体=自由容器, 图标/数字偏移全走fx_numbers.layout——横排/叠加/数字进图标中心, 改表不改码
+	# E39l(主人批"三便宜槽"): z_order图层序/layout_overrides分元素布局/kind_icons第二图标位——全表驱动零硬编码
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dmg_hud.add_child(box)
 	var lay: Dictionary = _fxn_get().get("layout", {})
+	var lvo: Dictionary = _fxn_get().get("layout_overrides", {})
+	if lvo.has(elem):
+		lay = lvo[elem]  # 该元素有专属布局则整体替换(美术调火徽记偏移不动金)
+	var nodes: Dictionary = {}
+	var isc: float = float(_fxn_get().get("icon_scale", 2.0))
 	var icn_path := String(_fxn_get().get("icons", {}).get(elem, ""))
 	if icn_path != "":
-		var ic := TextureRect.new()
 		var itex := load(icn_path) as Texture2D
 		if itex != null:
-			ic.texture = itex
-			var isc: float = float(_fxn_get().get("icon_scale", 2.0))
-			ic.size = Vector2(8.0 * isc, 8.0 * isc)
-			ic.stretch_mode = TextureRect.STRETCH_SCALE
-			ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			var ipos: Dictionary = lay.get("icon", {})
-			ic.position = Vector2(float(ipos.get("x", 0)), float(ipos.get("y", 0)))
-			box.add_child(ic)
+			nodes["icon"] = _dmg_icon(itex, lay.get("icon", {}), isc)
+	# 第二图标位: 按克制kind挂图(如ke=暴击星), 不配则不挂
+	var kind_path := String(_fxn_get().get("kind_icons", {}).get(kind, ""))
+	if kind_path != "":
+		var ktex := load(kind_path) as Texture2D
+		if ktex != null:
+			nodes["kind_icon"] = _dmg_icon(ktex, lay.get("kind_icon", {"x": 0, "y": -10}), isc)
 	var lbl := Label.new()
 	var npos: Dictionary = lay.get("number", {})
 	lbl.position = Vector2(float(npos.get("x", 20)), float(npos.get("y", 0)))
-	box.add_child(lbl)
 	_ui(lbl)
 	if not _fxn_font_loaded:
 		_pix_font = load(String(fx["font"])) as Font
@@ -1485,13 +1487,31 @@ func _on_damage_number(u, amount: float, kind: String, elem: String) -> void:
 	lbl.text = str(roundi(amount))
 	var base_scale: float = float(kd["scale"])
 	lbl.add_theme_color_override("font_color", Color(float(kcol[0]), float(kcol[1]), float(kcol[2])))
-	# LoL式描边(表配): 黑边让数字在任何背景上立住
 	var ocol: Array = fx["outline_color"]
 	lbl.add_theme_color_override("font_outline_color", Color(float(ocol[0]), float(ocol[1]), float(ocol[2])))
 	lbl.add_theme_constant_override("outline_size", int(fx["outline_size"]))
 	lbl.scale = Vector2(1, 1)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nodes["number"] = lbl
+	var zord: Array = lay.get("z_order", ["icon", "kind_icon", "number"])  # 数组后=画在上
+	for zn in zord:
+		if nodes.has(zn):
+			box.add_child(nodes[zn])
+	for zn in nodes:
+		if not zord.has(zn):
+			box.add_child(nodes[zn])
 	dmg_nums.append({"lbl": box, "t": 0.7, "u": u, "s": base_scale, "jx": randf_range(-float(_fxn_get().get("jitter_px", 8.0)), float(_fxn_get().get("jitter_px", 8.0)))})
+
+func _dmg_icon(tex: Texture2D, pos: Dictionary, sc: float) -> TextureRect:
+	# E39l: 飘字图标统一构造(尺寸=8×icon_scale画布px, 位置=表配偏移)
+	var ic := TextureRect.new()
+	ic.texture = tex
+	ic.size = Vector2(8.0 * sc, 8.0 * sc)
+	ic.stretch_mode = TextureRect.STRETCH_SCALE
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.position = Vector2(float(pos.get("x", 0)), float(pos.get("y", 0)))
+	return ic
 
 func _tick_dmg_nums(delta: float) -> void:
 	# E39f: 运动曲线化——上浮用ease-out(起步快尾减速, LoL手感), 缩放用弹出回弹(1.35倍弹入0.12s回基), 淡出后0.3s

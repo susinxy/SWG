@@ -23,7 +23,7 @@ func _initialize():
 	if FileAccess.file_exists("res://data/config/fx_numbers.json"):
 		var xfa := FileAccess.open("res://data/config/fx_numbers.json", FileAccess.READ)
 		var xd: Dictionary = JSON.parse_string(xfa.get_as_text())
-		for seg in ["kinds.ke", "kinds.kebei", "kinds.normal", "pop.overshoot", "rise.height_m"]:
+		for seg in ["kinds.ke", "kinds.kebei", "kinds.normal", "pop.overshoot", "rise.height_m", "layout.z_order", "layout.kind_icon", "kind_icons", "layout_overrides"]:
 			var cur: Variant = xd
 			var okp := true
 			for sp in seg.split("."):

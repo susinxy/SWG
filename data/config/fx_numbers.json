@@ -67,6 +67,24 @@
   "number": {
    "x": 20,
    "y": 0
+  },
+  "z_order": [
+   "icon",
+   "kind_icon",
+   "number"
+  ],
+  "kind_icon": {
+   "x": 0,
+   "y": -10
   }
+ },
+ "kind_icons": {
+  "note": "E39l第二图标位: 按克制kind挂图(美术换图=替换png, 留空=不挂)",
+  "ke": "res://art/fx/icon_crit.png",
+  "kebei": "",
+  "normal": ""
+ },
+ "layout_overrides": {
+  "note": "E39l分元素布局: 某元素配专属layout则整体替换全局layout(如只调火徽记偏移不动其他); 出厂=空覆盖(行为中性), 美术按需加元素键"
  }
 }
