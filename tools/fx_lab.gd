@@ -4,6 +4,7 @@ extends Control
 # 宪法②纪律: 控件表与 fx_numbers 字段一一对应; 表检 check_tables 仍独立执法, 本房只负责"改得动+看得见"。
 # 启动: Godot 打开本场景按 F6, 或命令行 --scene scenes/fx_lab.tscn。发布 exe 不含(纯开发工具)。
 
+const LAB_VER := "v263b"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
 const TABLE := "res://data/config/fx_numbers.json"
 # 宪法①表=单一事实源: 调参房是开发工具(编辑器内 res:// 可写), 直接写回原表, 严禁另立 user:// 第二源
 
@@ -73,6 +74,10 @@ func _build_ui() -> void:
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
+	var ver := Label.new()
+	ver.text = "FX LAB " + LAB_VER + "  (window scales UI)"
+	ver.modulate = Color(0.5, 1.0, 0.6)
+	col.add_child(ver)
 
 	col.add_child(_hdr("FONT / OUTLINE"))
 	_num(col, "font_size", "font_size", 6, 48, 1)
