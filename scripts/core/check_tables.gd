@@ -41,6 +41,30 @@ func _initialize():
 			fails += 1
 		if fails == 0:
 			print("OK 表检: fx_numbers.json 美术槽规范")
+	# E41 B1: ui_style.json安检(面板主题表: 结构+消费者在位+顶层无主字段红灯)
+	if FileAccess.file_exists("res://data/config/ui_style.json"):
+		var ufa := FileAccess.open("res://data/config/ui_style.json", FileAccess.READ)
+		var ud: Dictionary = JSON.parse_string(ufa.get_as_text())
+		for seg in ["panel.width", "panel.bg_color", "text.title_size", "text.stat_color"]:
+			var cur: Variant = ud
+			var okp := true
+			for sp2 in seg.split("."):
+				if cur is Dictionary and cur.has(sp2):
+					cur = cur[sp2]
+				else:
+					okp = false
+					break
+			if not okp:
+				print("FAIL 表检: ui_style.json 缺 ", seg)
+				fails += 1
+		var ucs := FileAccess.open("res://scripts/core/ui_inventory.gd", FileAccess.READ)
+		var ucsrc := ucs.get_as_text()
+		if not ucsrc.contains("ui_style.json"):
+			print("FAIL 表检: ui_style.json 无消费者(ui_inventory未引用)")
+			fails += 1
+		if ucsrc.contains("Color(0.07") or ucsrc.contains("Vector2(430"):
+			print("FAIL 表检: ui_inventory残留硬编码视觉参数(违E41三件套)")
+			fails += 1
 	if FileAccess.file_exists("res://data/config/growth.json"):
 		var gfa := FileAccess.open("res://data/config/growth.json", FileAccess.READ)
 		var gd: Dictionary = JSON.parse_string(gfa.get_as_text())

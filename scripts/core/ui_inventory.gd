@@ -10,6 +10,11 @@ var panel: Control = null
 var open := false
 const FONT_FUSION := "res://fonts/ui_fusion12.ttf"
 
+func _ustyle() -> Dictionary:
+	var f := FileAccess.open("res://data/config/ui_style.json", FileAccess.READ)
+	assert(f != null, "UIST ui_style.json 读不到(发布路径零静默)")
+	return JSON.parse_string(f.get_as_text())
+
 func setup(h) -> void:
 	host = h
 	layer = 4  # dmg_hud(3)之上: 面板永远浮最前
@@ -52,12 +57,18 @@ func _fnt() -> Font:
 func _k39() -> float:
 	return float(host.get_viewport().get_visible_rect().size.x) / 480.0
 
+func _arr_col(a: Array) -> Color:
+	return Color(float(a[0]), float(a[1]), float(a[2]))
+
 func _col(rar: String) -> Color:
 	var c: Array = EquipDB.rules()["rarity"].get(rar, {}).get("color", [0.92, 0.92, 0.95])
 	return Color(float(c[0]), float(c[1]), float(c[2]))
 
 func _build() -> void:
 	var k := _k39()
+	var st: Dictionary = _ustyle()
+	var pn: Dictionary = st["panel"]
+	var tx: Dictionary = st["text"]
 	panel = Control.new()
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -66,21 +77,23 @@ func _build() -> void:
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := PanelContainer.new()
 	cc.add_child(box)
-	box.custom_minimum_size = Vector2(430, 245) * k  # 画布系尺寸<480x270安全区, 同比放大后仍居中
+	box.custom_minimum_size = Vector2(float(pn["width"]), float(pn["height"])) * k  # 画布系尺寸(表), 同比放大后仍居中
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.07, 0.07, 0.10, 0.96)
-	bg.border_color = Color(0.55, 0.5, 0.3)
-	bg.set_border_width_all(int(2 * k))
-	bg.set_content_margin_all(14.0 * k)
+	var bc: Array = pn["bg_color"]
+	bg.bg_color = Color(float(bc[0]), float(bc[1]), float(bc[2]), float(bc[3]))
+	var ec: Array = pn["border_color"]
+	bg.border_color = Color(float(ec[0]), float(ec[1]), float(ec[2]))
+	bg.set_border_width_all(int(float(pn["border_width"]) * k))
+	bg.set_content_margin_all(float(pn["padding"]) * k)
 	box.add_theme_stylebox_override("panel", bg)
 	var hrow := HBoxContainer.new()
-	hrow.add_theme_constant_override("separation", int(18 * k))
+	hrow.add_theme_constant_override("separation", int(float(pn["col_gap"]) * k))
 	box.add_child(hrow)
 	# 三列
 	for colname in ["EQUIP", "BAG", "STATS"]:
 		var col := VBoxContainer.new()
 		col.name = "COL_" + colname
-		col.add_theme_constant_override("separation", int(4 * k))
+		col.add_theme_constant_override("separation", int(float(pn["row_gap"]) * k))
 		hrow.add_child(col)
 
 func _lbl(parent: Node, text: String, size: int, col: Color) -> Label:
@@ -111,34 +124,35 @@ func _refill() -> void:
 	var k := _k39()
 	var em = host.equip_mgr
 	var rules := EquipDB.rules()
+	var tx: Dictionary = _ustyle()["text"]
 	for cname in ["COL_EQUIP", "COL_BAG", "COL_STATS"]:
 		var col: Node = panel.find_child(cname, true, false)
 		for c in col.get_children():
 			c.queue_free()
 	# 列1: 装备5槽
 	var ce: Node = panel.find_child("COL_EQUIP", true, false)
-	_lbl(ce, "装 备", 16, Color(1, 0.88, 0.5))
+	_lbl(ce, "装 备", int(tx["title_size"]), _arr_col(tx["title_color"]))
 	for slot in rules["slots"]:
 		var cur := String(em.equipped.get(slot, ""))
 		var slot_cn := String(rules["slot_names"].get(slot, slot))
 		if cur == "":
-			_btn(ce, "%s: —" % slot_cn, 12, Color(0.55, 0.55, 0.6), func(): pass)
+			_btn(ce, "%s: —" % slot_cn, int(tx["body_size"]), _arr_col(tx["empty_slot_color"]), func(): pass)
 		else:
 			var it := EquipDB.item(cur)
 			var idd := cur
-			_btn(ce, "%s: %s" % [slot_cn, String(it["name"])], 12, _col(String(it["rarity"])), func(): em._unequip_slot(idd); _refill())
+			_btn(ce, "%s: %s" % [slot_cn, String(it["name"])], int(tx["body_size"]), _col(String(it["rarity"])), func(): em._unequip_slot(idd); _refill())
 	# 列2: 背包
 	var cb2: Node = panel.find_child("COL_BAG", true, false)
-	_lbl(cb2, "背 包", 16, Color(1, 0.88, 0.5))
+	_lbl(cb2, "背 包", int(tx["title_size"]), _arr_col(tx["title_color"]))
 	if em.bag.is_empty():
-		_lbl(cb2, "(空)", 12, Color(0.5, 0.5, 0.55))
+		_lbl(cb2, "(空)", int(tx["body_size"]), _arr_col(tx["hint_color"]))
 	for i: int in em.bag.size():
 		var it2 := EquipDB.item(String(em.bag[i]))
 		var ii: int = i
-		_btn(cb2, "%d. %s" % [ii + 1, String(it2["name"])], 12, _col(String(it2["rarity"])), func(): em.equip_from_bag(ii); _refill())
+		_btn(cb2, "%d. %s" % [ii + 1, String(it2["name"])], int(tx["body_size"]), _col(String(it2["rarity"])), func(): em.equip_from_bag(ii); _refill())
 	# 列3: 属性
 	var cs: Node = panel.find_child("COL_STATS", true, false)
-	_lbl(cs, "属 性", 16, Color(1, 0.88, 0.5))
+	_lbl(cs, "属 性", int(tx["title_size"]), _arr_col(tx["title_color"]))
 	var st = host.player.stats
 	var stat_cn := {"attack": "攻击", "defense": "防御", "hp_max": "生命", "poise_max": "韧性", "speed": "速度", "damage_taken": "受伤"}
 	for attr in ["attack", "defense", "hp_max", "poise_max", "speed", "damage_taken"]:
@@ -146,8 +160,8 @@ func _refill() -> void:
 		var txt := "%s: %.2f" % [String(stat_cn.get(attr, attr)), v]
 		if attr == "damage_taken":
 			txt = "受伤: %d%%" % int(roundf((v - 1.0) * 100.0))
-		_lbl(cs, txt, 12, Color(0.9, 0.9, 0.93))
+		_lbl(cs, txt, int(tx["body_size"]), _arr_col(tx["stat_color"]))
 	var we := String(host.player.weapon_element)
 	if we != "none":
-		_lbl(cs, "武器五行: " + String({"metal":"金","wood":"木","water":"水","fire":"火","earth":"土"}.get(we, we)), 12, Color(0.6, 0.9, 1.0))
-	_lbl(cs, "Tab 关闭", 11, Color(0.5, 0.5, 0.55))
+		_lbl(cs, "武器五行: " + String({"metal":"金","wood":"木","water":"水","fire":"火","earth":"土"}.get(we, we)), int(tx["body_size"]), _arr_col(tx["wuxing_color"]))
+	_lbl(cs, "Tab 关闭", int(tx["hint_size"]), _arr_col(tx["hint_color"]))

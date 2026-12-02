@@ -4,14 +4,18 @@ extends Control
 # 宪法②纪律: 控件表与 fx_numbers 字段一一对应; 表检 check_tables 仍独立执法, 本房只负责"改得动+看得见"。
 # 启动: Godot 打开本场景按 F6, 或命令行 --scene scenes/fx_lab.tscn。发布 exe 不含(纯开发工具)。
 
-const LAB_VER := "v263c"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
+const LAB_VER := "v264"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
 const TABLE := "res://data/config/fx_numbers.json"
+const TABLE2 := "res://data/config/ui_style.json"  # E41 B1: 页签2=UI主题表(主人12-02批"凡美术相关UI都要伤害数字式工具")
 # 宪法①表=单一事实源: 调参房是开发工具(编辑器内 res:// 可写), 直接写回原表, 严禁另立 user:// 第二源
 
 var data: Dictionary = {}
 var edits: Dictionary = {}          # 路径串 → 当前值
+var edits2: Dictionary = {}         # 页签2 ui_style 编辑态
 var preview_nodes: Array = []       # 三态预览组合体
 var _stage: Control = null          # E40b修: 缓存stage引用, 每帧按实际尺寸摆位(随窗口同比)
+var _stage2: Control = null
+var _u2_nodes: Array = []
 var anim_t: float = 0.0
 var anim_running: bool = false
 var status_lbl: Label = null
@@ -48,12 +52,18 @@ func _load_and_fill() -> void:
 		return
 	data = JSON.parse_string(raw)
 	edits = data.duplicate(true)  # 深拷一份编辑
+	var raw2 := FileAccess.get_file_as_string(TABLE2)
+	edits2 = JSON.parse_string(raw2) if raw2 != "" else {}
 	_refresh_all_controls()
 	_rebuild_preview()
+	_rebuild_u2_preview()
 
 # 把 edits 里某路径的值写回(供控件回调)
 func _put(path: String, val: Variant) -> void:
 	dirty = true
+	if path.begins_with("2/"):
+		_put2(path.substr(2), val)
+		return
 	var keys := path.split("/")
 	var cur: Dictionary = edits
 	for i in range(keys.size() - 1):
@@ -63,7 +73,19 @@ func _put(path: String, val: Variant) -> void:
 	cur[keys[keys.size() - 1]] = val
 	_rebuild_preview()
 
+func _put2(path: String, val: Variant) -> void:
+	var keys := path.split("/")
+	var cur: Dictionary = edits2
+	for i in range(keys.size() - 1):
+		if not cur.has(keys[i]) or not (cur[keys[i]] is Dictionary):
+			cur[keys[i]] = {}
+		cur = cur[keys[i]]
+	cur[keys[keys.size() - 1]] = val
+	_rebuild_u2_preview()
+
 func _pick(path: String) -> Variant:
+	if path.begins_with("2/"):
+		return _pick2(path.substr(2))
 	var keys := path.split("/")
 	var cur: Variant = edits
 	for k in keys:
@@ -75,9 +97,12 @@ func _pick(path: String) -> Variant:
 
 # ---------- UI 骨架 ----------
 func _build_ui() -> void:
+	var tc := TabContainer.new()
+	tc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(tc)
 	var root := HBoxContainer.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(root)
+	root.name = "FX Numbers"
+	tc.add_child(root)
 
 	# 左: 滚动控件列
 	var scroll := ScrollContainer.new()
@@ -156,10 +181,115 @@ func _build_ui() -> void:
 	prev.add_child(stage)
 	_stage = stage  # E40b修: 建时即缓存(改名回归的结构性免疫)
 
+	# ---- 页签2: UI Style(E41 B1) ----
+	var t2 := HBoxContainer.new()
+	t2.name = "UI Style"
+	tc.add_child(t2)
+	var scroll2 := ScrollContainer.new()
+	scroll2.custom_minimum_size = Vector2(430, 0)
+	scroll2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t2.add_child(scroll2)
+	var col2 := VBoxContainer.new()
+	col2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll2.add_child(col2)
+	col2.add_child(_hdr("PANEL"))
+	_num2(col2, "panel/width", "width", 200, 800, 5)
+	_num2(col2, "panel/height", "height", 120, 500, 5)
+	_num2(col2, "panel/border_width", "border_width", 0, 8, 1)
+	_num2(col2, "panel/padding", "padding", 0, 40, 1)
+	_num2(col2, "panel/col_gap", "col_gap", 0, 40, 2)
+	_num2(col2, "panel/row_gap", "row_gap", 0, 20, 1)
+	_color2(col2, "panel/bg_color", "bg_color")
+	_color2(col2, "panel/border_color", "border_color")
+	col2.add_child(_hdr("TEXT"))
+	_num2(col2, "text/title_size", "title_size", 8, 32, 1)
+	_num2(col2, "text/body_size", "body_size", 6, 24, 1)
+	_num2(col2, "text/hint_size", "hint_size", 6, 24, 1)
+	_color2(col2, "text/title_color", "title_color")
+	_color2(col2, "text/hint_color", "hint_color")
+	_color2(col2, "text/empty_slot_color", "empty_slot_color")
+	_color2(col2, "text/stat_color", "stat_color")
+	_color2(col2, "text/wuxing_color", "wuxing_color")
+	var prev2 := VBoxContainer.new()
+	prev2.custom_minimum_size = Vector2(360, 0)
+	prev2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t2.add_child(prev2)
+	prev2.add_child(_hdr("PANEL PREVIEW (mock)"))
+	var stage2 := Control.new()
+	stage2.name = "Stage2"
+	stage2.custom_minimum_size = Vector2(360, 420)
+	stage2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage2.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage2.clip_contents = true
+	prev2.add_child(stage2)
+	_stage2 = stage2
+
 func kind_name(k: String) -> String:
 	return {"ke": "ke gold-big", "kebei": "kebei gray-small", "normal": "normal white-mid"}.get(k, k)
 
 # ---------- 控件工厂 ----------
+func _num2(parent: Node, path: String, label: String, lo: float, hi: float, step: float) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var lab := Label.new(); lab.text = label; lab.custom_minimum_size = Vector2(120, 0); row.add_child(lab)
+	var sl := HSlider.new(); sl.min_value = lo; sl.max_value = hi; sl.step = step
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sl.name = "U2_SL_" + path.replace("/", "__"); row.add_child(sl)
+	var sp := SpinBox.new(); sp.min_value = lo; sp.max_value = hi; sp.step = step
+	sp.custom_minimum_size = Vector2(90, 0); sp.name = "U2_SP_" + path.replace("/", "__"); row.add_child(sp)
+	sl.value_changed.connect(func(v: float): sp.value = v; _put("2/" + path, v))
+	sp.value_changed.connect(func(v: float): sl.value = v; _put("2/" + path, v))
+
+func _color2(parent: Node, path: String, label: String) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var lab := Label.new(); lab.text = label; lab.custom_minimum_size = Vector2(120, 0); row.add_child(lab)
+	var cp := ColorPickerButton.new(); cp.name = "U2_CP_" + path.replace("/", "__")
+	cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(cp)
+	cp.color_changed.connect(func(c: Color): _put("2/" + path, [c.r, c.g, c.b]))
+
+func _rebuild_u2_preview() -> void:
+	if _stage2 == null or not is_instance_valid(_stage2):
+		return
+	for n in _u2_nodes:
+		n.queue_free()
+	_u2_nodes.clear()
+	if edits2.is_empty():
+		return
+	var box := PanelContainer.new()
+	box.name = "U2Box"
+	_stage2.add_child(box)
+	_u2_nodes.append(box)
+	var pn: Dictionary = edits2.get("panel", {})
+	var tx: Dictionary = edits2.get("text", {})
+	box.custom_minimum_size = Vector2(float(pn.get("width", 430)) * 0.7, float(pn.get("height", 245)) * 0.7)
+	box.position = Vector2(10, 10)
+	var bg := StyleBoxFlat.new()
+	var bc: Array = pn.get("bg_color", [0.07, 0.07, 0.1, 0.96])
+	bg.bg_color = Color(float(bc[0]), float(bc[1]), float(bc[2]), float(bc[3]))
+	var ec: Array = pn.get("border_color", [0.55, 0.5, 0.3])
+	bg.border_color = Color(float(ec[0]), float(ec[1]), float(ec[2]))
+	bg.set_border_width_all(int(pn.get("border_width", 2)))
+	bg.set_content_margin_all(float(pn.get("padding", 14)) * 0.7)
+	box.add_theme_stylebox_override("panel", bg)
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", int(pn.get("col_gap", 18) * 0.7))
+	box.add_child(hrow)
+	var mock := [["EQUIP", "Weapon: Qingfeng", "Armuse: --"], ["BAG", "1. Lihuo Blade", "2. Yunwen Armor"], ["STATS", "atk 1.15", "def 8.0", "Tab close"]]
+	for colmock in mock:
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", int(pn.get("row_gap", 4) * 0.7))
+		hrow.add_child(col)
+		var ri := 0
+		for line in colmock:
+			var l := Label.new()
+			l.text = String(line)
+			var is_title := ri == 0
+			l.add_theme_font_size_override("font_size", int(tx.get("title_size", 16) if is_title else tx.get("body_size", 12)))
+			var cc: Array = tx.get("title_color", [1, 0.88, 0.5]) if is_title else tx.get("stat_color", [0.9, 0.9, 0.93])
+			l.add_theme_color_override("font_color", Color(float(cc[0]), float(cc[1]), float(cc[2])))
+			col.add_child(l)
+			ri += 1
+
 func _hdr(t: String) -> Label:
 	var l := Label.new(); l.text = "══ " + t + " ══"
 	l.add_theme_font_size_override("font_size", 15)
@@ -199,12 +329,33 @@ func _tex(parent: Node, path: String, label: String) -> void:
 	le.text_changed.connect(func(t: String): _put(path, t))
 
 # ---------- 控件回填 ----------
+func _pick2(path: String) -> Variant:
+	var keys := path.split("/")
+	var cur: Variant = edits2
+	for k in keys:
+		if cur is Dictionary and cur.has(k):
+			cur = cur[k]
+		else:
+			return null
+	return cur
+
 func _refresh_all_controls() -> void:
 	_walk(self, _fill_one)
 
 func _fill_one(n: Node) -> void:
 	var nm := String(n.name)
-	var path := nm.substr(3).replace("__", "/")
+	var is2 := nm.begins_with("U2_")
+	var path := (nm.substr(6) if is2 else nm.substr(3)).replace("__", "/")
+	if is2:
+		if nm.begins_with("U2_SL_") or nm.begins_with("U2_SP_"):
+			var v2 = _pick2(path)
+			if v2 != null and (v2 is float or v2 is int):
+				n.value = float(v2)
+		elif nm.begins_with("U2_CP_"):
+			var arr2 = _pick2(path)
+			if arr2 is Array and arr2.size() >= 3:
+				n.color = Color(float(arr2[0]), float(arr2[1]), float(arr2[2]))
+		return
 	if nm.begins_with("SL_") or nm.begins_with("SP_"):
 		var v = _pick(path)
 		if v != null and v is float or (v != null and v is int):
@@ -345,5 +496,11 @@ func _save() -> void:
 		return
 	f.store_string(JSON.stringify(edits, "\t"))
 	f.close()
+	var side2 := _sidecar()
+	var t2path := (side2.get_base_dir() + "/ui_style.json") if side2 != "" else TABLE2
+	var f2 := FileAccess.open(t2path, FileAccess.WRITE)
+	if f2 != null:
+		f2.store_string(JSON.stringify(edits2, "\t"))
+		f2.close()
 	dirty = false
 	status_lbl.text = "SAVED: " + target + " (拖此文件回00-inbox即出厂)"
