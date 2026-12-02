@@ -18,6 +18,7 @@ var level := 1
 var exp := 0
 var stats = preload("res://scripts/core/stat_engine.gd").new()  # E37属性引擎(唯一数值底座)
 var _stats_ready := false
+var weapon_element := "none"  # W2: 装备武器五行覆盖层(none=用招式表)
 var last_attacker = null  # E36-W1: 击杀归属(take_hit调用处回填)
 signal leveled(unit, new_level: int)
 var poise := 0.0
@@ -766,7 +767,10 @@ func _try_hits() -> void:
 		var dmg := float(m.get("damage", 1.0)) * stat_mult("attack", 1.0)  # E36-W1: 攻乘区入管线(Lv1=1.0逐位同基线)
 		var pd := float(m.get("poise_damage", 3))
 		node.last_attacker = self  # E36-W1: 击杀归属回填
-		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool, String(m.get("element", "none")))  # E39.2: 招式五行入结算
+		var elem := String(m.get("element", "none"))
+		if weapon_element != "none":
+			elem = weapon_element  # W2: 武器五行覆盖招式五行(装备喂飘字图标链, 主人12-02)
+		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool, elem)  # E39.2: 招式五行入结算
 		var hs := float(m.get("hitstop_frames", 0)) / 60.0
 		if hs > 0.0:
 			_hitstop_t = hs

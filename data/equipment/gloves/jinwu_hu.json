@@ -1,0 +1,18 @@
+{
+ "schema_version": 1,
+ "id": "jinwu_hu",
+ "name": "金乌护腕",
+ "slot": "gloves",
+ "element": "none",
+ "rarity": "common",
+ "modifiers": [
+  {
+   "stat": "poise_max",
+   "op": "add",
+   "value": 15.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标(宪法2: 有字段必有消费)",
+ "desc": "稳如金乌"
+}

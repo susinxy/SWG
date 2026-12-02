@@ -301,6 +301,11 @@ func _ready() -> void:
 			pd = Vector3(3.0, 0.0, 0.0)
 			dd = Vector3(4.75, 0.0, 0.0)
 	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), pd)
+	equip_mgr = EquipMgr.new()
+	equip_mgr.name = "EquipMgr"
+	add_child(equip_mgr)
+	equip_mgr.setup(self)
+	drop_rng.seed = 42  # W2: 默认可复现; 实机手感期后改randize
 	player.leveled.connect(_on_player_leveled)  # E36: 升级弹窗
 	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), dd)
 	if OS.get_environment("DEMO") == "e5":
@@ -831,6 +836,7 @@ func _on_unit_died_for_exp(u) -> void:
 	if n > 0:
 		player.add_exp(n)
 		ir.show_feedback("击败%s +%d经验 (Lv%d, %d/%s)" % [String(u.data.get("display_name","?")), n, player.level, player.exp, str(URScript.growth_cfg.get("player",{}).get("exp_to_level",[0,3])[mini(player.level, 9)])])
+	equip_mgr.roll_drop(u)  # W2: 掉落在击杀归属内(木桩无drop表=静默)
 
 func _find_anim_player(n: Node) -> AnimationPlayer:
 	if n is AnimationPlayer:
@@ -1005,6 +1011,8 @@ var perf_panel: ColorRect = null  # E38(主人11-28建议): 性能浮窗——�
 var perf_label: Label = null
 var perf_acc := 0.0
 var dmg_nums: Array = []  # E39.4飘字: [{label, t, vy}] 上限40(群怪防刷屏)
+var equip_mgr = null  # W2装备(EquipMgr): 5槽/地上拾取/保底掉落
+var drop_rng := RandomNumberGenerator.new()  # 种子可设(闸T5掉序可复现)
 var _sil_mat: ShaderMaterial = null
 
 func _attach_outline(host: Node) -> void:
@@ -1406,6 +1414,7 @@ func _update_hud() -> void:
 		exp_fill.size.x = 70.0 * frac
 	_perf_overlay(get_physics_process_delta_time())  # E38
 	_tick_dmg_nums(get_physics_process_delta_time())  # E39.4
+	equip_mgr.tick(get_physics_process_delta_time())  # W2: 地上件浮动+碰触拾取
 	if levelup_t > 0.0:
 		levelup_t -= get_process_delta_time()
 		if levelup_t <= 0.0:
@@ -1931,6 +1940,12 @@ func _apply_light_stage() -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	# W2: 数字键1-8=穿背包第i件(主人定灰盒交互; 不用F功能键)
+	if ev is InputEventKey and ev.pressed and not ev.echo:
+		var kc := int(ev.physical_keycode)
+		if kc >= KEY_1 and kc <= KEY_8:
+			equip_mgr.equip_from_bag(kc - KEY_1)
+			return
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F12:
 		# E35诊断轮(主人实机=唯一有病管线): F12循环三档, 主人走到发病位现场切换, 暗带在哪档回来=病在哪档
 		_diag_mode = (_diag_mode + 1) % 5

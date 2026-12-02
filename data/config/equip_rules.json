@@ -1,0 +1,51 @@
+{
+ "schema_version": 1,
+ "id": "equip_rules",
+ "note": "W2装备规则表(主人12-02定5槽+地上拾取)。槽位/稀有度/拾取与自动穿装判定全表驱动; 词条stat必须已在stats.json注册(宪法2)。",
+ "slots": [
+  "weapon",
+  "armuse",
+  "gloves",
+  "boots",
+  "trinket"
+ ],
+ "slot_names": {
+  "weapon": "武器",
+  "armuse": "护甲",
+  "gloves": "护手",
+  "boots": "护腿",
+  "trinket": "饰品"
+ },
+ "rarity": {
+  "common": {
+   "color": [
+    0.92,
+    0.92,
+    0.95
+   ],
+   "score_w": 1.0
+  },
+  "rare": {
+   "color": [
+    0.35,
+    0.75,
+    1.0
+   ],
+   "score_w": 1.6
+  },
+  "epic": {
+   "color": [
+    0.75,
+    0.45,
+    0.95
+   ],
+   "score_w": 2.4
+  }
+ },
+ "pickup": {
+  "auto_equip_if_better": true,
+  "score": "Σ(modifier数值×稀有度score_w)",
+  "radius_m": 0.9
+ },
+ "keys": "数字键1-8=穿背包对应件; 拾取=碰触(主人定'在原地需要捡起')"
+}

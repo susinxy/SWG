@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "hanshui_qiang",
+ "name": "寒水枪",
+ "slot": "weapon",
+ "element": "water",
+ "rarity": "rare",
+ "modifiers": [
+  {
+   "stat": "attack",
+   "op": "mult_base",
+   "value": 0.2
+  },
+  {
+   "stat": "speed",
+   "op": "mult_base",
+   "value": 0.05
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标(宪法2: 有字段必有消费)",
+ "desc": "枪出如寒泉"
+}

@@ -1,0 +1,22 @@
+{
+ "schema_version": 1,
+ "id": "drop_qunlang_jianke",
+ "note": "W2掉落表: 权重随机(种子可复现闸T5)+保底(每N杀必出rare+)",
+ "items": [
+  {
+   "item": "hanshui_qiang",
+   "weight": 40
+  },
+  {
+   "item": "jinwu_hu",
+   "weight": 35
+  },
+  {
+   "item": "hanlu_yupei",
+   "weight": 10
+  }
+ ],
+ "pity": {
+  "rare_plus_every": 8
+ }
+}

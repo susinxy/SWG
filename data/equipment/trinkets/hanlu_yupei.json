@@ -1,0 +1,18 @@
+{
+ "schema_version": 1,
+ "id": "hanlu_yupei",
+ "name": "寒露玉佩",
+ "slot": "trinket",
+ "element": "water",
+ "rarity": "epic",
+ "modifiers": [
+  {
+   "stat": "hp_max",
+   "op": "add",
+   "value": 20.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标(宪法2: 有字段必有消费)",
+ "desc": "露凝不坠"
+}

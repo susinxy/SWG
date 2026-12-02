@@ -1,0 +1,18 @@
+{
+ "schema_version": 1,
+ "id": "yunwen_kai",
+ "name": "云纹铠",
+ "slot": "armuse",
+ "element": "none",
+ "rarity": "rare",
+ "modifiers": [
+  {
+   "stat": "defense",
+   "op": "add",
+   "value": 8.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标(宪法2: 有字段必有消费)",
+ "desc": "云纹护心"
+}

@@ -1,0 +1,18 @@
+{
+ "schema_version": 1,
+ "id": "lingbo_xie",
+ "name": "凌波靴",
+ "slot": "boots",
+ "element": "none",
+ "rarity": "common",
+ "modifiers": [
+  {
+   "stat": "speed",
+   "op": "mult_base",
+   "value": 0.1
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标(宪法2: 有字段必有消费)",
+ "desc": "踏水无痕(与'水面如平地'同源)"
+}
