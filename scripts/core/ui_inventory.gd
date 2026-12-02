@@ -181,3 +181,5 @@ func _refill() -> void:
 	if we != "none":
 		_lbl(cs, "武器五行: " + String({"metal":"金","wood":"木","water":"水","fire":"火","earth":"土"}.get(we, we)), int(tx["body_size"]), _arr_col(tx["wuxing_color"]))
 	_lbl(cs, "Tab 关闭", int(tx["hint_size"]), _arr_col(tx["hint_color"]))
+	var src: String = host._ext_table("ui_style.json")
+	_lbl(cs, ("表源: 活表 " + src) if src != "" else "表源: 包内默认(没找到旁置json!)", int(tx["hint_size"]), _arr_col(tx["hint_color"]) if src != "" else Color(1.0, 0.35, 0.3))

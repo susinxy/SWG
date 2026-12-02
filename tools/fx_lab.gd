@@ -4,7 +4,7 @@ extends Control
 # 宪法②纪律: 控件表与 fx_numbers 字段一一对应; 表检 check_tables 仍独立执法, 本房只负责"改得动+看得见"。
 # 启动: Godot 打开本场景按 F6, 或命令行 --scene scenes/fx_lab.tscn。发布 exe 不含(纯开发工具)。
 
-const LAB_VER := "v265b"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
+const LAB_VER := "v265c"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
 const TABLE := "res://data/config/fx_numbers.json"
 const TABLE2 := "res://data/config/ui_style.json"  # E41 B1: 页签2=UI主题表(主人12-02批"凡美术相关UI都要伤害数字式工具")
 # 宪法①表=单一事实源: 调参房是开发工具(编辑器内 res:// 可写), 直接写回原表, 严禁另立 user:// 第二源
@@ -227,6 +227,10 @@ func _build_ui() -> void:
 	stage2.clip_contents = true
 	prev2.add_child(stage2)
 	_stage2 = stage2
+	var btnrow2 := HBoxContainer.new()
+	col2.add_child(btnrow2)
+	var save2 := Button.new(); save2.text = "SAVE BOTH (fx + ui_style)"; save2.pressed.connect(_save); btnrow2.add_child(save2)
+	var reload2 := Button.new(); reload2.text = "RELOAD"; reload2.pressed.connect(_load_and_fill); btnrow2.add_child(reload2)
 
 func _apply_dark_theme(tc: TabContainer) -> void:
 	# E42(主人报①"不够现代美观"): 深色主题——统一底/面板/按钮/页签样式(简化版: 引擎Theme能力, 无外部资源)
@@ -565,4 +569,4 @@ func _save() -> void:
 		f2.store_string(JSON.stringify(edits2, "\t"))
 		f2.close()
 	dirty = false
-	status_lbl.text = "SAVED: " + target + " (拖此文件回00-inbox即出厂)"
+	status_lbl.text = "SAVED 2 files: " + target.get_file() + " + ui_style.json (同夹主游戏直接读)"
