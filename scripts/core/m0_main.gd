@@ -301,6 +301,10 @@ func _ready() -> void:
 			pd = Vector3(3.0, 0.0, 0.0)
 			dd = Vector3(4.75, 0.0, 0.0)
 	player = _make_unit(UD, "res://data/units/zhujiao.json", Color(0.2, 0.35, 0.8), pd)
+	ui_inv = UiInventory.new()
+	ui_inv.name = "UiInventory"
+	add_child(ui_inv)
+	ui_inv.setup(self)
 	equip_mgr = EquipMgr.new()
 	equip_mgr.name = "EquipMgr"
 	add_child(equip_mgr)
@@ -1012,6 +1016,7 @@ var perf_label: Label = null
 var perf_acc := 0.0
 var dmg_nums: Array = []  # E39.4飘字: [{label, t, vy}] 上限40(群怪防刷屏)
 var equip_mgr = null  # W2装备(EquipMgr): 5槽/地上拾取/保底掉落
+var ui_inv = null  # W2-B段: Tab角色面板(装备/背包/属性)
 var drop_rng := RandomNumberGenerator.new()  # 种子可设(闸T5掉序可复现)
 var _sil_mat: ShaderMaterial = null
 
