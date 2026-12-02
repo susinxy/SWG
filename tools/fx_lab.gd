@@ -4,7 +4,7 @@ extends Control
 # 宪法②纪律: 控件表与 fx_numbers 字段一一对应; 表检 check_tables 仍独立执法, 本房只负责"改得动+看得见"。
 # 启动: Godot 打开本场景按 F6, 或命令行 --scene scenes/fx_lab.tscn。发布 exe 不含(纯开发工具)。
 
-const LAB_VER := "v263b"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
+const LAB_VER := "v263c"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
 const TABLE := "res://data/config/fx_numbers.json"
 # 宪法①表=单一事实源: 调参房是开发工具(编辑器内 res:// 可写), 直接写回原表, 严禁另立 user:// 第二源
 
@@ -28,8 +28,21 @@ func _ready() -> void:
 	_load_and_fill()
 
 # ---------- 数据加载 ----------
+func _sidecar() -> String:
+	# 独立exe模式: 表放exe同目录(可写); 编辑器模式: 直接res://表
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	var cand := exe_dir.path_join("fx_numbers.json")
+	if DirAccess.dir_exists_absolute(exe_dir) and (OS.has_feature("Windows") or OS.has_feature("Linux")) and not OS.is_debug_build():
+		return cand
+	return ""
+
 func _load_and_fill() -> void:
-	var raw := FileAccess.get_file_as_string(TABLE)
+	var side := _sidecar()
+	var raw := ""
+	if side != "" and FileAccess.file_exists(side):
+		raw = FileAccess.get_file_as_string(side)
+	else:
+		raw = FileAccess.get_file_as_string(TABLE)
 	if raw == "":
 		status_lbl.text = "ERR: fx_numbers.json not found"
 		return
@@ -75,7 +88,7 @@ func _build_ui() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
 	var ver := Label.new()
-	ver.text = "FX LAB " + LAB_VER + "  (window scales UI)"
+	ver.text = "FX LAB " + LAB_VER + "  CS=" + str(get_window().content_scale_mode) + " (1=缩放生效 0=没生效)"
 	ver.modulate = Color(0.5, 1.0, 0.6)
 	col.add_child(ver)
 
@@ -324,11 +337,13 @@ func _process(delta: float) -> void:
 
 # ---------- 写回 ----------
 func _save() -> void:
-	var f := FileAccess.open(TABLE, FileAccess.WRITE)
+	var side := _sidecar()
+	var target := side if side != "" else TABLE
+	var f := FileAccess.open(target, FileAccess.WRITE)
 	if f == null:
 		status_lbl.text = "SAVE FAIL: res:// read-only outside editor; run in Godot editor"
 		return
 	f.store_string(JSON.stringify(edits, "\t"))
 	f.close()
 	dirty = false
-	status_lbl.text = "SAVED res://data/config/fx_numbers.json (single source; reload game to apply)"
+	status_lbl.text = "SAVED: " + target + " (拖此文件回00-inbox即出厂)"
