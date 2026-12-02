@@ -4,7 +4,7 @@ extends Control
 # 宪法②纪律: 控件表与 fx_numbers 字段一一对应; 表检 check_tables 仍独立执法, 本房只负责"改得动+看得见"。
 # 启动: Godot 打开本场景按 F6, 或命令行 --scene scenes/fx_lab.tscn。发布 exe 不含(纯开发工具)。
 
-const LAB_VER := "v266"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
+const LAB_VER := "v267"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
 const TABLE := "res://data/config/fx_numbers.json"
 const TABLE2 := "res://data/config/ui_style.json"
 const TABLE3 := "res://data/config/equip_rules.json"  # E42终(主人"装备显示色不是我设置的"): 稀有度色在这张表, mock此前用stat_color画装备名=假镜子  # E41 B1: 页签2=UI主题表(主人12-02批"凡美术相关UI都要伤害数字式工具")
@@ -38,7 +38,7 @@ func _sidecar() -> String:
 	# 独立exe模式: 表放exe同目录(可写); 编辑器模式: 直接res://表
 	var exe_dir := OS.get_executable_path().get_base_dir()
 	var cand := exe_dir.path_join("fx_numbers.json")
-	if DirAccess.dir_exists_absolute(exe_dir) and (OS.has_feature("Windows") or OS.has_feature("Linux")) and not OS.is_debug_build():
+	if DirAccess.dir_exists_absolute(exe_dir) and OS.get_name() in ["Windows", "Linux", "macOS"] and (not OS.is_debug_build() or OS.get_environment("FXLAB_FORCE_SIDECAR") == "1"):  # E42修: has_feature("Linux")大小写坑(4.7实为小写"linux"), 换OS.get_name()权威判定
 		return cand
 	return ""
 
@@ -54,10 +54,15 @@ func _load_and_fill() -> void:
 		return
 	data = JSON.parse_string(raw)
 	edits = data.duplicate(true)  # 深拷一份编辑
-	var raw2 := FileAccess.get_file_as_string(TABLE2)
-	edits2 = JSON.parse_string(raw2) if raw2 != "" else {}
-	var raw3 := FileAccess.get_file_as_string(TABLE3)
-	edits3 = JSON.parse_string(raw3) if raw3 != "" else {}
+	var sdir := side.get_base_dir() if side != "" else ""
+	var raw2 := FileAccess.get_file_as_string(sdir + "/ui_style.json") if sdir != "" else ""
+	if raw2 == "" or raw2 == null:
+		raw2 = FileAccess.get_file_as_string(TABLE2)
+	edits2 = JSON.parse_string(raw2) if raw2 != "" and raw2 != null else {}
+	var raw3 := FileAccess.get_file_as_string(sdir + "/equip_rules.json") if sdir != "" else ""
+	if raw3 == "" or raw3 == null:
+		raw3 = FileAccess.get_file_as_string(TABLE3)
+	edits3 = JSON.parse_string(raw3) if raw3 != "" and raw3 != null else {}
 	_refresh_all_controls()
 	_rebuild_preview()
 	_rebuild_u2_preview()
@@ -118,7 +123,7 @@ func _build_ui() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(col)
 	var ver := Label.new()
-	ver.text = "FX LAB " + LAB_VER + "  CS=" + str(get_window().content_scale_mode) + " (1=缩放生效 0=没生效)"
+	ver.text = "FX LAB " + LAB_VER + "  TABLES: " + (_sidecar().get_base_dir() if _sidecar() != "" else "pck")
 	ver.modulate = Color(0.5, 1.0, 0.6)
 	col.add_child(ver)
 
@@ -325,11 +330,11 @@ func _col3(parent: Node, path: String, label: String) -> void:
 	var cp := ColorPickerButton.new(); cp.name = "U3_CP_" + path.replace("/", "__")
 	cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(cp)
 	cp.color_changed.connect(func(c: Color):
-		var keys := path.split("/")
+		# rarity/common={color,score_w}字典——只写color子字段(score_w是更优判定消费者, 毁=结构事故)
 		var cur: Dictionary = edits3
-		for i in range(keys.size() - 1):
-			cur = cur[keys[i]]
-		cur[keys[keys.size() - 1]] = [c.r, c.g, c.b]
+		for k in path.split("/"):
+			cur = cur[k]
+		cur["color"] = [c.r, c.g, c.b]
 		_rebuild_u2_preview())
 
 func _rebuild_u2_preview() -> void:
@@ -443,8 +448,9 @@ func _fill_one(n: Node) -> void:
 		var cur3: Variant = edits3
 		for k in keys:
 			cur3 = cur3[k] if (cur3 is Dictionary and cur3.has(k)) else null
-		if cur3 is Array and cur3.size() >= 3:
-			n.color = Color(float(cur3[0]), float(cur3[1]), float(cur3[2]))
+		var colv: Variant = cur3.get("color") if (cur3 is Dictionary and cur3.has("color")) else null
+		if colv is Array and colv.size() >= 3:
+			n.color = Color(float(colv[0]), float(colv[1]), float(colv[2]))
 		return
 	var is2 := nm.begins_with("U2_")
 	var path := (nm.substr(6) if is2 else nm.substr(3)).replace("__", "/")
@@ -613,4 +619,15 @@ func _save() -> void:
 		f3.store_string(JSON.stringify(edits3, "\t"))
 		f3.close()
 	dirty = false
-	status_lbl.text = "SAVED 3 files: fx_numbers + ui_style + equip_rules (同夹主游戏直接读)"
+	status_lbl.text = "SAVED → " + target.get_base_dir()
+	var da := DirAccess.open(target.get_base_dir())
+	var found_game := false
+	if da != null:
+		for f0 in da.get_files():
+			if f0.begins_with("jianghu_") and f0.ends_with(".exe"):
+				found_game = true
+	if not found_game:
+		status_lbl.text = "SAVED但!! 同文件夹没有主游戏exe: 请把调参房移到游戏所在夹再SAVE(否则游戏读不到)"
+		status_lbl.modulate = Color(1, 0.4, 0.3)
+	else:
+		status_lbl.modulate = Color(0.5, 1, 0.6)
