@@ -617,7 +617,8 @@ func _dump_diag() -> void:
 	# E35k实机地面真相三件套(主人v181"货不对板依然存在"后升级): 截图+遮罩图+诊断txt, 启动自动一次+F10随时补, 同步盘飞回后远程直判"遮罩里有没有角色"
 	if RenderingServer.get_current_rendering_method() == "dummy":
 		return  # E37d: 无渲染后端(headless测试)整段跳过——server级报错在null检查前就打印, 只能源头绕
-	var base := OS.get_executable_path().get_base_dir()
+	var base := OS.get_executable_path().get_base_dir().path_join("diagnostics")
+	DirAccess.make_dir_recursive_absolute(base)  # 止血令(主人12-02): 取证文件进diagnostics子夹, 不撒同步盘根
 	# E35s取证修(主人按三次F10互相覆盖只剩最后一张): 文件名带时间戳, 多次按键全保留
 	var ts := Time.get_time_string_from_system().replace(":", "-")
 	var shot := get_viewport().get_texture().get_image()
@@ -2029,14 +2030,18 @@ func _unhandled_input(ev: InputEvent) -> void:
 					rep += "法线%.2f/%.2f/%.2f 受光=%.2f 朝机=%.2f\n" % [wn.x, wn.y, wn.z, wn.dot(-sun_d37), wn.dot(-cam_f37)]
 					i37 += 4
 				break
-		var rf := FileAccess.open(OS.get_executable_path().get_base_dir() + "/wallreport.txt", FileAccess.WRITE)
+		var wdir := OS.get_executable_path().get_base_dir().path_join("diagnostics")
+		DirAccess.make_dir_recursive_absolute(wdir)
+		var rf := FileAccess.open(wdir + "/wallreport.txt", FileAccess.WRITE)
 		rf.store_string(rep)
 		rf.close()
 		ir.show_feedback("墙面光照报告已存(CTRL+F10)")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		# E35z20g(条糊环案): 鼠标左键+F10=遮罩落盘maskdbg.png——主人实机遮罩直证(容器blob已证血条出遮罩, 需实机复核火区)
 		var mdbg: Image = _mask_sv.get_texture().get_image()
-		mdbg.save_png(OS.get_executable_path().get_base_dir() + "/maskdbg.png")
+		var mdir := OS.get_executable_path().get_base_dir().path_join("diagnostics")
+		DirAccess.make_dir_recursive_absolute(mdir)
+		mdbg.save_png(mdir + "/maskdbg.png")
 		ir.show_feedback("遮罩已存 maskdbg.png")
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10:
 		_dump_diag()
