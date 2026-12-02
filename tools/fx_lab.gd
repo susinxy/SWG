@@ -17,6 +17,10 @@ var status_lbl: Label = null
 var dirty: bool = false
 
 func _ready() -> void:
+	# E40b修2(主人实机v261仍裁切): 病根=默认窗口640x360 < 两栏min和790 → 预览列被挤出窗外
+	# 结构上不允许: 窗口不足900宽自动开大(实机有效; headless无效但min宽兜底也显示全)
+	if get_window().size.x < 900:
+		DisplayServer.window_set_size(Vector2i(1280, 720))
 	_build_ui()
 	_load_and_fill()
 
@@ -61,7 +65,7 @@ func _build_ui() -> void:
 
 	# 左: 滚动控件列
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(430, 0)
+	scroll.custom_minimum_size = Vector2(300, 0)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_child(scroll)
 	var col := VBoxContainer.new()
@@ -119,13 +123,13 @@ func _build_ui() -> void:
 
 	# 右: 预览区
 	var prev := VBoxContainer.new()
-	prev.custom_minimum_size = Vector2(360, 0)
+	prev.custom_minimum_size = Vector2(200, 0)
 	prev.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # E40b修(主人"有效画面不随窗口变"): 预览列吃满剩余宽度
 	root.add_child(prev)
 	prev.add_child(_hdr("LIVE PREVIEW (3 kinds)"))
 	var stage := Control.new()
 	stage.name = "Stage"
-	stage.custom_minimum_size = Vector2(360, 420)
+	stage.custom_minimum_size = Vector2(200, 300)
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.clip_contents = true
@@ -273,7 +277,7 @@ func _process(delta: float) -> void:
 	# E40b修(主人报①②): 三列等分stage实际宽, 预览缩放随stage同比——窗口怎么开都显示全
 	var sw: float = _stage.size.x
 	var sh: float = maxf(_stage.size.y, 200.0)
-	var ps: float = maxf(1.2, sw / 300.0)
+	var ps: float = maxf(1.0, sw / 300.0)
 	for box in preview_nodes:
 		if not is_instance_valid(box):
 			continue
