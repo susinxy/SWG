@@ -17,10 +17,12 @@ var status_lbl: Label = null
 var dirty: bool = false
 
 func _ready() -> void:
-	# E40b修2(主人实机v261仍裁切): 病根=默认窗口640x360 < 两栏min和790 → 预览列被挤出窗外
-	# 结构上不允许: 窗口不足900宽自动开大(实机有效; headless无效但min宽兜底也显示全)
-	if get_window().size.x < 900:
-		DisplayServer.window_set_size(Vector2i(1280, 720))
+	# E40b修3(主人v262"可操作画面应跟着缩放 live preview看见更多"): 整屏同比缩放≠布局重排
+	# canvas_items=Godot标准UI随窗同比(业界编辑器zoom同义) 设计基准1280x720 窗大全大窗小全小
+	# 只设本房窗口运行时模式——不碰主工程全局display(开关随职责, m0的E27i整数缩放逻辑不受影响)
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	get_window().content_scale_size = Vector2i(1280, 720)
+	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	_build_ui()
 	_load_and_fill()
 
