@@ -4,7 +4,7 @@ extends Control
 # 宪法②纪律: 控件表与 fx_numbers 字段一一对应; 表检 check_tables 仍独立执法, 本房只负责"改得动+看得见"。
 # 启动: Godot 打开本场景按 F6, 或命令行 --scene scenes/fx_lab.tscn。发布 exe 不含(纯开发工具)。
 
-const LAB_VER := "v265"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
+const LAB_VER := "v265b"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
 const TABLE := "res://data/config/fx_numbers.json"
 const TABLE2 := "res://data/config/ui_style.json"  # E41 B1: 页签2=UI主题表(主人12-02批"凡美术相关UI都要伤害数字式工具")
 # 宪法①表=单一事实源: 调参房是开发工具(编辑器内 res:// 可写), 直接写回原表, 严禁另立 user:// 第二源
@@ -271,7 +271,7 @@ func _apply_dark_theme(tc: TabContainer) -> void:
 	bgrect.color = Color(0.09, 0.10, 0.12)
 	bgrect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bgrect.z_index = -10
-	add_child(bgrect)
+	bgrect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # E42修(主人"界面冰冻"): ColorRect默认STOP+后添加置顶=吞掉全部输入, 装饰层必IGNORE
 	tc.theme = th
 
 func kind_name(k: String) -> String:
