@@ -12,7 +12,8 @@ static func load_all() -> void:
 	if _loaded:
 		return
 	_items = {}
-	var fa := FileAccess.open("res://data/config/equip_rules.json", FileAccess.READ)
+	var side_er: String = OS.get_executable_path().get_base_dir().path_join("equip_rules.json")
+	var fa := FileAccess.open(side_er if FileAccess.file_exists(side_er) else "res://data/config/equip_rules.json", FileAccess.READ)
 	assert(fa != null, "EQP equip_rules.json 读不到(发布路径零静默)")
 	_rules = JSON.parse_string(fa.get_as_text())
 	assert(_rules.has("slots") and _rules.has("rarity") and _rules.has("pickup"), "EQP equip_rules 缺关键段")

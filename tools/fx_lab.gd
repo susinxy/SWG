@@ -4,14 +4,16 @@ extends Control
 # 宪法②纪律: 控件表与 fx_numbers 字段一一对应; 表检 check_tables 仍独立执法, 本房只负责"改得动+看得见"。
 # 启动: Godot 打开本场景按 F6, 或命令行 --scene scenes/fx_lab.tscn。发布 exe 不含(纯开发工具)。
 
-const LAB_VER := "v265c"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
+const LAB_VER := "v266"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
 const TABLE := "res://data/config/fx_numbers.json"
-const TABLE2 := "res://data/config/ui_style.json"  # E41 B1: 页签2=UI主题表(主人12-02批"凡美术相关UI都要伤害数字式工具")
+const TABLE2 := "res://data/config/ui_style.json"
+const TABLE3 := "res://data/config/equip_rules.json"  # E42终(主人"装备显示色不是我设置的"): 稀有度色在这张表, mock此前用stat_color画装备名=假镜子  # E41 B1: 页签2=UI主题表(主人12-02批"凡美术相关UI都要伤害数字式工具")
 # 宪法①表=单一事实源: 调参房是开发工具(编辑器内 res:// 可写), 直接写回原表, 严禁另立 user:// 第二源
 
 var data: Dictionary = {}
 var edits: Dictionary = {}          # 路径串 → 当前值
 var edits2: Dictionary = {}         # 页签2 ui_style 编辑态
+var edits3: Dictionary = {}         # equip_rules(稀有度色)编辑态
 var preview_nodes: Array = []       # 三态预览组合体
 var _stage: Control = null          # E40b修: 缓存stage引用, 每帧按实际尺寸摆位(随窗口同比)
 var _stage2: Control = null
@@ -54,6 +56,8 @@ func _load_and_fill() -> void:
 	edits = data.duplicate(true)  # 深拷一份编辑
 	var raw2 := FileAccess.get_file_as_string(TABLE2)
 	edits2 = JSON.parse_string(raw2) if raw2 != "" else {}
+	var raw3 := FileAccess.get_file_as_string(TABLE3)
+	edits3 = JSON.parse_string(raw3) if raw3 != "" else {}
 	_refresh_all_controls()
 	_rebuild_preview()
 	_rebuild_u2_preview()
@@ -163,7 +167,7 @@ func _build_ui() -> void:
 	var btnrow := HBoxContainer.new()
 	col.add_child(btnrow)
 	var replay := Button.new(); replay.text = "REPLAY anim"; replay.pressed.connect(_replay); btnrow.add_child(replay)
-	var save := Button.new(); save.text = "SAVE to JSON"; save.pressed.connect(_save); btnrow.add_child(save)
+	var save := Button.new(); save.text = "SAVE ALL (3 tables)"; save.pressed.connect(_save); btnrow.add_child(save)
 	var reset := Button.new(); reset.text = "RELOAD"; reset.pressed.connect(_load_and_fill); btnrow.add_child(reset)
 	status_lbl = Label.new(); status_lbl.text = "ready"; btnrow.add_child(status_lbl)
 
@@ -211,6 +215,10 @@ func _build_ui() -> void:
 	_color2(col2, "text/empty_slot_color", "empty_slot_color")
 	_color2(col2, "text/stat_color", "stat_color")
 	_color2(col2, "text/wuxing_color", "wuxing_color")
+	col2.add_child(_hdr("RARITY COLORS (装备名显示色)"))
+	_col3(col2, "rarity/common", "common")
+	_col3(col2, "rarity/rare", "rare")
+	_col3(col2, "rarity/epic", "epic")
 	col2.add_child(_hdr("ASSET SLOTS"))
 	_tex2(col2, "panel/bg_image", "bg_image")
 	_tex2(col2, "text/font", "font")
@@ -229,7 +237,7 @@ func _build_ui() -> void:
 	_stage2 = stage2
 	var btnrow2 := HBoxContainer.new()
 	col2.add_child(btnrow2)
-	var save2 := Button.new(); save2.text = "SAVE BOTH (fx + ui_style)"; save2.pressed.connect(_save); btnrow2.add_child(save2)
+	var save2 := Button.new(); save2.text = "SAVE ALL (fx + ui_style + equip_rules)"; save2.pressed.connect(_save); btnrow2.add_child(save2)
 	var reload2 := Button.new(); reload2.text = "RELOAD"; reload2.pressed.connect(_load_and_fill); btnrow2.add_child(reload2)
 
 func _apply_dark_theme(tc: TabContainer) -> void:
@@ -310,6 +318,20 @@ func _tex2(parent: Node, path: String, label: String) -> void:
 	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(le)
 	le.text_changed.connect(func(t: String): _put("2/" + path, t))
 
+func _col3(parent: Node, path: String, label: String) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var lab := Label.new(); lab.text = label; lab.custom_minimum_size = Vector2(120, 0); row.add_child(lab)
+	var cp := ColorPickerButton.new(); cp.name = "U3_CP_" + path.replace("/", "__")
+	cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(cp)
+	cp.color_changed.connect(func(c: Color):
+		var keys := path.split("/")
+		var cur: Dictionary = edits3
+		for i in range(keys.size() - 1):
+			cur = cur[keys[i]]
+		cur[keys[keys.size() - 1]] = [c.r, c.g, c.b]
+		_rebuild_u2_preview())
+
 func _rebuild_u2_preview() -> void:
 	if _stage2 == null or not is_instance_valid(_stage2):
 		return
@@ -337,18 +359,27 @@ func _rebuild_u2_preview() -> void:
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", int(pn.get("col_gap", 18) * 0.7))
 	box.add_child(hrow)
-	var mock := [["EQUIP", "Weapon: Qingfeng", "Armuse: --"], ["BAG", "1. Lihuo Blade", "2. Yunwen Armor"], ["STATS", "atk 1.15", "def 8.0", "Tab close"]]
-	for colmock in mock:
+	# E42终: mock=真镜像——装备/背包件名用稀有度色(与游戏同逻辑), 属性行用stat_color, 不再假镜子
+	var rar: Dictionary = edits3.get("rarity", {})
+	var mock2 := [["EQUIP", ["Weapon: Qingfeng", "common"], ["Armuse: --", ""]], ["BAG", ["1. Lihuo Blade", "rare"], ["2. Yunwen Armor", "rare"]], ["STATS", ["atk 1.15", "stat"], ["def 8.0", "stat"], ["Tab close", "hint"]]]
+	for colmock in mock2:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", int(pn.get("row_gap", 4) * 0.7))
 		hrow.add_child(col)
 		var ri := 0
 		for line in colmock:
 			var l := Label.new()
-			l.text = String(line)
+			var txt: Array = line if line is Array else [line, ""]
+			l.text = String(txt[0])
 			var is_title := ri == 0
 			l.add_theme_font_size_override("font_size", int(tx.get("title_size", 16) if is_title else tx.get("body_size", 12)))
-			var cc: Array = tx.get("title_color", [1, 0.88, 0.5]) if is_title else tx.get("stat_color", [0.9, 0.9, 0.93])
+			var cc: Array = tx.get("title_color", [1, 0.88, 0.5])
+			if not is_title:
+				match String(txt[1]):
+					"stat": cc = tx.get("stat_color", [0.9, 0.9, 0.93])
+					"hint": cc = tx.get("hint_color", [0.5, 0.5, 0.55])
+					"": cc = tx.get("empty_slot_color", [0.55, 0.55, 0.6])
+					_: cc = rar.get(String(txt[1]), {}).get("color", [0.92, 0.92, 0.95])
 			l.add_theme_color_override("font_color", Color(float(cc[0]), float(cc[1]), float(cc[2])))
 			col.add_child(l)
 			ri += 1
@@ -407,6 +438,14 @@ func _refresh_all_controls() -> void:
 
 func _fill_one(n: Node) -> void:
 	var nm := String(n.name)
+	if nm.begins_with("U3_CP_"):
+		var keys := nm.substr(6).replace("__", "/").split("/")
+		var cur3: Variant = edits3
+		for k in keys:
+			cur3 = cur3[k] if (cur3 is Dictionary and cur3.has(k)) else null
+		if cur3 is Array and cur3.size() >= 3:
+			n.color = Color(float(cur3[0]), float(cur3[1]), float(cur3[2]))
+		return
 	var is2 := nm.begins_with("U2_")
 	var path := (nm.substr(6) if is2 else nm.substr(3)).replace("__", "/")
 	if is2:
@@ -568,5 +607,10 @@ func _save() -> void:
 	if f2 != null:
 		f2.store_string(JSON.stringify(edits2, "\t"))
 		f2.close()
+	var t3path := (side2.get_base_dir() + "/equip_rules.json") if side2 != "" else TABLE3
+	var f3 := FileAccess.open(t3path, FileAccess.WRITE)
+	if f3 != null:
+		f3.store_string(JSON.stringify(edits3, "\t"))
+		f3.close()
 	dirty = false
-	status_lbl.text = "SAVED 2 files: " + target.get_file() + " + ui_style.json (同夹主游戏直接读)"
+	status_lbl.text = "SAVED 3 files: fx_numbers + ui_style + equip_rules (同夹主游戏直接读)"
