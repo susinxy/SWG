@@ -1489,9 +1489,17 @@ var _fxn_font_loaded := false
 var dmg_hud: CanvasLayer = null
 var dmg_legend: Control = null  # E39m: 图例每帧随窗口同比(ready时窗口未定尺寸=一次性k39必错)  # E39h(主人"灰图像深青"): 飘字挂根视口层=grade色板管线之外, 数字保持表配真色(旧挂sv内被24色吸附=灰→深青真身)
 
+func _ext_table(name: String) -> String:
+	# E42(主人12-02报"UI style改了没生效"病根): 出厂路sidecar优先——exe旁json=调参房写的活表, pck内=兜底默认
+	var cand := OS.get_executable_path().get_base_dir().path_join(name)
+	if FileAccess.file_exists(cand):
+		return cand
+	return ""
+
 func _fxn_get() -> Dictionary:
 	if _fxn.is_empty():
-		var f := FileAccess.open("res://data/config/fx_numbers.json", FileAccess.READ)
+		var side := _ext_table("fx_numbers.json")
+		var f := FileAccess.open(side if side != "" else "res://data/config/fx_numbers.json", FileAccess.READ)
 		assert(f != null, "FXN fx_numbers.json 读不到(发布路径零静默)")
 		_fxn = JSON.parse_string(f.get_as_text())
 		assert(_fxn.has("kinds") and _fxn.has("pop") and _fxn.has("rise"), "FXN 表结构缺关键段")

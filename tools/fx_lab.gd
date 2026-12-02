@@ -4,7 +4,7 @@ extends Control
 # 宪法②纪律: 控件表与 fx_numbers 字段一一对应; 表检 check_tables 仍独立执法, 本房只负责"改得动+看得见"。
 # 启动: Godot 打开本场景按 F6, 或命令行 --scene scenes/fx_lab.tscn。发布 exe 不含(纯开发工具)。
 
-const LAB_VER := "v264"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
+const LAB_VER := "v265"  # 房身版本自报: 顶栏可见, 主人截图即知跑的哪代码(防旧解压夹白测)
 const TABLE := "res://data/config/fx_numbers.json"
 const TABLE2 := "res://data/config/ui_style.json"  # E41 B1: 页签2=UI主题表(主人12-02批"凡美术相关UI都要伤害数字式工具")
 # 宪法①表=单一事实源: 调参房是开发工具(编辑器内 res:// 可写), 直接写回原表, 严禁另立 user:// 第二源
@@ -100,6 +100,7 @@ func _build_ui() -> void:
 	var tc := TabContainer.new()
 	tc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(tc)
+	_apply_dark_theme(tc)
 	var root := HBoxContainer.new()
 	root.name = "FX Numbers"
 	tc.add_child(root)
@@ -210,6 +211,9 @@ func _build_ui() -> void:
 	_color2(col2, "text/empty_slot_color", "empty_slot_color")
 	_color2(col2, "text/stat_color", "stat_color")
 	_color2(col2, "text/wuxing_color", "wuxing_color")
+	col2.add_child(_hdr("ASSET SLOTS"))
+	_tex2(col2, "panel/bg_image", "bg_image")
+	_tex2(col2, "text/font", "font")
 	var prev2 := VBoxContainer.new()
 	prev2.custom_minimum_size = Vector2(360, 0)
 	prev2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -223,6 +227,52 @@ func _build_ui() -> void:
 	stage2.clip_contents = true
 	prev2.add_child(stage2)
 	_stage2 = stage2
+
+func _apply_dark_theme(tc: TabContainer) -> void:
+	# E42(主人报①"不够现代美观"): 深色主题——统一底/面板/按钮/页签样式(简化版: 引擎Theme能力, 无外部资源)
+	var th := Theme.new()
+	var panel_bg := StyleBoxFlat.new()
+	panel_bg.bg_color = Color(0.11, 0.12, 0.15)
+	panel_bg.set_content_margin_all(6)
+	th.set_stylebox("panel", "TabContainer", panel_bg)
+	var btn_n := StyleBoxFlat.new()
+	btn_n.bg_color = Color(0.17, 0.18, 0.23)
+	btn_n.set_corner_radius_all(3)
+	btn_n.set_content_margin_all(5)
+	var btn_h := StyleBoxFlat.new()
+	btn_h.bg_color = Color(0.24, 0.26, 0.34)
+	btn_h.set_corner_radius_all(3)
+	btn_h.set_content_margin_all(5)
+	th.set_stylebox("normal", "Button", btn_n)
+	th.set_stylebox("hover", "Button", btn_h)
+	th.set_stylebox("pressed", "Button", btn_h)
+	var scr := StyleBoxFlat.new()
+	scr.bg_color = Color(0.10, 0.11, 0.13)
+	scr.set_corner_radius_all(4)
+	th.set_stylebox("panel", "ScrollContainer", scr)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.14, 0.18)
+	sb.set_corner_radius_all(3)
+	th.set_stylebox("slider", "HSlider", sb)
+	th.set_color("font_color", "Label", Color(0.85, 0.86, 0.9))
+	th.set_color("font_color", "Button", Color(0.9, 0.9, 0.94))
+	var tab_s := StyleBoxFlat.new()
+	tab_s.bg_color = Color(0.15, 0.16, 0.2)
+	tab_s.set_corner_radius_all(3)
+	tab_s.set_content_margin_all(6)
+	var tab_a := StyleBoxFlat.new()
+	tab_a.bg_color = Color(0.28, 0.32, 0.45)
+	tab_a.set_corner_radius_all(3)
+	tab_a.set_content_margin_all(6)
+	th.set_stylebox("tab_selected", "TabContainer", tab_a)
+	th.set_stylebox("tab", "TabContainer", tab_s)
+	# 全局底色
+	var bgrect := ColorRect.new()
+	bgrect.color = Color(0.09, 0.10, 0.12)
+	bgrect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bgrect.z_index = -10
+	add_child(bgrect)
+	tc.theme = th
 
 func kind_name(k: String) -> String:
 	return {"ke": "ke gold-big", "kebei": "kebei gray-small", "normal": "normal white-mid"}.get(k, k)
@@ -246,6 +296,15 @@ func _color2(parent: Node, path: String, label: String) -> void:
 	var cp := ColorPickerButton.new(); cp.name = "U2_CP_" + path.replace("/", "__")
 	cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(cp)
 	cp.color_changed.connect(func(c: Color): _put("2/" + path, [c.r, c.g, c.b]))
+
+func _tex2(parent: Node, path: String, label: String) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var lab := Label.new(); lab.text = label; lab.custom_minimum_size = Vector2(120, 0); row.add_child(lab)
+	var le := LineEdit.new(); le.name = "U2_TX_" + path.replace("/", "__")
+	le.placeholder_text = "res://... (empty = off)"
+	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(le)
+	le.text_changed.connect(func(t: String): _put("2/" + path, t))
 
 func _rebuild_u2_preview() -> void:
 	if _stage2 == null or not is_instance_valid(_stage2):
@@ -355,6 +414,9 @@ func _fill_one(n: Node) -> void:
 			var arr2 = _pick2(path)
 			if arr2 is Array and arr2.size() >= 3:
 				n.color = Color(float(arr2[0]), float(arr2[1]), float(arr2[2]))
+		elif nm.begins_with("U2_TX_"):
+			var s2 = _pick2(path)
+			n.text = String(s2) if s2 != null else ""
 		return
 	if nm.begins_with("SL_") or nm.begins_with("SP_"):
 		var v = _pick(path)

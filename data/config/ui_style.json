@@ -6,22 +6,55 @@
   "note": "角色面板整体(画布系尺寸, 随窗口同比放大)",
   "width": 430,
   "height": 245,
-  "bg_color": [0.07, 0.07, 0.1, 0.96],
-  "border_color": [0.55, 0.5, 0.3],
+  "bg_color": [
+   0.07,
+   0.07,
+   0.1,
+   0.96
+  ],
+  "border_color": [
+   0.55,
+   0.5,
+   0.3
+  ],
   "border_width": 2,
   "padding": 14,
   "col_gap": 18,
-  "row_gap": 4
+  "row_gap": 4,
+  "bg_image": "",
+  "bg_image_note": "E42资产槽: 面板背景贴图路径(res://...png, 美术出图放art/ui/填路径即显, 空=纯色底)"
  },
  "text": {
   "note": "面板文字(字号=画布px, 随窗同比)",
   "title_size": 16,
-  "title_color": [1.0, 0.88, 0.5],
+  "title_color": [
+   1.0,
+   0.88,
+   0.5
+  ],
   "body_size": 12,
   "hint_size": 11,
-  "hint_color": [0.5, 0.5, 0.55],
-  "empty_slot_color": [0.55, 0.55, 0.6],
-  "stat_color": [0.9, 0.9, 0.93],
-  "wuxing_color": [0.6, 0.9, 1.0]
+  "hint_color": [
+   0.5,
+   0.5,
+   0.55
+  ],
+  "empty_slot_color": [
+   0.55,
+   0.55,
+   0.6
+  ],
+  "stat_color": [
+   0.9,
+   0.9,
+   0.93
+  ],
+  "wuxing_color": [
+   0.6,
+   0.9,
+   1.0
+  ],
+  "font": "",
+  "font_note": "E42资产槽: 面板字体路径(空=自动fusion12); 美术换字体=放fonts/填路径"
  }
 }

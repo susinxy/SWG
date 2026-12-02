@@ -62,6 +62,10 @@ func _initialize():
 		if not ucsrc.contains("ui_style.json"):
 			print("FAIL 表检: ui_style.json 无消费者(ui_inventory未引用)")
 			fails += 1
+		var m0cs := FileAccess.open("res://scripts/core/m0_main.gd", FileAccess.READ)
+		if not m0cs.get_as_text().contains("_ext_table"):
+			print("FAIL 表检: 主游戏未接sidecar出厂路(_ext_table缺位=调参房写的表没人读)")
+			fails += 1
 		if ucsrc.contains("Color(0.07") or ucsrc.contains("Vector2(430"):
 			print("FAIL 表检: ui_inventory残留硬编码视觉参数(违E41三件套)")
 			fails += 1

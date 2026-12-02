@@ -47,7 +47,7 @@ func _initialize() -> void:
 	var lab_src := FileAccess.get_file_as_string("res://tools/fx_lab.gd")
 	_check(lab_src.contains('const TABLE := "res://data/config/fx_numbers.json"'), "R1 调参房写回路径=主工程表路径(逐字)")
 	var m0 := FileAccess.get_file_as_string("res://scripts/core/m0_main.gd")
-	_check(m0.contains('FileAccess.open("res://data/config/fx_numbers.json"'), "R1 主工程消费路径=同一文件")
+	_check(m0.contains("_ext_table") and m0.contains("fx_numbers.json"), "R1 主工程消费路=sidecar优先+pck兜底(E42出厂路)")
 
 	# R2 格式往返无损(调参房的存法: JSON.stringify(v, "\t"))
 	var raw := FileAccess.get_file_as_string("res://data/config/fx_numbers.json")

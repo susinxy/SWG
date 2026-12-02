@@ -11,9 +11,19 @@ var open := false
 const FONT_FUSION := "res://fonts/ui_fusion12.ttf"
 
 func _ustyle() -> Dictionary:
-	var f := FileAccess.open("res://data/config/ui_style.json", FileAccess.READ)
+	# E42: exe旁ui_style.json优先(调参房出厂路), pck内兜底
+	var side: String = host._ext_table("ui_style.json")
+	var f := FileAccess.open(side if side != "" else "res://data/config/ui_style.json", FileAccess.READ)
 	assert(f != null, "UIST ui_style.json 读不到(发布路径零静默)")
 	return JSON.parse_string(f.get_as_text())
+
+func _font() -> Font:
+	var fp := String(_ustyle()["text"].get("font", ""))
+	if fp != "" and ResourceLoader.exists(fp):
+		return load(fp) as Font
+	if ResourceLoader.exists(FONT_FUSION):
+		return load(FONT_FUSION) as Font
+	return load("res://fonts/ui.woff2") as Font
 
 func setup(h) -> void:
 	host = h
@@ -50,9 +60,7 @@ func _close() -> void:
 	open = false
 
 func _fnt() -> Font:
-	if ResourceLoader.exists(FONT_FUSION):
-		return load(FONT_FUSION) as Font
-	return load("res://fonts/ui.woff2") as Font
+	return _font()
 
 func _k39() -> float:
 	return float(host.get_viewport().get_visible_rect().size.x) / 480.0
@@ -86,6 +94,14 @@ func _build() -> void:
 	bg.set_border_width_all(int(float(pn["border_width"]) * k))
 	bg.set_content_margin_all(float(pn["padding"]) * k)
 	box.add_theme_stylebox_override("panel", bg)
+	var bgimg := String(pn.get("bg_image", ""))
+	if bgimg != "" and ResourceLoader.exists(bgimg):
+		var spr := Sprite2D.new()
+		spr.texture = load(bgimg)
+		spr.centered = false
+		spr.z_index = -1
+		panel.add_child(spr)
+		spr.set_anchors_preset(Control.PRESET_CENTER)
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", int(float(pn["col_gap"]) * k))
 	box.add_child(hrow)
