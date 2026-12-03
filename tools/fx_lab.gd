@@ -3,7 +3,7 @@ extends Control
 # 本轮按"健壮>易用>美观"重写。命名协议保留(SL_/SP_/CP_/TX_/U2_/U3_)=既有探针闸不破。
 # 出厂路: sidecar=exe旁三张裸名json(fx_numbers/ui_style/equip_rules), 与主游戏同夹共享。
 
-const LAB_VER := "v269"
+const LAB_VER := "v269b"
 const TABLE := "res://data/config/fx_numbers.json"
 const TABLE2 := "res://data/config/ui_style.json"
 const TABLE3 := "res://data/config/equip_rules.json"
@@ -327,10 +327,25 @@ func _apply_dark_theme(tc: TabContainer, th: Theme) -> void:
 	scr.bg_color = Color(0.10, 0.11, 0.13)
 	scr.set_corner_radius_all(4)
 	th.set_stylebox("panel", "ScrollContainer", scr)
+	# E43.1修2: 轨道高度用expand_margin内缩(content_margin负值会压塌=上一版隐形病根); grabber是贴图槽不吃StyleBox, 白圆点保留
 	var sl := StyleBoxFlat.new()
-	sl.bg_color = Color(0.13, 0.14, 0.18)
+	sl.bg_color = Color(0.30, 0.32, 0.40)
 	sl.set_corner_radius_all(3)
+	sl.expand_margin_top = -7.0
+	sl.expand_margin_bottom = -7.0
 	th.set_stylebox("slider", "HSlider", sl)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.42, 0.56, 0.85)
+	fill.set_corner_radius_all(3)
+	fill.expand_margin_top = -7.0
+	fill.expand_margin_bottom = -7.0
+	th.set_stylebox("grabber_area", "HSlider", fill)
+	var fill_h := StyleBoxFlat.new()
+	fill_h.bg_color = Color(0.55, 0.7, 1.0)
+	fill_h.set_corner_radius_all(3)
+	fill_h.expand_margin_top = -7.0
+	fill_h.expand_margin_bottom = -7.0
+	th.set_stylebox("grabber_area_highlight", "HSlider", fill_h)
 	th.set_color("font_color", "Label", Color(0.85, 0.86, 0.9))
 	th.set_color("font_color", "Button", Color(0.9, 0.9, 0.94))
 	for st2 in ["tab", "tab_selected"]:
