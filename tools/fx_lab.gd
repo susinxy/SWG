@@ -3,7 +3,7 @@ extends Control
 # 本轮按"健壮>易用>美观"重写。命名协议保留(SL_/SP_/CP_/TX_/U2_/U3_)=既有探针闸不破。
 # 出厂路: sidecar=exe旁三张裸名json(fx_numbers/ui_style/equip_rules), 与主游戏同夹共享。
 
-const LAB_VER := "v268"
+const LAB_VER := "v269"
 const TABLE := "res://data/config/fx_numbers.json"
 const TABLE2 := "res://data/config/ui_style.json"
 const TABLE3 := "res://data/config/equip_rules.json"
@@ -15,6 +15,7 @@ var edits2: Dictionary = {}
 var edits3: Dictionary = {}
 var load_ok := false          # 三表全读成才允许SAVE(空表覆盖好表=毁灭事故, 结构上不允许)
 var dirty := false
+var dirty_flags: Array = [false, false, false]  # E43: 逐表改动跟踪(本页签存了不抹别的页签的账)
 var status_lbl: Label
 var path_lbl: Label
 var save_btn: Button
@@ -87,6 +88,7 @@ func _load_all() -> void:
 		load_ok = false
 	else:
 		edits3 = c
+	dirty = false
 	if not load_ok:
 		status_lbl.text = "读表失败: 三表必须结构完整才允许保存(防覆盖好表)。请检查/恢复 " + (sd if sd != "" else "工程内") + " 下 json"
 		status_lbl.modulate = Color(1, 0.35, 0.3)
@@ -103,6 +105,7 @@ func _load_all() -> void:
 # ---------- 三表路由(命名协议保留) ----------
 func _put(ti: int, path: String, val: Variant) -> void:
 	dirty = true
+	dirty_flags[ti] = true
 	var target: Dictionary
 	match ti:
 		0: target = edits
@@ -218,6 +221,21 @@ func _build_ui() -> void:
 	prev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab1.add_child(prev)
 	prev.add_child(_hdr("实时预览(三态飘字)"))
+	var br1 := HBoxContainer.new()
+	col.add_child(br1)
+	save_btn = Button.new()
+	save_btn.text = "保存本页签(伤害数字表)"
+	save_btn.pressed.connect(func(): _save_scoped([0]))
+	br1.add_child(save_btn)
+	var rl1 := Button.new()
+	rl1.text = "重载入本页签表"
+	rl1.pressed.connect(_load_all)
+	br1.add_child(rl1)
+	var rp1 := Button.new()
+	rp1.text = "重播动画"
+	rp1.pressed.connect(func(): anim_running = true; anim_t = 0.0)
+	br1.add_child(rp1)
+
 	var stage := Control.new()
 	stage.name = "Stage"
 	stage.custom_minimum_size = Vector2(360, 420)
@@ -266,6 +284,17 @@ func _build_ui() -> void:
 	var btnrow2 := HBoxContainer.new()
 	col2.add_child(btnrow2)
 
+	var br2 := HBoxContainer.new()
+	col2.add_child(br2)
+	var sv2 := Button.new()
+	sv2.text = "保存本页签(UI主题+稀有度色)"
+	sv2.pressed.connect(func(): _save_scoped([1, 2]))
+	br2.add_child(sv2)
+	var rl2 := Button.new()
+	rl2.text = "重载入本页签表"
+	rl2.pressed.connect(_load_all)
+	br2.add_child(rl2)
+
 	var prev2 := VBoxContainer.new()
 	prev2.custom_minimum_size = Vector2(360, 0)
 	prev2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -280,21 +309,7 @@ func _build_ui() -> void:
 	prev2.add_child(stage2)
 	_stage2 = stage2
 
-	# 全局按钮(顶栏下方常驻, 两页签共用——主人案底"只有页签1能存")
-	var brow := HBoxContainer.new()
-	rootv.add_child(brow)
-	save_btn = Button.new()
-	save_btn.text = "保存全部三表"
-	save_btn.pressed.connect(_save_all)
-	brow.add_child(save_btn)
-	var reload := Button.new()
-	reload.text = "重新载入"
-	reload.pressed.connect(_load_all)
-	brow.add_child(reload)
-	var replay := Button.new()
-	replay.text = "重播动画"
-	replay.pressed.connect(func(): anim_running = true; anim_t = 0.0)
-	brow.add_child(replay)
+	# E43(主人12-03两问): 按钮跟页签走——每页签只管/只存自己涉及的表, 功能按钮各归各
 	path_lbl.text = "FX LAB " + LAB_VER + "    读写目录: " + (_sidecar_dir() if _sidecar_dir() != "" else "(编辑器模式=工程内)")
 
 func _apply_dark_theme(tc: TabContainer, th: Theme) -> void:
@@ -620,14 +635,14 @@ func _rebuild_u2_preview() -> void:
 			ri += 1
 
 # ---------- 保存(备份+逐表计账+同夹检测) ----------
-func _save_all() -> void:
+func _save_scoped(scope: Array) -> void:
 	if not load_ok:
 		return
 	var sd := _sidecar_dir()
 	var results: Array = []
 	var oks := 0
 	var eds := [edits, edits2, edits3]
-	for i in 3:
+	for i in scope:
 		var target: String = (sd.path_join(SIDE_NAMES[i])) if sd != "" else [TABLE, TABLE2, TABLE3][i]
 		# 正式程序纪律3: 写前先备份旧表(backups/, 留最近10份)
 		if sd != "" and FileAccess.file_exists(target):
@@ -644,8 +659,9 @@ func _save_all() -> void:
 			f.close()
 			results.append("%s ✓" % SIDE_NAMES[i])
 			oks += 1
-	dirty = false
-	status_lbl.text = "已保存 %d/3 → %s  [%s]" % [oks, sd if sd != "" else "工程内", ", ".join(results)]
+			dirty_flags[i] = false
+	dirty = dirty_flags.has(true)
+	status_lbl.text = "已保存 %d/%d → %s  [%s]" % [oks, scope.size(), sd if sd != "" else "工程内", ", ".join(results)]
 	status_lbl.modulate = Color(0.5, 1, 0.6) if oks == 3 else Color(1, 0.4, 0.3)
 	# 同夹主游戏检测(两张皮预警)
 	if sd != "":
