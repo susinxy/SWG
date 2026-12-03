@@ -3,7 +3,7 @@ extends Control
 # 本轮按"健壮>易用>美观"重写。命名协议保留(SL_/SP_/CP_/TX_/U2_/U3_)=既有探针闸不破。
 # 出厂路: sidecar=exe旁三张裸名json(fx_numbers/ui_style/equip_rules), 与主游戏同夹共享。
 
-const LAB_VER := "v269b"
+const LAB_VER := "v270"
 const TABLE := "res://data/config/fx_numbers.json"
 const TABLE2 := "res://data/config/ui_style.json"
 const TABLE3 := "res://data/config/equip_rules.json"
@@ -23,6 +23,11 @@ var preview_nodes: Array = []
 var _stage: Control = null
 var _stage2: Control = null
 var _u2_nodes: Array = []
+var schema: Dictionary = {}                 # E44通用壳: lab_schema.json
+var schema_tables: Array = []               # [{data, res_path, label, dom}]  ti从3起
+var schema_tab_nodes: Array = []            # [vbox_col, stage, dropdown]
+var drops_sub := 0
+var _refreshing := false  # 回填期间不记改动(载入≠修改)
 var anim_t := 0.0
 var anim_running := false
 var _pix_font: Font = null
@@ -34,6 +39,7 @@ func _ready() -> void:
 	get_window().content_scale_size = Vector2i(1280, 720)
 	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	_build_ui()
+	_build_schema_tabs()
 	_load_all()
 	# 正式程序纪律1: 有未存改动关窗必确认(主人案底: 无声丢失)
 	get_window().close_requested.connect(_on_close_requested)
@@ -101,42 +107,63 @@ func _load_all() -> void:
 	_refresh_all_controls()
 	_rebuild_preview()
 	_rebuild_u2_preview()
+	for di in schema_tables.size():
+		_reload_schema_domain(di)
 
 # ---------- 三表路由(命名协议保留) ----------
 func _put(ti: int, path: String, val: Variant) -> void:
+	if _refreshing:
+		return
 	dirty = true
 	dirty_flags[ti] = true
 	var target: Dictionary
 	match ti:
 		0: target = edits
 		1: target = edits2
-		_: target = edits3
+		2: target = edits3
+		_: target = schema_tables[ti - 3]["data"]
 	var keys := path.split("/")
-	var cur: Dictionary = target
+	var cur: Variant = target
 	for i in range(keys.size() - 1):
-		if not cur.has(keys[i]) or not (cur[keys[i]] is Dictionary):
-			cur[keys[i]] = {}
-		cur = cur[keys[i]]
+		cur = _descend_create(cur, keys[i])
 	var leaf := keys[keys.size() - 1]
-	if ti == 2 and leaf == "color" or (ti == 2 and keys.size() == 2):
+	if ti == 2 and (leaf == "color" or keys.size() == 2):
 		# rarity/common={color,score_w}: 只写color子字段, 不毁结构(score_w=更优判定命根子)
 		cur["color"] = val
 	else:
-		cur[leaf] = val
+		_set_leaf(cur, leaf, val)
 	if ti == 0:
 		_rebuild_preview()
 	else:
 		_rebuild_u2_preview()
+
+func _descend_create(cur: Variant, k: String) -> Variant:
+	if cur is Dictionary:
+		if not cur.has(k) or not (cur[k] is Dictionary or cur[k] is Array):
+			cur[k] = {}
+		return cur[k]
+	if cur is Array and k.is_valid_int() and int(k) < cur.size():
+		return cur[int(k)]
+	return {}
+
+func _set_leaf(cur: Variant, leaf: String, val: Variant) -> void:
+	if cur is Dictionary:
+		cur[leaf] = val
+	elif cur is Array and leaf.is_valid_int() and int(leaf) < cur.size():
+		cur[int(leaf)] = val
 
 func _pick(ti: int, path: String) -> Variant:
 	var target: Variant
 	match ti:
 		0: target = edits
 		1: target = edits2
-		_: target = edits3
+		2: target = edits3
+		_: target = schema_tables[ti - 3]["data"]
 	for k in path.split("/"):
 		if target is Dictionary and target.has(k):
 			target = target[k]
+		elif target is Array and k.is_valid_int() and int(k) < target.size():
+			target = target[int(k)]
 		else:
 			return null
 	return target
@@ -312,6 +339,136 @@ func _build_ui() -> void:
 	# E43(主人12-03两问): 按钮跟页签走——每页签只管/只存自己涉及的表, 功能按钮各归各
 	path_lbl.text = "FX LAB " + LAB_VER + "    读写目录: " + (_sidecar_dir() if _sidecar_dir() != "" else "(编辑器模式=工程内)")
 
+# ---------- E44 通用壳: schema驱动页签 ----------
+func _build_schema_tabs() -> void:
+	var raw := FileAccess.get_file_as_string("res://tools/lab_schema.json")
+	if raw == "":
+		return
+	schema = JSON.parse_string(raw)
+	var tc := _find_tabcontainer(self)
+	var di := 0
+	for dom in schema["domains"]:
+		var ti: int = 3 + di
+		dirty_flags.append(false)
+		var init_path := String(dom["table"])
+		if dom.has("subtables"):
+			init_path = init_path + String(dom["subtables"][0]) + ".json"  # E44修: 子表域初始加载首表(此前拿目录当文件读=页签全0)
+		var st := {"data": {}, "res_path": init_path, "label": String(dom["label"]), "dom": dom}
+		schema_tables.append(st)
+		var tab := HBoxContainer.new()
+		tab.name = String(dom["label"])
+		tc.add_child(tab)
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(430, 0)
+		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.add_child(scroll)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(col)
+		# drops子表下拉
+		if dom.has("subtables"):
+			var dd := OptionButton.new()
+			for stn in dom["subtables"]:
+				dd.add_item(String(stn))
+			dd.item_selected.connect(func(idx: int):
+				drops_sub = idx
+				st["res_path"] = "res://data/drops/" + String(dom["subtables"][idx]) + ".json"
+				_reload_schema_domain(di))
+			col.add_child(dd)
+		col.add_child(_hdr("字段"))
+		for fld in dom["fields"]:
+			var fpath := String(fld["path"])
+			match String(fld["type"]):
+				"num":
+					_num(col, ti, fpath, String(fld["label"]), float(fld["min"]), float(fld["max"]), float(fld["step"]))
+				"color":
+					_color(col, ti, fpath, String(fld["label"]))
+		var btnr := HBoxContainer.new()
+		col.add_child(btnr)
+		var sv := Button.new()
+		sv.text = "保存本页签(" + String(dom["label"]) + ")"
+		sv.pressed.connect(func(): _save_scoped([ti]))
+		btnr.add_child(sv)
+		var prev := VBoxContainer.new()
+		prev.custom_minimum_size = Vector2(360, 0)
+		prev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.add_child(prev)
+		prev.add_child(_hdr("预览(" + String(dom["preview"]) + ")"))
+		var stage := Control.new()
+		stage.custom_minimum_size = Vector2(360, 420)
+		stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stage.clip_contents = true
+		prev.add_child(stage)
+		schema_tab_nodes.append({"col": col, "stage": stage, "dom_i": di})
+		di += 1
+
+func _find_tabcontainer(n: Node) -> TabContainer:
+	if n is TabContainer:
+		return n
+	for c in n.get_children():
+		var r := _find_tabcontainer(c)
+		if r != null:
+			return r
+	return null
+
+func _reload_schema_domain(di: int) -> void:
+	var st: Dictionary = schema_tables[di]
+	var v = TableIO.load_json(String(st["res_path"]))
+	st["data"] = v if v is Dictionary else {}
+	_refresh_all_controls()
+	_refresh_schema_preview(di)
+
+func _refresh_schema_preview(di: int) -> void:
+	var tn: Dictionary = schema_tab_nodes[di]
+	var stage: Control = tn["stage"]
+	for c in stage.get_children():
+		c.queue_free()
+	var st: Dictionary = schema_tables[di]
+	var dom: Dictionary = st["dom"]
+	match String(dom["preview"]):
+		"card":
+			var tv := VBoxContainer.new()
+			tv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			stage.add_child(tv)
+			for fld in dom["fields"]:
+				var l := Label.new()
+				var val = _pick(3 + di, String(fld["path"]))
+				l.text = "%s = %s" % [String(fld["label"]), str(val)]
+				tv.add_child(l)
+		"curve":
+			var pts: Array = []
+			var atk_curve: Array = st["data"].get("player", {}).get("curve", {}).get("attack", [])
+			for i in range(mini(atk_curve.size(), 10)):
+				pts.append(Vector2(20 + i * 32.0, 200.0 - float(atk_curve[i]) * 40.0))
+			if pts.size() >= 2:
+				var line := Line2D.new()
+				line.points = PackedVector2Array(pts)
+				line.width = 3.0
+				line.default_color = Color(0.55, 0.7, 1.0)
+				stage.add_child(line)
+				var lbl := Label.new()
+				lbl.text = "攻成长曲线(出厂≈线性+5%/级)\n当前: " + str(atk_curve)
+				stage.add_child(lbl)
+		"bar":
+			var items: Array = st["data"].get("items", [])
+			var total := 0.0
+			for it in items:
+				total += float(it["weight"])
+			var y := 10.0
+			for it in items:
+				var frac: float = (float(it["weight"]) / total) if total > 0.0 else 0.0
+				var bar := ColorRect.new()
+				bar.color = Color(0.42, 0.56, 0.85)
+				bar.position = Vector2(10, y)
+				bar.size = Vector2(frac * 300.0, 16)
+				stage.add_child(bar)
+				var l2 := Label.new()
+				l2.text = "%s %d%%" % [String(it["item"]), int(roundf(frac * 100))]
+				l2.position = Vector2(315, y)
+				stage.add_child(l2)
+				y += 22.0
+
 func _apply_dark_theme(tc: TabContainer, th: Theme) -> void:
 	var panel_bg := StyleBoxFlat.new()
 	panel_bg.bg_color = Color(0.11, 0.12, 0.15)
@@ -392,14 +549,14 @@ func _num(parent: Node, ti: int, path: String, label: String, lo: float, hi: flo
 	var lab := Label.new(); lab.text = label; lab.custom_minimum_size = Vector2(110, 0); row.add_child(lab)
 	var sl := HSlider.new(); sl.min_value = lo; sl.max_value = hi; sl.step = step
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.name = ("U2_SL_" if ti == 1 else "U3_SL_" if ti == 2 else "SL_") + path.replace("/", "__")
+	sl.name = ("SL_" if ti == 0 else "U2_SL_" if ti == 1 else "U3_SL_" if ti == 2 else "S%d_SL_" % ti) + path.replace("/", "__")
 	row.add_child(sl)
 	var sp := SpinBox.new(); sp.min_value = lo; sp.max_value = hi; sp.step = step
 	sp.custom_minimum_size = Vector2(90, 0)
-	sp.name = ("U2_SP_" if ti == 1 else "U3_SP_" if ti == 2 else "SP_") + path.replace("/", "__")
+	sp.name = ("SP_" if ti == 0 else "U2_SP_" if ti == 1 else "U3_SP_" if ti == 2 else "S%d_SP_" % ti) + path.replace("/", "__")
 	row.add_child(sp)
-	sl.value_changed.connect(func(v: float): sp.value = v; _put(ti, path, v); d.text = "●"; d.add_theme_color_override("font_color", Color(1, 0.7, 0.2)))
-	sp.value_changed.connect(func(v: float): sl.value = v; _put(ti, path, v); d.text = "●"; d.add_theme_color_override("font_color", Color(1, 0.7, 0.2)))
+	sl.value_changed.connect(func(v: float): sp.value = v; _put(ti, path, v); _mark(d, ti))
+	sp.value_changed.connect(func(v: float): sl.value = v; _put(ti, path, v); _mark(d, ti))
 	var rst := Button.new(); rst.text = "↺"; rst.tooltip_text = "恢复出厂值"
 	rst.custom_minimum_size = Vector2(30, 0)
 	rst.pressed.connect(func():
@@ -415,11 +572,17 @@ func _color(parent: Node, ti: int, path: String, label: String) -> void:
 	d.set_meta("path", "%d|%s" % [ti, path])
 	var lab := Label.new(); lab.text = label; lab.custom_minimum_size = Vector2(110, 0); row.add_child(lab)
 	var cp := ColorPickerButton.new()
-	cp.name = ("U2_CP_" if ti == 1 else "U3_CP_" if ti == 2 else "CP_") + path.replace("/", "__")
+	cp.name = ("CP_" if ti == 0 else "U2_CP_" if ti == 1 else "U3_CP_" if ti == 2 else "S%d_CP_" % ti) + path.replace("/", "__")
 	cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cp.custom_minimum_size = Vector2(0, 26)
 	row.add_child(cp)
-	cp.color_changed.connect(func(c: Color): _put(ti, path, [c.r, c.g, c.b]); d.text = "●"; d.add_theme_color_override("font_color", Color(1, 0.7, 0.2)))
+	cp.color_changed.connect(func(c: Color): _put(ti, path, [c.r, c.g, c.b]); _mark(d, ti))
+
+func _mark(d: Label, ti: int) -> void:
+	if _refreshing or not dirty_flags[ti]:
+		return
+	d.text = "●"
+	d.add_theme_color_override("font_color", Color(1, 0.7, 0.2))
 
 func _tex(parent: Node, ti: int, path: String, label: String) -> void:
 	var row := HBoxContainer.new()
@@ -455,13 +618,17 @@ func _default_val(ti: int, path: String) -> float:
 
 # ---------- 回填(命名协议保留: SL_/SP_/CP_/TX_ + U2_/U3_) ----------
 func _refresh_all_controls() -> void:
+	_refreshing = true
 	_walk(self, _fill_one)
+	_refreshing = false
 
 func _fill_one(n: Node) -> void:
 	var nm := String(n.name)
 	var ti := 0
 	var prefix := ""
-	if nm.begins_with("U2_"):
+	if nm.begins_with("S3_") or nm.begins_with("S4_") or nm.begins_with("S5_") or nm.begins_with("S6_") or nm.begins_with("S7_"):
+		ti = int(nm.substr(1, 1)); prefix = "S%d_" % ti
+	elif nm.begins_with("U2_"):
 		ti = 1; prefix = "U2_"
 	elif nm.begins_with("U3_"):
 		ti = 2; prefix = "U3_"
@@ -658,9 +825,19 @@ func _save_scoped(scope: Array) -> void:
 	var oks := 0
 	var eds := [edits, edits2, edits3]
 	for i in scope:
-		var target: String = (sd.path_join(SIDE_NAMES[i])) if sd != "" else [TABLE, TABLE2, TABLE3][i]
+		var target: String
+		var content: Variant
+		if i < 3:
+			target = (sd.path_join(SIDE_NAMES[i])) if sd != "" else [TABLE, TABLE2, TABLE3][i]
+			content = eds[i]
+		else:
+			var st: Dictionary = schema_tables[i - 3]
+			# 壳域写回: 活表镜像路径(exe旁data/...), 无sidecar环境写res://对应文件
+			var rel := String(st["res_path"]).trim_prefix("res://")
+			target = (sd.path_join(rel)) if sd != "" and rel.begins_with("data/") else String(st["res_path"])
+			content = st["data"]
 		# 正式程序纪律3: 写前先备份旧表(backups/, 留最近10份)
-		if sd != "" and FileAccess.file_exists(target):
+		if sd != "" and FileAccess.file_exists(target):  # 备份对壳域同样生效
 			var bdir := sd.path_join("backups")
 			DirAccess.make_dir_recursive_absolute(bdir)
 			var stamp := Time.get_datetime_string_from_system(false, true).replace(":", "-")
@@ -670,11 +847,14 @@ func _save_scoped(scope: Array) -> void:
 		if f == null:
 			results.append("%s ✗写入失败" % SIDE_NAMES[i])
 		else:
-			f.store_string(JSON.stringify(eds[i], "\t"))
+			f.store_string(JSON.stringify(content, "\t"))
 			f.close()
-			results.append("%s ✓" % SIDE_NAMES[i])
+			results.append("%s ✓" % (SIDE_NAMES[i] if i < 3 else target.get_file()))
 			oks += 1
 			dirty_flags[i] = false
+	for i in scope:
+		if i >= 3:
+			_refresh_schema_preview(i - 3)
 	dirty = dirty_flags.has(true)
 	status_lbl.text = "已保存 %d/%d → %s  [%s]" % [oks, scope.size(), sd if sd != "" else "工程内", ", ".join(results)]
 	status_lbl.modulate = Color(0.5, 1, 0.6) if oks == 3 else Color(1, 0.4, 0.3)

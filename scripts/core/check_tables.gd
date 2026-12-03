@@ -69,6 +69,13 @@ func _initialize():
 		if ucsrc.contains("Color(0.07") or ucsrc.contains("Vector2(430"):
 			print("FAIL 表检: ui_inventory残留硬编码视觉参数(违E41三件套)")
 			fails += 1
+	# E44反向执法: 生产码数值表必须走TableIO(直开res://=调参房改了游戏不读=两张皮重演)
+	for tfile in ["scripts/core/unit_runtime.gd", "scripts/core/game_cfg.gd", "scripts/core/stat_engine.gd", "scripts/core/equip_db.gd", "scripts/core/m0_main.gd"]:
+		var tsrc := FileAccess.get_file_as_string("res://" + tfile)
+		for tname in ["growth.json", "wuxing.json"]:
+			if tsrc.contains('FileAccess.open("res://data/config/' + tname) and not tfile.contains("table_io"):
+				print("FAIL 表检: ", tfile, " 直开 ", tname, " 未走TableIO(活表会读不到)")
+				fails += 1
 	if FileAccess.file_exists("res://data/config/growth.json"):
 		var gfa := FileAccess.open("res://data/config/growth.json", FileAccess.READ)
 		var gd: Dictionary = JSON.parse_string(gfa.get_as_text())

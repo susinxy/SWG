@@ -20,7 +20,7 @@ static func load_all() -> void:
 	var valid_slots: Array = _rules["slots"]
 	var valid_ops: Array = ["add", "mult_base", "mult_total", "override"]
 	var valid_stats: Array = []
-	var sfa := FileAccess.open("res://data/config/stats.json", FileAccess.READ)
+	var sfa := FileAccess.open(TableIO.resolve_path("res://data/config/stats.json"), FileAccess.READ)
 	for a in JSON.parse_string(sfa.get_as_text())["attributes"]:
 		valid_stats.append(String(a["id"]))
 	for dir in ["weapons", "armuses", "gloves", "boots", "trinkets"]:
@@ -39,7 +39,9 @@ static func load_all() -> void:
 				assert(String(m["stat"]) in valid_stats, "EQP 未注册属性(宪法2): " + String(m["stat"]) + " in " + String(it["id"]))
 				assert(String(m["op"]) in valid_ops, "EQP 非法运算: " + String(m["op"]))
 			_items[String(it["id"])] = it
-	var dda := DirAccess.open("res://data/drops")
+	var dda := DirAccess.open(TableIO.resolve_path("res://data/drops"))
+	if dda == null:
+		dda = DirAccess.open("res://data/drops")
 	if dda != null:
 		for f in dda.get_files():
 			if f.ends_with(".json"):

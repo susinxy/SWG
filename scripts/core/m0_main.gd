@@ -702,6 +702,7 @@ func _harpen_models() -> void:
 							(matv2 as StandardMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 
 func _make_unit(UD, path: String, col: Color, pos: Vector3):
+	path = TableIO.resolve_path(path)  # E44: 单位表活表优先
 	var f := FileAccess.open(path, FileAccess.READ)
 	var raw = JSON.parse_string(f.get_as_text())
 	assert(UD.validate(raw).get("ok", false))

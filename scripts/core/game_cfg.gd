@@ -152,12 +152,12 @@ static func style_cfg() -> Dictionary:
 
 static func _style_cache() -> Dictionary:
 	if STYLE == null:
-		var f := FileAccess.open("res://data/config/style.json", FileAccess.READ)
+		var f := FileAccess.open(TableIO.resolve_path("res://data/config/style.json"), FileAccess.READ)
 		STYLE = JSON.parse_string(f.get_as_text())
 	return STYLE
 
 static func impulse_cfg() -> Dictionary:
 	if IMPULSE == null:
-		var f := FileAccess.open("res://data/config/impulse.json", FileAccess.READ)
+		var f := FileAccess.open(TableIO.resolve_path("res://data/config/impulse.json"), FileAccess.READ)
 		IMPULSE = JSON.parse_string(f.get_as_text())
 	return IMPULSE

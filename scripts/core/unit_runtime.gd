@@ -182,9 +182,9 @@ func set_equip_mods(d: Dictionary) -> void:
 static var growth_cfg: Dictionary = {}
 func _level_mult(attr: String) -> float:
 	if growth_cfg.is_empty():
-		var f := FileAccess.open("res://data/config/growth.json", FileAccess.READ)
-		if f != null:
-			growth_cfg = JSON.parse_string(f.get_as_text())
+		var gj = TableIO.load_json("res://data/config/growth.json")
+		if gj != null:
+			growth_cfg = gj
 	var curve: Array = growth_cfg.get("player", {}).get("curve", {}).get(attr, [])
 	if curve.is_empty() or level < 1 or level > curve.size():
 		return 1.0
@@ -421,9 +421,9 @@ func _wuxing_mult(atk_elem: String) -> float:
 	# E39.2五行倍率: 查表O(1)(克+30/被克-25/其余1.0), 表=wuxing.json
 	# E39b修复(全闸复跑逮住): 敌人AI调用take_hit不传element(默认none)→旧版惰性加载永不触发, 结算静默走100/100默认——静态加载一次, 全员共享
 	if wuxing_static.is_empty():
-		var wf := FileAccess.open("res://data/config/wuxing.json", FileAccess.READ)
-		if wf != null:
-			wuxing_static = JSON.parse_string(wf.get_as_text())
+		var wj = TableIO.load_json("res://data/config/wuxing.json")
+		if wj != null:
+			wuxing_static = wj
 	wuxing_cfg = wuxing_static
 	var ke: Dictionary = wuxing_cfg.get("ke", {})
 	if atk_elem == "none" or wuxing == "none" or atk_elem == wuxing:

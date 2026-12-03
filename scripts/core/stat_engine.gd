@@ -17,6 +17,7 @@ var _next_expire := 0.0  # 群怪规模优化(主人11-28定标50-80单位): 最
 const OPS := ["add", "mult_base", "mult_total", "override"]
 
 func load_registry(path := "res://data/config/stats.json") -> void:
+	path = TableIO.resolve_path(path)
 	var f := FileAccess.open(path, FileAccess.READ)
 	assert(f != null, "stats.json 读不到(发布路径零静默)")
 	var d: Dictionary = JSON.parse_string(f.get_as_text())
