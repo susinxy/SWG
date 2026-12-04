@@ -138,13 +138,13 @@ func setup(d: Dictionary) -> void:
 	_sync_level_mods()
 
 # ---------- 状态系统（S1刷新/S2乘法/S3共用） ----------
-func apply_status(key: String, dps: float, duration: float, nocleanse := false, mods := {}) -> void:
+func apply_status(key: String, dps: float, duration: float, nocleanse := false, mods := {}, hidden := false) -> void:
 	if statuses.has(key):
 		statuses[key]["remaining"] = duration
 		statuses[key]["dps"] = dps
 		statuses[key]["mods"] = mods
 	else:
-		statuses[key] = {"dps": dps, "remaining": duration, "tick_t": 0.5, "nocleanse": nocleanse, "mods": mods}
+		statuses[key] = {"dps": dps, "remaining": duration, "tick_t": 0.5, "nocleanse": nocleanse, "mods": mods, "hidden": hidden}
 	# E37: 状态=修改器提供者(业界GAS: effect→modifier); 刷新走同src替换, 到期由引擎自动撤
 	if _stats_ready:
 		stats.remove_modifiers_by_src("status:" + key)
@@ -487,7 +487,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 		var bd := float(pob.get("bleed_dps", 0.0))
 		if bd > 0.0:
 			apply_status("出血", bd, 1.5, true, {})
-		apply_status("stagger_vuln", 0.0, 0.8, false, {"damage_taken": float(pob.get("damage_taken_mult", 1.25))})
+		apply_status("易伤", 0.0, 0.8, false, {"damage_taken": float(pob.get("damage_taken_mult", 1.25))}, true)  # E45.2(主人"stagger value正常吗"): 内部窗口状态hidden=true不显形; key中文化
 	elif state != STAGGER and state != KNOCKDOWN and state != MOBILITY:
 		if state == IDLE or state == MOVE:
 			prev_state = state

@@ -1351,7 +1351,7 @@ func _build_foe_hud() -> void:
 		stl.add_theme_color_override("font_color", Color(1, 0.92, 0.5))
 		stl.add_theme_constant_override("outline_size", 4)
 		stl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-		stl.position = Vector2(28, -2)  # E45.1修2(两轮截图实证: 上移戳进邻单位条/下移压韧性条): 名牌右侧横向空域, 字宽45px只在这方向展得开
+		stl.position = Vector2(-34, -2)  # E45.2(主人②重叠案): 状态角标定名牌左侧, 飘字轨道走右侧——物理分区互不侵占
 		bg.add_child(stl)
 		_foe_bars.append({"unit": u, "bg": bg, "hp": hpr, "po": pur, "st": stl})
 
@@ -1375,6 +1375,8 @@ func _update_foe_bars_2d() -> void:
 		# E45: 状态角标(灼烧2.5 中毒5.1)——附效必须肉眼可辨
 		var stxt := ""
 		for sk in u.statuses.keys():
+			if bool(u.statuses[sk].get("hidden", false)):
+				continue  # E45.2信息分层: 内部机制状态(易伤窗)不显形, 玩家只看得见自己理解的状态
 			stxt += "%s%.1f " % [sk, float(u.statuses[sk]["remaining"])]
 		fb["st"].text = stxt
 
@@ -1576,7 +1578,12 @@ func _on_damage_number(u, amount: float, kind: String, elem: String) -> void:
 	for zn in nodes:
 		if not zord.has(zn):
 			box.add_child(nodes[zn])
-	dmg_nums.append({"lbl": box, "t": 0.7, "u": u, "s": base_scale, "jx": randf_range(-float(_fxn_get().get("jitter_px", 8.0)), float(_fxn_get().get("jitter_px", 8.0)))})
+	# E45.2(主人②"伤害数字挡住破甲"): 轨道制——同目标按序轮转±轨, 取代纯随机抖动(随机会撞轨, 轮转物理隔开)
+	var trk_i: int = int(u.get_meta("dmg_trk")) if u.has_meta("dmg_trk") else 0
+	u.set_meta("dmg_trk", trk_i + 1)
+	var tg: float = float(_fxn_get().get("track_gap", 16.0))
+	var trk_off: float = float(trk_i % 3) * tg  # E45.2修3(截图: -1轨压左置角标): 轨道全取右侧0/1/2, 左角标右飘字彻底分区
+	dmg_nums.append({"lbl": box, "t": 0.7, "u": u, "s": base_scale, "jx": trk_off + randf_range(-2.0, 2.0)})
 
 func _dmg_icon(tex: Texture2D, pos: Dictionary, sc: float) -> TextureRect:
 	# E39l: 飘字图标统一构造(尺寸=8×icon_scale画布px, 位置=表配偏移)
@@ -1608,7 +1615,7 @@ func _tick_dmg_nums(delta: float) -> void:
 			continue
 		var life: float = float(fx2["life_s"]) - float(dn["t"])
 		var rise: float = rise_h * (1.0 - exp(-life * ease_r))
-		var sp: Vector2 = cam.unproject_position(uu.global_position + Vector3(0, 2.4 + rise * 0.55, 0))
+		var sp: Vector2 = cam.unproject_position(uu.global_position + Vector3(0, 3.3 + rise * 0.55, 0))  # E45.2: 飘字出生抬到名牌上方1米, 纵向也分区
 		var k39: float = float(get_viewport().get_visible_rect().size.x) / 480.0  # 画布→窗口缩放(整数倍铁律保证恒整)
 		if dmg_legend != null and is_instance_valid(dmg_legend):
 			var lg3: Dictionary = _fxn_get().get("legend", {})

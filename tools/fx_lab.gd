@@ -215,6 +215,7 @@ func _build_ui() -> void:
 	_num(col, 0, "life_s", "寿命(秒)", 0.2, 2.0, 0.05)
 	_num(col, 0, "fade_s", "淡出(秒)", 0.0, 1.5, 0.05)
 	_num(col, 0, "jitter_px", "防叠抖动(px)", 0, 24, 1)
+	_num(col, 0, "track_gap", "轨道间距(px)", 0, 60, 1)
 	_num(col, 0, "max_on_screen", "同屏上限", 5, 80, 1)
 	col.add_child(_sub("弹跳"))
 	_num(col, 0, "pop/overshoot", "过冲倍率", 0.0, 1.0, 0.05)
