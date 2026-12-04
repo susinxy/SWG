@@ -1343,11 +1343,15 @@ func _build_foe_hud() -> void:
 			if q != null:
 				q.visible = false
 		var stl := Label.new()
-		stl.add_theme_font_size_override("font_size", 7)
-		stl.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
-		stl.add_theme_constant_override("outline_size", 3)
+		# E45.1修3(4倍放大自验逮住): 名牌在sv层吃主题子集字体, "破甲"两字缺字形=豆腐块——状态名新词必须显式全量fusion12
+		var _fjs := load("res://fonts/ui_fusion12.ttf") as Font
+		if _fjs != null:
+			stl.add_theme_font_override("font", _fjs)
+		stl.add_theme_font_size_override("font_size", 8)  # E45.1(主人"破甲不清晰"): 7px糊→8px+粗描边(9px右侧放不下)
+		stl.add_theme_color_override("font_color", Color(1, 0.92, 0.5))
+		stl.add_theme_constant_override("outline_size", 4)
 		stl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-		stl.position = Vector2(0, 9)
+		stl.position = Vector2(28, -2)  # E45.1修2(两轮截图实证: 上移戳进邻单位条/下移压韧性条): 名牌右侧横向空域, 字宽45px只在这方向展得开
 		bg.add_child(stl)
 		_foe_bars.append({"unit": u, "bg": bg, "hp": hpr, "po": pur, "st": stl})
 
@@ -1879,7 +1883,7 @@ func _physics_process(delta: float) -> void:
 	_update_hud()
 	if _shot_dir == "tour" and state_label != null:
 		var names := {0: "IDLE", 1: "MOVE", 2: "ATTACK (swing)", 3: "HITLIGHT (flash)", 4: "STAGGER (poise-break)", 5: "KNOCKDOWN (slam)", 6: "DEAD", 7: "MOBILITY (yiwei)"}
-		state_label.text = "STATE: %s   BLEED: %s" % [str(names.get(player.state, "?")), "ON" if player.has_status("bleed") else "off"]
+		state_label.text = "STATE: %s   出血: %s" % [str(names.get(player.state, "?")), "ON" if player.has_status("出血") else "off"]
 	if _demo:
 		_frames += 1
 		var interval := cap_every

@@ -3,7 +3,7 @@ extends Control
 # 本轮按"健壮>易用>美观"重写。命名协议保留(SL_/SP_/CP_/TX_/U2_/U3_)=既有探针闸不破。
 # 出厂路: sidecar=exe旁三张裸名json(fx_numbers/ui_style/equip_rules), 与主游戏同夹共享。
 
-const LAB_VER := "v270"
+const LAB_VER := "v271"
 const TABLE := "res://data/config/fx_numbers.json"
 const TABLE2 := "res://data/config/ui_style.json"
 const TABLE3 := "res://data/config/equip_rules.json"
@@ -380,9 +380,9 @@ func _build_schema_tabs() -> void:
 			var fpath := String(fld["path"])
 			match String(fld["type"]):
 				"num":
-					_num(col, ti, fpath, String(fld["label"]), float(fld["min"]), float(fld["max"]), float(fld["step"]))
+					_num(col, ti, fpath, String(fld["label"]), float(fld["min"]), float(fld["max"]), float(fld["step"]), String(fld.get("hint", "")))
 				"color":
-					_color(col, ti, fpath, String(fld["label"]))
+					_color(col, ti, fpath, String(fld["label"]), String(fld.get("hint", "")))
 		var btnr := HBoxContainer.new()
 		col.add_child(btnr)
 		var sv := Button.new()
@@ -540,13 +540,16 @@ func _dot(row: HBoxContainer) -> Label:
 	row.add_child(d)
 	return d
 
-func _num(parent: Node, ti: int, path: String, label: String, lo: float, hi: float, step: float) -> void:
+func _num(parent: Node, ti: int, path: String, label: String, lo: float, hi: float, step: float, tip := "") -> void:
 	var row := HBoxContainer.new()
 	row.name = "ROW_" + ("T%d_" % ti) + path.replace("/", "__")
 	parent.add_child(row)
 	var d := _dot(row)
 	d.set_meta("path", "%d|%s" % [ti, path])
 	var lab := Label.new(); lab.text = label; lab.custom_minimum_size = Vector2(110, 0); row.add_child(lab)
+	if tip != "":
+		lab.tooltip_text = tip  # E45.1(主人③): 字段意义悬停即显
+		row.tooltip_text = tip
 	var sl := HSlider.new(); sl.min_value = lo; sl.max_value = hi; sl.step = step
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sl.name = ("SL_" if ti == 0 else "U2_SL_" if ti == 1 else "U3_SL_" if ti == 2 else "S%d_SL_" % ti) + path.replace("/", "__")
@@ -565,12 +568,14 @@ func _num(parent: Node, ti: int, path: String, label: String, lo: float, hi: flo
 		_put(ti, path, dv); d.text = "  ")
 	row.add_child(rst)
 
-func _color(parent: Node, ti: int, path: String, label: String) -> void:
+func _color(parent: Node, ti: int, path: String, label: String, tip := "") -> void:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
 	var d := _dot(row)
 	d.set_meta("path", "%d|%s" % [ti, path])
 	var lab := Label.new(); lab.text = label; lab.custom_minimum_size = Vector2(110, 0); row.add_child(lab)
+	if tip != "":
+		lab.tooltip_text = tip
 	var cp := ColorPickerButton.new()
 	cp.name = ("CP_" if ti == 0 else "U2_CP_" if ti == 1 else "U3_CP_" if ti == 2 else "S%d_CP_" % ti) + path.replace("/", "__")
 	cp.size_flags_horizontal = Control.SIZE_EXPAND_FILL

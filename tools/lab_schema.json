@@ -50,7 +50,8 @@
      "type": "num",
      "min": 1,
      "max": 60,
-     "step": 1
+     "step": 1,
+     "hint": "升到下一级所需击杀数(山贼=1杀1经验, 夜煞=3杀3经验)(字段: player.exp_to_level/1)"
     },
     {
      "path": "player.exp_to_level/2",
@@ -58,7 +59,8 @@
      "type": "num",
      "min": 1,
      "max": 60,
-     "step": 1
+     "step": 1,
+     "hint": "升到下一级所需击杀数(山贼=1杀1经验, 夜煞=3杀3经验)(字段: player.exp_to_level/2)"
     },
     {
      "path": "player.exp_to_level/3",
@@ -66,7 +68,8 @@
      "type": "num",
      "min": 1,
      "max": 80,
-     "step": 1
+     "step": 1,
+     "hint": "升到下一级所需击杀数(山贼=1杀1经验, 夜煞=3杀3经验)(字段: player.exp_to_level/3)"
     },
     {
      "path": "player.exp_to_level/4",
@@ -74,7 +77,8 @@
      "type": "num",
      "min": 1,
      "max": 80,
-     "step": 1
+     "step": 1,
+     "hint": "升到下一级所需击杀数(山贼=1杀1经验, 夜煞=3杀3经验)(字段: player.exp_to_level/4)"
     },
     {
      "path": "player.exp_to_level/5",
@@ -82,7 +86,8 @@
      "type": "num",
      "min": 1,
      "max": 120,
-     "step": 1
+     "step": 1,
+     "hint": "升到下一级所需击杀数(山贼=1杀1经验, 夜煞=3杀3经验)(字段: player.exp_to_level/5)"
     },
     {
      "path": "player.exp_to_level/6",
@@ -90,7 +95,8 @@
      "type": "num",
      "min": 1,
      "max": 120,
-     "step": 1
+     "step": 1,
+     "hint": "升到下一级所需击杀数(山贼=1杀1经验, 夜煞=3杀3经验)(字段: player.exp_to_level/6)"
     },
     {
      "path": "player.exp_to_level/7",
@@ -98,7 +104,8 @@
      "type": "num",
      "min": 1,
      "max": 200,
-     "step": 1
+     "step": 1,
+     "hint": "升到下一级所需击杀数(山贼=1杀1经验, 夜煞=3杀3经验)(字段: player.exp_to_level/7)"
     },
     {
      "path": "player.exp_to_level/8",
@@ -106,7 +113,8 @@
      "type": "num",
      "min": 1,
      "max": 200,
-     "step": 1
+     "step": 1,
+     "hint": "升到下一级所需击杀数(山贼=1杀1经验, 夜煞=3杀3经验)(字段: player.exp_to_level/8)"
     },
     {
      "path": "player.curve.attack/0",
@@ -114,7 +122,8 @@
      "type": "num",
      "min": 0.5,
      "max": 2.0,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "攻击乘数: 1.0=基础, 1.45=比基础强45%; 该级攻击=武器攻×此值(字段: player.curve.attack/0)"
     },
     {
      "path": "player.curve.attack/3",
@@ -122,7 +131,8 @@
      "type": "num",
      "min": 0.5,
      "max": 3.0,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "攻击乘数: 1.0=基础, 1.45=比基础强45%; 该级攻击=武器攻×此值(字段: player.curve.attack/3)"
     },
     {
      "path": "player.curve.attack/6",
@@ -130,7 +140,8 @@
      "type": "num",
      "min": 0.5,
      "max": 4.0,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "攻击乘数: 1.0=基础, 1.45=比基础强45%; 该级攻击=武器攻×此值(字段: player.curve.attack/6)"
     },
     {
      "path": "player.curve.attack/9",
@@ -138,7 +149,8 @@
      "type": "num",
      "min": 0.5,
      "max": 5.0,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "攻击乘数: 1.0=基础, 1.45=比基础强45%; 该级攻击=武器攻×此值(字段: player.curve.attack/9)"
     },
     {
      "path": "player.curve.hp/0",
@@ -146,7 +158,8 @@
      "type": "num",
      "min": 0.5,
      "max": 2.0,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "生命乘数: 影响该级生命上限(基础100×乘数)(字段: player.curve.hp/0)"
     },
     {
      "path": "player.curve.hp/3",
@@ -154,7 +167,8 @@
      "type": "num",
      "min": 0.5,
      "max": 3.0,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "生命乘数: 影响该级生命上限(基础100×乘数)(字段: player.curve.hp/3)"
     },
     {
      "path": "player.curve.hp/6",
@@ -162,7 +176,8 @@
      "type": "num",
      "min": 0.5,
      "max": 4.0,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "生命乘数: 影响该级生命上限(基础100×乘数)(字段: player.curve.hp/6)"
     },
     {
      "path": "player.curve.hp/9",
@@ -170,7 +185,8 @@
      "type": "num",
      "min": 0.5,
      "max": 5.0,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "生命乘数: 影响该级生命上限(基础100×乘数)(字段: player.curve.hp/9)"
     }
    ]
   },
@@ -194,7 +210,8 @@
      "type": "num",
      "min": 0,
      "max": 100,
-     "step": 1
+     "step": 1,
+     "hint": "掉落权重: 相对概率(45=在总权重100里占45%), 0=不掉(字段: items/0/weight)"
     },
     {
      "path": "items/1/weight",
@@ -202,7 +219,8 @@
      "type": "num",
      "min": 0,
      "max": 100,
-     "step": 1
+     "step": 1,
+     "hint": "掉落相对权重(越大越常掉, 0=关闭)"
     },
     {
      "path": "items/2/weight",
@@ -210,7 +228,8 @@
      "type": "num",
      "min": 0,
      "max": 100,
-     "step": 1
+     "step": 1,
+     "hint": "掉落相对权重(越大越常掉, 0=关闭)"
     },
     {
      "path": "items/3/weight",
@@ -218,7 +237,8 @@
      "type": "num",
      "min": 0,
      "max": 100,
-     "step": 1
+     "step": 1,
+     "hint": "掉落相对权重(越大越常掉, 0=关闭)"
     },
     {
      "path": "pity/rare_plus_every",
@@ -226,7 +246,8 @@
      "type": "num",
      "min": 0,
      "max": 30,
-     "step": 1
+     "step": 1,
+     "hint": "保底: 每N次击杀必出稀有+品质(0=无保底)(字段: pity/rare_plus_every)"
     }
    ]
   },
@@ -242,7 +263,8 @@
      "type": "num",
      "min": 0,
      "max": 20,
-     "step": 0.5
+     "step": 0.5,
+     "hint": "每0.5秒跳的伤害(受防御减免)"
     },
     {
      "path": "statuses/fire/dur_s",
@@ -250,7 +272,8 @@
      "type": "num",
      "min": 1,
      "max": 15,
-     "step": 0.5
+     "step": 0.5,
+     "hint": "状态持续秒数(同状态再命中=刷新不叠加)"
     },
     {
      "path": "statuses/wood/dps",
@@ -258,7 +281,8 @@
      "type": "num",
      "min": 0,
      "max": 20,
-     "step": 0.5
+     "step": 0.5,
+     "hint": "每0.5秒跳的伤害(受防御减免)"
     },
     {
      "path": "statuses/wood/dur_s",
@@ -266,7 +290,8 @@
      "type": "num",
      "min": 1,
      "max": 15,
-     "step": 0.5
+     "step": 0.5,
+     "hint": "状态持续秒数(同状态再命中=刷新不叠加)"
     },
     {
      "path": "statuses/water/dur_s",
@@ -274,7 +299,8 @@
      "type": "num",
      "min": 1,
      "max": 15,
-     "step": 0.5
+     "step": 0.5,
+     "hint": "状态持续秒数(同状态再命中=刷新不叠加)"
     },
     {
      "path": "statuses/metal/dur_s",
@@ -282,7 +308,8 @@
      "type": "num",
      "min": 1,
      "max": 15,
-     "step": 0.5
+     "step": 0.5,
+     "hint": "状态持续秒数(同状态再命中=刷新不叠加)"
     },
     {
      "path": "statuses/earth/dur_s",
@@ -290,7 +317,8 @@
      "type": "num",
      "min": 1,
      "max": 15,
-     "step": 0.5
+     "step": 0.5,
+     "hint": "状态持续秒数(同状态再命中=刷新不叠加)"
     },
     {
      "path": "statuses/water/mod/speed",
@@ -298,7 +326,8 @@
      "type": "num",
      "min": 0.3,
      "max": 1.2,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "属性乘数(0.8=该属性-20%)"
     },
     {
      "path": "statuses/metal/mod/defense",
@@ -306,7 +335,8 @@
      "type": "num",
      "min": 0.3,
      "max": 1.2,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "属性乘数(0.8=该属性-20%)"
     },
     {
      "path": "statuses/earth/mod/attack",
@@ -314,7 +344,8 @@
      "type": "num",
      "min": 0.3,
      "max": 1.2,
-     "step": 0.05
+     "step": 0.05,
+     "hint": "属性乘数(0.8=该属性-20%)"
     }
    ]
   }

@@ -486,7 +486,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 		var pob: Dictionary = data.get("poise_on_break", {})
 		var bd := float(pob.get("bleed_dps", 0.0))
 		if bd > 0.0:
-			apply_status("bleed", bd, 1.5, true, {})
+			apply_status("出血", bd, 1.5, true, {})
 		apply_status("stagger_vuln", 0.0, 0.8, false, {"damage_taken": float(pob.get("damage_taken_mult", 1.25))})
 	elif state != STAGGER and state != KNOCKDOWN and state != MOBILITY:
 		if state == IDLE or state == MOVE:
