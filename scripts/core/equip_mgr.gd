@@ -6,7 +6,7 @@ extends Node
 
 var host = null                 # m0_main
 var equipped := {}              # slot -> item_id
-var bag: Array = []             # item_id 列表(灰盒不设上限, 主人②批)
+var bag := {"equip": [], "consume": [], "material": [], "quest": []}  # E46: 分类背包(主人批: 不同类物品进不同子tab), 每类容量表控
 var ground: Array = []          # {"id":String, "node":Node3D, "pos":Vector3, "t":float}
 var pity := {}                  # enemy_id -> 连续未出rare+计数(保底表驱动)
 var _bob_mat_cache := {}
@@ -95,6 +95,21 @@ func tick(delta: float) -> void:
 			g["node"].queue_free()
 			collect(id)
 
+func _cat_of(item_id: String) -> String:
+	# E46分类路由: 装备槽件→equip; 将来 pills→consume, ores→material, quest→quest(按表kind字段)
+	var it := EquipDB.item(item_id)
+	if it.is_empty():
+		return "material"
+	return "equip"
+
+func _cat_label(cat: String) -> String:
+	var st = TableIO.load_json("res://data/config/ui_style.json")
+	if st is Dictionary:
+		for c in st.get("bag", {}).get("cats", []):
+			if String(c["id"]) == cat:
+				return String(c["label"])
+	return cat
+
 # ---------- 拾取决策(规则表驱动) ----------
 func collect(item_id: String) -> void:
 	var it := EquipDB.item(item_id)
@@ -105,8 +120,17 @@ func collect(item_id: String) -> void:
 		_equip_internal(item_id)
 		host.ir.show_feedback("拾取并穿上 %s [%s]" % [nm, it["rarity"]])
 	else:
-		bag.append(item_id)
-		host.ir.show_feedback("拾取 %s → 背包位%d (按%d可穿)" % [nm, bag.size(), bag.size()])
+		var cat := _cat_of(item_id)
+		var cap := int(EquipDB.rules().get("bag", {}).get("capacity_per_cat", 30)) if EquipDB.rules().has("bag") else 30
+		var st: Variant = TableIO.load_json("res://data/config/ui_style.json")
+		if st is Dictionary and st.has("bag"):
+			cap = int(st["bag"].get("capacity_per_cat", 30))
+		if bag[cat].size() >= cap:
+			host.ir.show_feedback("背包(%s)已满 %d/%d" % [_cat_label(cat), cap, cap])
+			spawn_ground(item_id, host.player.global_position + Vector3(0, 0.4, 0))  # 满包: 件退回地面, 不吞件
+			return
+		bag[cat].append(item_id)
+		host.ir.show_feedback("拾取 %s → %s页%d (Tab查看)" % [nm, _cat_label(cat), bag[cat].size()])
 
 # ---------- 穿脱(修改器来源标签执法) ----------
 func _equip_internal(item_id: String) -> void:
@@ -133,18 +157,22 @@ func _unequip_slot(slot: String) -> void:
 		host.player.weapon_element = "none"
 
 # 对外: 从背包穿第i件(键1-8), 旧件回包
-func equip_from_bag(i: int) -> void:
-	if i < 0 or i >= bag.size():
+func equip_from_bag(cat: String, i: int) -> void:
+	if not bag.has(cat) or i < 0 or i >= bag[cat].size():
 		return
-	var item_id := String(bag[i])
-	bag.remove_at(i)
+	var item_id := String(bag[cat][i])
+	bag[cat].remove_at(i)
 	var slot := String(EquipDB.item(item_id)["slot"])
 	var cur := String(equipped.get(slot, ""))
 	_equip_internal(item_id)
 	if cur != "":
-		bag.append(cur)
+		bag[_cat_of(cur)].append(cur)
 	host.ir.show_feedback("穿上 %s" % String(EquipDB.item(item_id)["name"]))
 
 # 启动预装(测试/开局用): 直接穿不进包
 func start_equip(item_id: String) -> void:
 	_equip_internal(item_id)
+
+# E46: 某类件数/容量(面板用)
+func cat_items(cat: String) -> Array:
+	return bag.get(cat, [])

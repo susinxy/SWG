@@ -55,6 +55,71 @@
    1.0
   ],
   "font": "",
-  "font_note": "E42资产槽: 面板字体路径(空=自动fusion12); 美术换字体=放fonts/填路径"
+  "font_note": "E42资产槽: 面板字体路径(空=自动fusion12); 美术换字体=放fonts/填路径",
+  "cmp_up_color": [
+   0.4,
+   0.9,
+   0.4
+  ],
+  "cmp_down_color": [
+   0.9,
+   0.4,
+   0.4
+  ]
+ },
+ "bag": {
+  "note": "E46(主人12-04批: 30格/分类子tab): 背包网格框架。cats=分类子页签(装备/消耗/材料/任务, 后三类为丹药/矿石/任务物预留); 每类独立容量; 美术槽: cell_icon缺件时色块+首字占位, 边框色可调",
+  "capacity_per_cat": 30,
+  "grid_cols": 6,
+  "cell_px": 38,
+  "cell_gap": 4,
+  "cats": [
+   {
+    "id": "equip",
+    "label": "装备"
+   },
+   {
+    "id": "consume",
+    "label": "消耗"
+   },
+   {
+    "id": "material",
+    "label": "材料"
+   },
+   {
+    "id": "quest",
+    "label": "任务"
+   }
+  ]
+ },
+ "paperdoll": {
+  "note": "E46纸娃娃区(暗黑2范式): 角色立绘资产槽portrait(空=占位剪影), slot_pos=装备槽在纸娃娃区坐标(画布px)",
+  "portrait": "",
+  "portrait_size": [
+   110,
+   150
+  ],
+  "slot_pos": {
+   "weapon": [
+    6,
+    34
+   ],
+   "armuse": [
+    48,
+    48
+   ],
+   "gloves": [
+    6,
+    86
+   ],
+   "boots": [
+    48,
+    112
+   ],
+   "trinket": [
+    92,
+    34
+   ]
+  }
  }
 }

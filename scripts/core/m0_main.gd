@@ -2001,7 +2001,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		var kc := int(ev.physical_keycode)
 		if kc >= KEY_1 and kc <= KEY_8:
-			equip_mgr.equip_from_bag(kc - KEY_1)
+			equip_mgr.equip_from_bag("equip", kc - KEY_1)  # E46: 键1-8=装备类页签前8件
 			return
 	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F12:
 		# E35诊断轮(主人实机=唯一有病管线): F12循环三档, 主人走到发病位现场切换, 暗带在哪档回来=病在哪档
