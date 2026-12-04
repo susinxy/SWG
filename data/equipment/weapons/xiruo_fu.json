@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "xiruo_fu",
+ "name": "西弱斧",
+ "slot": "weapon",
+ "element": "metal",
+ "rarity": "rare",
+ "modifiers": [
+  {
+   "stat": "attack",
+   "op": "mult_base",
+   "value": 0.32
+  },
+  {
+   "stat": "poise_max",
+   "op": "add",
+   "value": 10.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "金沉势重, 破甲更狠"
+}

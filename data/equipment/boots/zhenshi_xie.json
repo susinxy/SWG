@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "zhenshi_xie",
+ "name": "镇石靴",
+ "slot": "boots",
+ "element": "earth",
+ "rarity": "rare",
+ "modifiers": [
+  {
+   "stat": "defense",
+   "op": "add",
+   "value": 4.0
+  },
+  {
+   "stat": "poise_max",
+   "op": "add",
+   "value": 20.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "下盘如石"
+}

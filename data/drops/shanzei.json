@@ -1,19 +1,23 @@
 {
  "schema_version": 1,
  "id": "drop_shanzei",
- "note": "W2掉落表: 权重随机(种子可复现闸T5)+保底(每8杀必出rare+, 池须含rare+否则保底失效——T5b执法)",
+ "note": "W2掉落表: 权重随机(种子可复现闸T5)+保底(每8杀必出rare+, 池含rare+)",
  "items": [
   {
    "item": "qingfeng_jian",
-   "weight": 45
+   "weight": 30
   },
   {
-   "item": "jinwu_hu",
+   "item": "zhenmu_gun",
    "weight": 25
   },
   {
-   "item": "lingbo_xie",
+   "item": "jinwu_hu",
    "weight": 20
+  },
+  {
+   "item": "lingbo_xie",
+   "weight": 15
   },
   {
    "item": "hanshui_qiang",

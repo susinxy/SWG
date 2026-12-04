@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "jinxian_huan",
+ "name": "金线环",
+ "slot": "trinket",
+ "element": "metal",
+ "rarity": "rare",
+ "modifiers": [
+  {
+   "stat": "attack",
+   "op": "mult_base",
+   "value": 0.1
+  },
+  {
+   "stat": "defense",
+   "op": "add",
+   "value": 3.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "金线穿财"
+}

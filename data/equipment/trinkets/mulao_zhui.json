@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "mulao_zhui",
+ "name": "木佬坠",
+ "slot": "trinket",
+ "element": "wood",
+ "rarity": "rare",
+ "modifiers": [
+  {
+   "stat": "speed",
+   "op": "mult_base",
+   "value": 0.08
+  },
+  {
+   "stat": "hp_max",
+   "op": "add",
+   "value": 8.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "老木生气"
+}

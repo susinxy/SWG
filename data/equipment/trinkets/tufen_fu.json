@@ -1,0 +1,18 @@
+{
+ "schema_version": 1,
+ "id": "tufen_fu",
+ "name": "土符佩",
+ "slot": "trinket",
+ "element": "earth",
+ "rarity": "common",
+ "modifiers": [
+  {
+   "stat": "hp_max",
+   "op": "add",
+   "value": 12.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "厚土养身"
+}

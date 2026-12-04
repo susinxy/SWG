@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "tengjia_jia",
+ "name": "藤甲",
+ "slot": "armuse",
+ "element": "wood",
+ "rarity": "common",
+ "modifiers": [
+  {
+   "stat": "defense",
+   "op": "add",
+   "value": 5.0
+  },
+  {
+   "stat": "speed",
+   "op": "mult_base",
+   "value": 0.05
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "轻藤韧甲, 沾水不沉"
+}

@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "xuantie_kai",
+ "name": "玄铁铠",
+ "slot": "armuse",
+ "element": "metal",
+ "rarity": "epic",
+ "modifiers": [
+  {
+   "stat": "defense",
+   "op": "add",
+   "value": 14.0
+  },
+  {
+   "stat": "speed",
+   "op": "mult_base",
+   "value": -0.08
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "玄铁沉重, 龟步难摇"
+}

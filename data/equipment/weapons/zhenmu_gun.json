@@ -1,0 +1,18 @@
+{
+ "schema_version": 1,
+ "id": "zhenmu_gun",
+ "name": "震木棍",
+ "slot": "weapon",
+ "element": "wood",
+ "rarity": "common",
+ "modifiers": [
+  {
+   "stat": "attack",
+   "op": "mult_base",
+   "value": 0.18
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "青竹带韧, 克土"
+}

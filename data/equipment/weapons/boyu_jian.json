@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "boyu_jian",
+ "name": "泊玉剑",
+ "slot": "weapon",
+ "element": "water",
+ "rarity": "epic",
+ "modifiers": [
+  {
+   "stat": "attack",
+   "op": "mult_base",
+   "value": 0.38
+  },
+  {
+   "stat": "hp_max",
+   "op": "add",
+   "value": 10.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "玉润水生, 绵里藏针"
+}

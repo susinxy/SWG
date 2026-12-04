@@ -1,0 +1,23 @@
+{
+ "schema_version": 1,
+ "id": "duwen_hu",
+ "name": "毒纹护手",
+ "slot": "gloves",
+ "element": "wood",
+ "rarity": "epic",
+ "modifiers": [
+  {
+   "stat": "attack",
+   "op": "mult_base",
+   "value": 0.12
+  },
+  {
+   "stat": "poise_max",
+   "op": "add",
+   "value": 18.0
+  }
+ ],
+ "icon": "",
+ "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
+ "desc": "纹藏毒意, 出手带麻"
+}
