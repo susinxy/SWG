@@ -1374,11 +1374,30 @@ func _update_foe_bars_2d() -> void:
 		fb["po"].size.x = roundf(24.0 * pr2)
 		# E45: 状态角标(灼烧2.5 中毒5.1)——附效必须肉眼可辨
 		var stxt := ""
+		var refreshed := false  # E45.4(主人问刷新表现, 业界对齐WoW/暗黑4): 状态连续不演消失重现, 刷新瞬间=闪白+脉冲
+		if not fb.has("last_rem"):
+			fb["last_rem"] = {}
 		for sk in u.statuses.keys():
 			if bool(u.statuses[sk].get("hidden", false)):
 				continue  # E45.2信息分层: 内部机制状态(易伤窗)不显形, 玩家只看得见自己理解的状态
-			stxt += "%s%.1f " % [sk, float(u.statuses[sk]["remaining"])]
+			var rem_now: float = float(u.statuses[sk]["remaining"])
+			var rem_old: float = float(fb["last_rem"].get(sk, -9.9))
+			if rem_now > rem_old + 0.15:
+				refreshed = true  # remaining跳回=续上, 演脉冲
+			stxt += "%s%.1f " % [sk, rem_now]
+			fb["last_rem"][sk] = rem_now
 		fb["st"].text = stxt
+		if refreshed:
+			fb["pulse"] = 0.25
+		if float(fb.get("pulse", 0.0)) > 0.0:
+			fb["pulse"] = float(fb["pulse"]) - get_physics_process_delta_time()
+			var pp: float = 1.0 + 0.35 * (float(fb["pulse"]) / 0.25)
+			fb["st"].scale = Vector2(pp, pp)
+			fb["st"].pivot_offset = Vector2(20, 4)
+			fb["st"].add_theme_color_override("font_color", Color(1, 1, 1))
+		else:
+			fb["st"].scale = Vector2(1, 1)
+			fb["st"].add_theme_color_override("font_color", Color(1, 0.92, 0.5))
 
 func _build_char_panel() -> void:
 	# E36: P键角色面板(灰盒: 等级/经验/四属性/装备三槽) — 与W2装备系统共用
