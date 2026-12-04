@@ -1582,7 +1582,7 @@ func _on_damage_number(u, amount: float, kind: String, elem: String) -> void:
 	var trk_i: int = int(u.get_meta("dmg_trk")) if u.has_meta("dmg_trk") else 0
 	u.set_meta("dmg_trk", trk_i + 1)
 	var tg: float = float(_fxn_get().get("track_gap", 16.0))
-	var trk_off: float = float(trk_i % 3) * tg  # E45.2修3(截图: -1轨压左置角标): 轨道全取右侧0/1/2, 左角标右飘字彻底分区
+	var trk_off: float = float((trk_i % 3) - 1) * tg  # E45.3(主人"不用隔那么远, 同轨可覆盖"+业界对账): WoW/暗黑式纵向堆叠——横向仅微错开±12px防完全重合, 同轨重叠由旧字淡出自然解决; 真分区=dealt/taken(打人在敌头/挨打在己头)天然已成立
 	dmg_nums.append({"lbl": box, "t": 0.7, "u": u, "s": base_scale, "jx": trk_off + randf_range(-2.0, 2.0)})
 
 func _dmg_icon(tex: Texture2D, pos: Dictionary, sc: float) -> TextureRect:
