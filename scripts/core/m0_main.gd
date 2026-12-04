@@ -1342,7 +1342,14 @@ func _build_foe_hud() -> void:
 			var q = u.get_node_or_null(nn)
 			if q != null:
 				q.visible = false
-		_foe_bars.append({"unit": u, "bg": bg, "hp": hpr, "po": pur})
+		var stl := Label.new()
+		stl.add_theme_font_size_override("font_size", 7)
+		stl.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
+		stl.add_theme_constant_override("outline_size", 3)
+		stl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		stl.position = Vector2(0, 9)
+		bg.add_child(stl)
+		_foe_bars.append({"unit": u, "bg": bg, "hp": hpr, "po": pur, "st": stl})
 
 func _update_foe_bars_2d() -> void:
 	if _foe_hud == null or cam == null:
@@ -1361,6 +1368,11 @@ func _update_foe_bars_2d() -> void:
 		var pr2: float = clampf(u.poise / maxf(1.0, u.poise_max), 0.0, 1.0)
 		fb["hp"].size.x = roundf(24.0 * hr)
 		fb["po"].size.x = roundf(24.0 * pr2)
+		# E45: 状态角标(灼烧2.5 中毒5.1)——附效必须肉眼可辨
+		var stxt := ""
+		for sk in u.statuses.keys():
+			stxt += "%s%.1f " % [sk, float(u.statuses[sk]["remaining"])]
+		fb["st"].text = stxt
 
 func _build_char_panel() -> void:
 	# E36: P键角色面板(灰盒: 等级/经验/四属性/装备三槽) — 与W2装备系统共用

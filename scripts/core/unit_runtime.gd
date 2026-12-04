@@ -38,6 +38,7 @@ var visual_yaw_offset := 0.0    # 资产前向轴补丁(表域 visual_yaw 传入
 var velocity2 := Vector2.ZERO
 var kb := Vector2.ZERO
 var statuses := {}
+static var wstatus_static: Dictionary = {}  # E45五行附效表(静态一次载入, 同wuxing套路)
 
 # AI 控制器(⑤): 只发指令, 与玩家同一台机同一接口
 var is_ai := false
@@ -244,8 +245,11 @@ func _tick_statuses(delta: float) -> void:
 			st["tick_t"] -= delta
 			if st["tick_t"] <= 0.0:
 				st["tick_t"] += 0.5
-				hp = maxf(0.0, hp - float(st["dps"]) * 0.5)
+				# E45: DoT跳伤走take_hit(受防减/闪白/死亡结算/飘字全复用, 零击退零韧性)
+				take_hit(float(st["dps"]) * 0.5, 0.0, Vector2.ZERO, 0.0, "none")
 				bleed_tick.emit(self)
+				if hp <= 0.0:
+					dead_now = true
 				if hp <= 0.0:
 					dead_now = true
 		if st["remaining"] <= 0.0:
@@ -446,6 +450,15 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 	var wm := _wuxing_mult(atk_elem)
 	var final_dmg := dmg * (1.0 - mit) * wm * stat_mult("damage_taken", 1.0)
 	var kind := "ke" if wm > 1.05 else ("kebei" if wm < 0.95 else "normal")
+	# E45(主人12-04): 克制命中挂攻方五行状态(灼烧/中毒/迟缓/破甲/虚弱), 参数全表驱动
+	if kind == "ke" and atk_elem != "none":
+		if wstatus_static.is_empty():
+			var sj = TableIO.load_json("res://data/config/wuxing_status.json")
+			if sj != null:
+				wstatus_static = sj
+		var sd: Dictionary = wstatus_static.get("statuses", {}).get(atk_elem, {})
+		if not sd.is_empty():
+			apply_status(String(sd["key"]), float(sd.get("dps", 0.0)), float(sd.get("dur_s", 3.0)), false, sd.get("mod", {}))
 	damage_number.emit(self, final_dmg, kind, atk_elem)
 	hp = maxf(0.0, hp - final_dmg)
 	if dmg > 0.0 or poise_dmg > 0.0:

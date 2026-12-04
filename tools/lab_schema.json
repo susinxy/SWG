@@ -4,46 +4,318 @@
  "note": "E44通用壳域定义(主人12-03定'凡可调必有调参房入口'): 每域=表路径+字段清单+预览式。新域建表即在此加条目, 调参房自动生成页签, 零额外代码。type: num(滑条)/color(拾色)/tex(路径)。preview: card数值卡/curve曲线图/bar概率条。",
  "domains": [
   {
-   "id": "wuxing", "label": "五行倍率",
-   "table": "res://data/config/wuxing.json", "preview": "card",
+   "id": "wuxing",
+   "label": "五行倍率",
+   "table": "res://data/config/wuxing.json",
+   "preview": "card",
    "fields": [
-    {"path": "mult_ke", "label": "克制倍率", "type": "num", "min": 0.5, "max": 3.0, "step": 0.05, "hint": "金克木等伤害乘数(出厂1.3)"},
-    {"path": "mult_kebei", "label": "被克倍率", "type": "num", "min": 0.3, "max": 1.5, "step": 0.05, "hint": "吃亏方乘数(出厂0.75)"},
-    {"path": "mult_neutral", "label": "中性倍率", "type": "num", "min": 0.5, "max": 2.0, "step": 0.05, "hint": "无关系/同行(出厂1.0)"}
+    {
+     "path": "mult_ke",
+     "label": "克制倍率",
+     "type": "num",
+     "min": 0.5,
+     "max": 3.0,
+     "step": 0.05,
+     "hint": "金克木等伤害乘数(出厂1.3)"
+    },
+    {
+     "path": "mult_kebei",
+     "label": "被克倍率",
+     "type": "num",
+     "min": 0.3,
+     "max": 1.5,
+     "step": 0.05,
+     "hint": "吃亏方乘数(出厂0.75)"
+    },
+    {
+     "path": "mult_neutral",
+     "label": "中性倍率",
+     "type": "num",
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.05,
+     "hint": "无关系/同行(出厂1.0)"
+    }
    ]
   },
   {
-   "id": "growth", "label": "成长曲线",
-   "table": "res://data/config/growth.json", "preview": "curve",
+   "id": "growth",
+   "label": "成长曲线",
+   "table": "res://data/config/growth.json",
+   "preview": "curve",
    "fields": [
-    {"path": "player.exp_to_level/1", "label": "升Lv2需经验", "type": "num", "min": 1, "max": 60, "step": 1},
-    {"path": "player.exp_to_level/2", "label": "升Lv3需经验", "type": "num", "min": 1, "max": 60, "step": 1},
-    {"path": "player.exp_to_level/3", "label": "升Lv4需经验", "type": "num", "min": 1, "max": 80, "step": 1},
-    {"path": "player.exp_to_level/4", "label": "升Lv5需经验", "type": "num", "min": 1, "max": 80, "step": 1},
-    {"path": "player.exp_to_level/5", "label": "升Lv6需经验", "type": "num", "min": 1, "max": 120, "step": 1},
-    {"path": "player.exp_to_level/6", "label": "升Lv7需经验", "type": "num", "min": 1, "max": 120, "step": 1},
-    {"path": "player.exp_to_level/7", "label": "升Lv8需经验", "type": "num", "min": 1, "max": 200, "step": 1},
-    {"path": "player.exp_to_level/8", "label": "升Lv9需经验", "type": "num", "min": 1, "max": 200, "step": 1},
-    {"path": "player.curve.attack/0", "label": "Lv1攻乘", "type": "num", "min": 0.5, "max": 2.0, "step": 0.05},
-    {"path": "player.curve.attack/3", "label": "Lv4攻乘", "type": "num", "min": 0.5, "max": 3.0, "step": 0.05},
-    {"path": "player.curve.attack/6", "label": "Lv7攻乘", "type": "num", "min": 0.5, "max": 4.0, "step": 0.05},
-    {"path": "player.curve.attack/9", "label": "Lv10攻乘", "type": "num", "min": 0.5, "max": 5.0, "step": 0.05},
-    {"path": "player.curve.hp/0", "label": "Lv1血乘", "type": "num", "min": 0.5, "max": 2.0, "step": 0.05},
-    {"path": "player.curve.hp/3", "label": "Lv4血乘", "type": "num", "min": 0.5, "max": 3.0, "step": 0.05},
-    {"path": "player.curve.hp/6", "label": "Lv7血乘", "type": "num", "min": 0.5, "max": 4.0, "step": 0.05},
-    {"path": "player.curve.hp/9", "label": "Lv10血乘", "type": "num", "min": 0.5, "max": 5.0, "step": 0.05}
+    {
+     "path": "player.exp_to_level/1",
+     "label": "升Lv2需经验",
+     "type": "num",
+     "min": 1,
+     "max": 60,
+     "step": 1
+    },
+    {
+     "path": "player.exp_to_level/2",
+     "label": "升Lv3需经验",
+     "type": "num",
+     "min": 1,
+     "max": 60,
+     "step": 1
+    },
+    {
+     "path": "player.exp_to_level/3",
+     "label": "升Lv4需经验",
+     "type": "num",
+     "min": 1,
+     "max": 80,
+     "step": 1
+    },
+    {
+     "path": "player.exp_to_level/4",
+     "label": "升Lv5需经验",
+     "type": "num",
+     "min": 1,
+     "max": 80,
+     "step": 1
+    },
+    {
+     "path": "player.exp_to_level/5",
+     "label": "升Lv6需经验",
+     "type": "num",
+     "min": 1,
+     "max": 120,
+     "step": 1
+    },
+    {
+     "path": "player.exp_to_level/6",
+     "label": "升Lv7需经验",
+     "type": "num",
+     "min": 1,
+     "max": 120,
+     "step": 1
+    },
+    {
+     "path": "player.exp_to_level/7",
+     "label": "升Lv8需经验",
+     "type": "num",
+     "min": 1,
+     "max": 200,
+     "step": 1
+    },
+    {
+     "path": "player.exp_to_level/8",
+     "label": "升Lv9需经验",
+     "type": "num",
+     "min": 1,
+     "max": 200,
+     "step": 1
+    },
+    {
+     "path": "player.curve.attack/0",
+     "label": "Lv1攻乘",
+     "type": "num",
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.05
+    },
+    {
+     "path": "player.curve.attack/3",
+     "label": "Lv4攻乘",
+     "type": "num",
+     "min": 0.5,
+     "max": 3.0,
+     "step": 0.05
+    },
+    {
+     "path": "player.curve.attack/6",
+     "label": "Lv7攻乘",
+     "type": "num",
+     "min": 0.5,
+     "max": 4.0,
+     "step": 0.05
+    },
+    {
+     "path": "player.curve.attack/9",
+     "label": "Lv10攻乘",
+     "type": "num",
+     "min": 0.5,
+     "max": 5.0,
+     "step": 0.05
+    },
+    {
+     "path": "player.curve.hp/0",
+     "label": "Lv1血乘",
+     "type": "num",
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.05
+    },
+    {
+     "path": "player.curve.hp/3",
+     "label": "Lv4血乘",
+     "type": "num",
+     "min": 0.5,
+     "max": 3.0,
+     "step": 0.05
+    },
+    {
+     "path": "player.curve.hp/6",
+     "label": "Lv7血乘",
+     "type": "num",
+     "min": 0.5,
+     "max": 4.0,
+     "step": 0.05
+    },
+    {
+     "path": "player.curve.hp/9",
+     "label": "Lv10血乘",
+     "type": "num",
+     "min": 0.5,
+     "max": 5.0,
+     "step": 0.05
+    }
    ]
   },
   {
-   "id": "drops", "label": "掉落权重",
-   "table": "res://data/drops/", "preview": "bar", "subtable_prefix": "", "subtable_suffix": ".json",
-   "subtables": ["shanzei", "tiezhang", "yesha", "qunlang_jianke"],
+   "id": "drops",
+   "label": "掉落权重",
+   "table": "res://data/drops/",
+   "preview": "bar",
+   "subtable_prefix": "",
+   "subtable_suffix": ".json",
+   "subtables": [
+    "shanzei",
+    "tiezhang",
+    "yesha",
+    "qunlang_jianke"
+   ],
    "fields": [
-    {"path": "items/0/weight", "label": "第1件权重", "type": "num", "min": 0, "max": 100, "step": 1},
-    {"path": "items/1/weight", "label": "第2件权重", "type": "num", "min": 0, "max": 100, "step": 1},
-    {"path": "items/2/weight", "label": "第3件权重", "type": "num", "min": 0, "max": 100, "step": 1},
-    {"path": "items/3/weight", "label": "第4件权重", "type": "num", "min": 0, "max": 100, "step": 1},
-    {"path": "pity/rare_plus_every", "label": "保底(每N杀必出稀有+)", "type": "num", "min": 0, "max": 30, "step": 1}
+    {
+     "path": "items/0/weight",
+     "label": "第1件权重",
+     "type": "num",
+     "min": 0,
+     "max": 100,
+     "step": 1
+    },
+    {
+     "path": "items/1/weight",
+     "label": "第2件权重",
+     "type": "num",
+     "min": 0,
+     "max": 100,
+     "step": 1
+    },
+    {
+     "path": "items/2/weight",
+     "label": "第3件权重",
+     "type": "num",
+     "min": 0,
+     "max": 100,
+     "step": 1
+    },
+    {
+     "path": "items/3/weight",
+     "label": "第4件权重",
+     "type": "num",
+     "min": 0,
+     "max": 100,
+     "step": 1
+    },
+    {
+     "path": "pity/rare_plus_every",
+     "label": "保底(每N杀必出稀有+)",
+     "type": "num",
+     "min": 0,
+     "max": 30,
+     "step": 1
+    }
+   ]
+  },
+  {
+   "id": "wuxing_status",
+   "label": "五行附效",
+   "table": "res://data/config/wuxing_status.json",
+   "preview": "card",
+   "fields": [
+    {
+     "path": "statuses/fire/dps",
+     "label": "灼烧 每跳伤害",
+     "type": "num",
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "path": "statuses/fire/dur_s",
+     "label": "灼烧 持续(秒)",
+     "type": "num",
+     "min": 1,
+     "max": 15,
+     "step": 0.5
+    },
+    {
+     "path": "statuses/wood/dps",
+     "label": "中毒 每跳伤害",
+     "type": "num",
+     "min": 0,
+     "max": 20,
+     "step": 0.5
+    },
+    {
+     "path": "statuses/wood/dur_s",
+     "label": "中毒 持续(秒)",
+     "type": "num",
+     "min": 1,
+     "max": 15,
+     "step": 0.5
+    },
+    {
+     "path": "statuses/water/dur_s",
+     "label": "迟缓 持续(秒)",
+     "type": "num",
+     "min": 1,
+     "max": 15,
+     "step": 0.5
+    },
+    {
+     "path": "statuses/metal/dur_s",
+     "label": "破甲 持续(秒)",
+     "type": "num",
+     "min": 1,
+     "max": 15,
+     "step": 0.5
+    },
+    {
+     "path": "statuses/earth/dur_s",
+     "label": "虚弱 持续(秒)",
+     "type": "num",
+     "min": 1,
+     "max": 15,
+     "step": 0.5
+    },
+    {
+     "path": "statuses/water/mod/speed",
+     "label": "迟缓 属性乘数",
+     "type": "num",
+     "min": 0.3,
+     "max": 1.2,
+     "step": 0.05
+    },
+    {
+     "path": "statuses/metal/mod/defense",
+     "label": "破甲 属性乘数",
+     "type": "num",
+     "min": 0.3,
+     "max": 1.2,
+     "step": 0.05
+    },
+    {
+     "path": "statuses/earth/mod/attack",
+     "label": "虚弱 属性乘数",
+     "type": "num",
+     "min": 0.3,
+     "max": 1.2,
+     "step": 0.05
+    }
    ]
   }
  ]

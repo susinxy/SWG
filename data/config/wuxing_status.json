@@ -1,0 +1,44 @@
+{
+ "schema_version": 1,
+ "id": "wuxing_status",
+ "note": "E45五行附效表(主人12-04批): 克制命中(kind=ke)给目标挂攻方属性状态。key=中文名(刷新语义E6-Q1); dps=每跳伤害(0.5秒一跳); dur_s=持续; mod=属性乘数(0.8即-20%)。调参房页签6驱动, 全字段有消费者。",
+ "apply_on": "ke",
+ "statuses": {
+  "fire": {
+   "key": "灼烧",
+   "dps": 6.0,
+   "dur_s": 5.0,
+   "mod": {}
+  },
+  "wood": {
+   "key": "中毒",
+   "dps": 4.0,
+   "dur_s": 6.0,
+   "mod": {}
+  },
+  "water": {
+   "key": "迟缓",
+   "dps": 0.0,
+   "dur_s": 4.0,
+   "mod": {
+    "speed": 0.75
+   }
+  },
+  "metal": {
+   "key": "破甲",
+   "dps": 0.0,
+   "dur_s": 5.0,
+   "mod": {
+    "defense": 0.8
+   }
+  },
+  "earth": {
+   "key": "虚弱",
+   "dps": 0.0,
+   "dur_s": 5.0,
+   "mod": {
+    "attack": 0.8
+   }
+  }
+ }
+}

@@ -69,6 +69,24 @@ func _initialize():
 		if ucsrc.contains("Color(0.07") or ucsrc.contains("Vector2(430"):
 			print("FAIL 表检: ui_inventory残留硬编码视觉参数(违E41三件套)")
 			fails += 1
+	# E45: wuxing_status.json安检(结构+消费者)
+	if FileAccess.file_exists("res://data/config/wuxing_status.json"):
+		var wj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/wuxing_status.json"))
+		for seg in ["statuses.fire.dps", "statuses.wood.dur_s", "statuses.metal.mod.defense", "apply_on"]:
+			var cur: Variant = wj
+			var okp := true
+			for sp2 in seg.split("."):
+				if cur is Dictionary and cur.has(sp2):
+					cur = cur[sp2]
+				else:
+					okp = false
+					break
+			if not okp:
+				print("FAIL 表检: wuxing_status.json 缺 ", seg)
+				fails += 1
+		if not FileAccess.get_file_as_string("res://scripts/core/unit_runtime.gd").contains("wuxing_status.json"):
+			print("FAIL 表检: wuxing_status.json 无消费者")
+			fails += 1
 	# E44反向执法: 生产码数值表必须走TableIO(直开res://=调参房改了游戏不读=两张皮重演)
 	for tfile in ["scripts/core/unit_runtime.gd", "scripts/core/game_cfg.gd", "scripts/core/stat_engine.gd", "scripts/core/equip_db.gd", "scripts/core/m0_main.gd"]:
 		var tsrc := FileAccess.get_file_as_string("res://" + tfile)
