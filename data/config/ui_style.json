@@ -5,7 +5,7 @@
  "panel": {
   "note": "角色面板整体(画布系尺寸, 随窗口同比放大)",
   "width": 430,
-  "height": 245,
+  "height": 262,
   "bg_color": [
    0.07,
    0.07,
@@ -94,33 +94,36 @@
  },
  "paperdoll": {
   "note": "E46纸娃娃区(暗黑2范式): 角色立绘资产槽portrait(空=占位剪影), slot_pos=装备槽在纸娃娃区坐标(画布px)",
-  "portrait": "res://art/portraits/nvjianshi.png",
+  "portrait": "",
   "portrait_size": [
-   128,
-   180
+   100,
+   150
   ],
   "slot_pos": {
    "weapon": [
-    2,
-    32
+    4,
+    52
    ],
    "armuse": [
-    52,
+    116,
     52
    ],
    "gloves": [
-    2,
-    106
+    4,
+    124
    ],
    "boots": [
-    52,
-    126
+    116,
+    124
    ],
    "trinket": [
-    110,
-    32
+    60,
+    6
    ]
-  }
+  },
+  "portrait_mode": "live",
+  "portrait_mode_note": "E46d(主人定'保持一个管线'): live=同管线渲染角色模型(默认, 零新资产) | asset=手工立绘(portrait槽)特例覆盖 | 兜底=剪影",
+  "layout_note": "E46e(主人批: 参考暗黑布局): 暗黑2环绕式——人物居中(live渲染), 左列武器/护手, 右列护甲/护腿, 顶饰品; 坐标=画布px可调"
  },
  "widget": {
   "note": "E46c视觉层(主人12-06'太简陋无法看'案): 无美术资产下的程序化样式基线——面板/槽位/网格/页签的底色边框 hover 全参数化; 将来美术贴图资产槽(bg_image/portrait/icon)覆盖于此之上",
@@ -187,5 +190,15 @@
   ],
   "cat_tab_font": 12,
   "main_tab_font": 14
+ },
+ "statbar": {
+  "note": "E46e: 装备页底部紧凑属性条(暗黑2角色页下排属性位), 分类页签/网格照旧右侧",
+  "font_size": 9,
+  "color": [
+   0.85,
+   0.86,
+   0.9
+  ],
+  "y": 182
  }
 }

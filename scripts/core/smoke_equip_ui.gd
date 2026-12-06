@@ -35,7 +35,7 @@ func _initialize() -> void:
 	else:
 		_check(true, "T9 双页签在位: %s / %s" % [tr.get_tab_title(0), tr.get_tab_title(1)])
 	# T9b 纸娃娃5槽按钮 + 立绘占位
-	var pd9: Control = tr.get_child(0).get_node_or_null("Paperdoll")
+	var pd9: Control = tr.get_child(0).get_node_or_null("PDV/Paperdoll")  # E46e: 属性条包装后路径变
 	var slot_btns := 0
 	if pd9 != null:
 		for c in pd9.get_children():
@@ -70,7 +70,7 @@ func _initialize() -> void:
 		var n10 = stack10.pop_back()
 		if not is_instance_valid(n10):
 			continue  # E46: refill后旧格按钮已free, 遍历必守卫(闸自撞一次记档)
-		if n10 is Button and String(n10.text) == "离":
+		if n10 is Button and String(n10.tooltip_text).contains("离火刀"):  # E46c: 图标接入后text空(图标即身份), 改tooltip认件
 			grid_btn = n10
 		stack10.append_array(n10.get_children())
 	if grid_btn == null:

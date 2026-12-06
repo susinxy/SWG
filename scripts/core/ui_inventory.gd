@@ -81,7 +81,7 @@ func _build() -> void:
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := PanelContainer.new()
 	cc.add_child(box)
-	box.custom_minimum_size = Vector2(float(pn["width"]) * 1.35, float(pn["height"]) * 1.25) * k
+	box.custom_minimum_size = Vector2(float(pn["width"]) * 1.35, float(pn["height"]) * 1.32) * k
 	var wg: Dictionary = st.get("widget", {})
 	var bg := StyleBoxFlat.new()
 	var bc: Array = wg.get("panel_bg", pn["bg_color"])
@@ -91,13 +91,15 @@ func _build() -> void:
 	bg.set_border_width_all(int(float(wg.get("panel_border_w", pn["border_width"])) * k))
 	bg.set_content_margin_all(float(pn["padding"]) * k)
 	box.add_theme_stylebox_override("panel", bg)
+	# (E46c修: 底图此前挂Sprite2D到panel原点=错位隐形; 正确姿势=TextureRect塞进box最前层, 铺满面板)
 	var bgimg := String(pn.get("bg_image", ""))
 	if bgimg != "" and ResourceLoader.exists(bgimg):
-		var spr := Sprite2D.new()
-		spr.texture = load(bgimg)
-		spr.centered = false
-		spr.z_index = -1
-		panel.add_child(spr)
+		var btr := TextureRect.new()
+		btr.texture = load(bgimg)
+		btr.stretch_mode = TextureRect.STRETCH_SCALE
+		btr.show_behind_parent = true
+		btr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		box.add_child(btr)
 	var mainv := VBoxContainer.new()
 	box.add_child(mainv)
 	var title := Label.new()
@@ -119,10 +121,14 @@ func _build() -> void:
 	var tab_eq := HBoxContainer.new()
 	tab_eq.name = "装备"
 	tab_root.add_child(tab_eq)
+	# E46e修3(探针TREE实锤: move_child跨父无效被静默吞): 正确姿势=直接按目标树形add_child(add_child自带reparent)
+	var pdv0 := VBoxContainer.new()
+	pdv0.name = "PDV"
+	tab_eq.add_child(pdv0)
 	var pd := Control.new()
 	pd.name = "Paperdoll"
-	pd.custom_minimum_size = Vector2(160, 210) * k
-	tab_eq.add_child(pd)
+	pd.custom_minimum_size = Vector2(168, 208) * k
+	pdv0.add_child(pd)
 	var bagv := VBoxContainer.new()
 	bagv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab_eq.add_child(bagv)
@@ -149,7 +155,7 @@ func _refill() -> void:
 	var rules := EquipDB.rules()
 	# E46修(闸T10逮住): 只清内容不清骨架——旧版把Paperdoll/bagv连根free, 下轮get_node全落空
 	var tab_eq: HBoxContainer = tab_root.get_child(0)
-	var pd: Control = tab_eq.get_node("Paperdoll")
+	var pd: Control = tab_eq.get_node("PDV/Paperdoll")
 	var bagv: VBoxContainer = tab_eq.get_child(1)
 	var catt: TabContainer = bagv.get_node("CatTabs")
 	var tab_st: VBoxContainer = tab_root.get_child(1)
@@ -159,23 +165,31 @@ func _refill() -> void:
 		c.queue_free()
 	for c in tab_st.get_children():
 		c.queue_free()
-	# ===== 纸娃娃: 立绘槽 + 5装备槽环绕 =====
+	# ===== 纸娃娃: 立绘=同管线渲染角色模型(主人12-06定"保持一个管线": 零新资产零维护) =====
+	# 优先级: live(默认, 复制角色visual_root进SubViewport+复用像素化shader) > portrait手工资产槽(特例覆盖) > 剪影兜底
+	var mode := String(pd_cfg.get("portrait_mode", "live"))
 	var port := String(pd_cfg.get("portrait", ""))
-	if port != "" and ResourceLoader.exists(port):
+	var pw := float(pd_cfg.get("portrait_size", [98, 150])[0])
+	var ph := float(pd_cfg.get("portrait_size", [98, 150])[1])
+	var live_ok := false
+	if mode == "live":
+		live_ok = _attach_live_model(pd, pw, ph, k)
+	if not live_ok and port != "" and ResourceLoader.exists(port):
 		var pt := TextureRect.new()
 		pt.texture = load(port)
-		pt.custom_minimum_size = Vector2(pd_cfg["portrait_size"][0], pd_cfg["portrait_size"][1]) * k
+		pt.custom_minimum_size = Vector2(pw, ph) * k
 		pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pt.position = Vector2(26 * k, 14 * k)
 		pd.add_child(pt)
-	else:
+	elif not live_ok:
 		var sil := ColorRect.new()
 		var silc: Array = wg.get("silhouette", [0.1, 0.105, 0.14, 1.0])
 		sil.color = Color(float(silc[0]), float(silc[1]), float(silc[2]), float(silc[3]) if silc.size() > 3 else 1.0)
-		sil.position = Vector2(26 * k, 14 * k)
-		sil.size = Vector2(98 * k, 150 * k)
+		sil.position = Vector2(36 * k, 18 * k)
+		sil.size = Vector2(pw * k, ph * k)
 		pd.add_child(sil)
-		sil.tooltip_text = "立绘资产槽: ui_style.paperdoll.portrait 填png路径即替换"
+		sil.tooltip_text = "live渲染不可用→剪影兜底; 手工立绘可填portrait槽覆盖"
 
 	var sp: Dictionary = pd_cfg.get("slot_pos", {})
 	var slot_sz := float(wg.get("slot_size", 46))
@@ -201,6 +215,28 @@ func _refill() -> void:
 				em.bag["equip"].append(cid2)
 				_refill())
 		pd.add_child(b)
+	# ===== E46e属性条: D2人物区下排(探针: VBox把它压扁23px→改pd绝对定位, 本区就是绝对坐标系) =====
+	var sb_cfg: Dictionary = st.get("statbar", {})
+	var sb_cfg_y := float(sb_cfg.get("y", 200))
+	var old_sb = pd.get_node_or_null("StatBar")
+	if old_sb != null:
+		old_sb.queue_free()
+	var sbar := HBoxContainer.new()
+	sbar.name = "StatBar"
+	sbar.add_theme_constant_override("separation", int(8 * k))
+	sbar.position = Vector2(0, float(sb_cfg_y) * k)
+	pd.add_child(sbar)
+	var sb_sz := int(sb_cfg.get("font_size", 9))
+	var sb_col := _arr_col(sb_cfg.get("color", [0.85, 0.86, 0.9]))
+	var pstats = host.player.stats
+	var sb_items := [["攻", pstats.get_final("attack"), "%.2f"], ["防", pstats.get_final("defense"), "%.0f"], ["血", pstats.get_final("hp_max"), "%.0f"], ["韧", pstats.get_final("poise_max"), "%.0f"], ["速", pstats.get_final("speed"), "%.2f"]]
+	for one in sb_items:
+		var sl2 := Label.new()
+		sl2.text = "%s %s" % [String(one[0]), String(one[2]) % float(one[1])]
+		sl2.add_theme_font_override("font", _font())
+		sl2.add_theme_font_size_override("font_size", int(sb_sz * k))
+		sl2.add_theme_color_override("font_color", sb_col)
+		sbar.add_child(sl2)
 	# ===== 背包: 分类子页签 × 网格 =====
 	var cats: Array = bagcfg.get("cats", [])
 	for ci in cats.size():
@@ -301,6 +337,72 @@ func _style_slot(b: Button, wg: Dictionary, k: float, has_item := false) -> void
 	b.add_theme_stylebox_override("normal", _box_style(wg["slot_bg"] if has_item else wg["cell_bg"], wg["slot_border"], int(1 * k)))
 	b.add_theme_stylebox_override("hover", _box_style(wg["slot_bg"], wg["slot_hover"], int(2 * k)))
 	b.add_theme_stylebox_override("pressed", _box_style(wg["slot_bg"], wg["panel_border"], int(2 * k)))
+
+func _attach_live_model(pd: Control, pw: float, ph: float, k: float) -> bool:
+	# 同管线原则: 复制角色模型(含像素化材质——dup携带shader参数)进独立SubViewport, 正机位截帧
+	var src = host.player.visual_root if host.player.visual_root != null else host.player.body_mesh
+	if src == null:
+		return false
+	var dup: Node3D = src.duplicate() as Node3D
+	if dup == null:
+		return false
+	# E46d修(截图: 绿底块=blob阴影地面quad被拍进): 立绘只留角色本体
+	# E46d修2(截图: 名字过滤没逮到绿块): 几何判据——水平扁且大的mesh=地面/阴影quad, 一律删; 顺带算角色AABB定机位
+	var box := AABB()
+	var kills: Array = []
+	var stackd: Array = [dup]
+	while not stackd.is_empty():
+		var nd = stackd.pop_back()
+		stackd.append_array(nd.get_children())
+		if nd is MeshInstance3D:
+			# E46e修4: dup未入树时global_transform无父级累积(几何判据失准根因)——QuadMesh大板直接杀(地面/阴影板本体类型)
+			var mm: Mesh = (nd as MeshInstance3D).mesh
+			var a: AABB = (nd as MeshInstance3D).global_transform * (nd as MeshInstance3D).get_aabb()
+			var dims: Array = [a.size.x, a.size.y, a.size.z]
+			dims.sort()
+			# E46e修6(探针点名: 绿块=ArrayMesh板0.75x0.22x1.27, 旧判据0.2差0.02漏网): 薄轴<0.35且宽轴>0.7=板片通杀
+			if dims[0] < 0.35 and dims[2] > 0.7:
+				kills.append(nd)
+				continue
+			box = box.merge(a) if box.has_volume() else a
+	for kk in kills:
+		kk.queue_free()
+	dup.position = Vector3.ZERO
+	dup.rotation_degrees = Vector3(0, 0, 0)  # E46e实测: 模型正面=+Z, 180反而成背面
+	var vp := SubViewport.new()
+	vp.size = Vector2i(int(pw * 2), int(ph * 2))
+	vp.world_3d = World3D.new()  # E46e修7(真凶): SubViewport默认继承父Window的world_3d=相机拍的是主场景(草地=主场景地面!), 独立World3D才隔离
+	# E46e修5(探针实锤: dup内无绿板, "草地"=GL兼容模式transparent_bg失效时渲染目标未初始化残影): 不玩透明——env背景色=面板同色, 结构上不允许脏数据
+	vp.transparent_bg = false
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	# 表检逮住(反向执法生效实锤): 背景色必须读表(widget.panel_bg), 不许硬编码
+	var pbg: Array = _ustyle().get("widget", {}).get("panel_bg", [0.07, 0.075, 0.11, 1.0])
+	env.background_color = Color(float(pbg[0]), float(pbg[1]), float(pbg[2]))
+	we.environment = env
+	vp.add_child(we)
+	pd.add_child(vp)
+	var cam := Camera3D.new()
+	var hgt: float = maxf(box.size.y, 1.2)
+	var ctr: Vector3 = box.get_center()
+	cam.fov = 40.0
+	cam.position = Vector3(ctr.x, ctr.y + hgt * 0.1, ctr.z + hgt * 1.9)
+	cam.look_at(Vector3(ctr.x, ctr.y, ctr.z - hgt * 0.5), Vector3.UP)
+	vp.add_child(cam)
+	var dl := DirectionalLight3D.new()
+	dl.rotation_degrees = Vector3(-45, -30, 0)
+	dl.light_energy = 1.1
+	vp.add_child(dl)
+	vp.add_child(dup)
+	var tr := TextureRect.new()
+	tr.texture = vp.get_texture()
+	tr.custom_minimum_size = Vector2(pw, ph) * k
+	tr.position = Vector2((85 - pw / 2) * k, 18 * k)
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pd.add_child(tr)
+	return true
 
 func _lbl(parent: Node, text: String, size: int, col: Color, k: float) -> Label:
 	var l := Label.new()
