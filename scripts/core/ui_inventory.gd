@@ -82,12 +82,13 @@ func _build() -> void:
 	var box := PanelContainer.new()
 	cc.add_child(box)
 	box.custom_minimum_size = Vector2(float(pn["width"]) * 1.35, float(pn["height"]) * 1.25) * k
+	var wg: Dictionary = st.get("widget", {})
 	var bg := StyleBoxFlat.new()
-	var bc: Array = pn["bg_color"]
+	var bc: Array = wg.get("panel_bg", pn["bg_color"])
 	bg.bg_color = Color(float(bc[0]), float(bc[1]), float(bc[2]), float(bc[3]))
-	var ec: Array = pn["border_color"]
+	var ec: Array = wg.get("panel_border", pn["border_color"])
 	bg.border_color = Color(float(ec[0]), float(ec[1]), float(ec[2]))
-	bg.set_border_width_all(int(float(pn["border_width"]) * k))
+	bg.set_border_width_all(int(float(wg.get("panel_border_w", pn["border_width"])) * k))
 	bg.set_content_margin_all(float(pn["padding"]) * k)
 	box.add_theme_stylebox_override("panel", bg)
 	var bgimg := String(pn.get("bg_image", ""))
@@ -97,19 +98,30 @@ func _build() -> void:
 		spr.centered = false
 		spr.z_index = -1
 		panel.add_child(spr)
+	var mainv := VBoxContainer.new()
+	box.add_child(mainv)
+	var title := Label.new()
+	title.text = String(wg.get("title_text", "角色"))
+	title.add_theme_font_override("font", _font())
+	title.add_theme_font_size_override("font_size", int(16 * k))
+	title.add_theme_color_override("font_color", Color(1, 0.88, 0.5))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mainv.add_child(title)
+	var oldbox := box  # 页签挂进mainv
 	tab_root = TabContainer.new()
-	box.add_child(tab_root)
+	mainv.add_child(tab_root)
 	# E46修(截图: 页签标题豆腐块): TabContainer页签名吃主题默认字体, 显式fusion12
 	var _tf := _font()
 	if _tf != null:
 		tab_root.add_theme_font_override("font", _tf)
+		tab_root.add_theme_font_size_override("font_size", int(float(wg.get("main_tab_font", 14)) * k))
 	# --- 页签1: 装备(纸娃娃+背包网格) ---
 	var tab_eq := HBoxContainer.new()
 	tab_eq.name = "装备"
 	tab_root.add_child(tab_eq)
 	var pd := Control.new()
 	pd.name = "Paperdoll"
-	pd.custom_minimum_size = Vector2(150, 200) * k
+	pd.custom_minimum_size = Vector2(160, 210) * k
 	tab_eq.add_child(pd)
 	var bagv := VBoxContainer.new()
 	bagv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -118,6 +130,7 @@ func _build() -> void:
 	catt.name = "CatTabs"
 	if _tf != null:
 		catt.add_theme_font_override("font", _tf)
+		catt.add_theme_font_size_override("font_size", int(float(wg.get("cat_tab_font", 12)) * k))
 	catt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bagv.add_child(catt)
 	# --- 页签2: 属性 ---
@@ -132,6 +145,7 @@ func _refill() -> void:
 	var tx: Dictionary = st["text"]
 	var bagcfg: Dictionary = st.get("bag", {})
 	var pd_cfg: Dictionary = st.get("paperdoll", {})
+	var wg: Dictionary = st.get("widget", {})
 	var rules := EquipDB.rules()
 	# E46修(闸T10逮住): 只清内容不清骨架——旧版把Paperdoll/bagv连根free, 下轮get_node全落空
 	var tab_eq: HBoxContainer = tab_root.get_child(0)
@@ -156,23 +170,29 @@ func _refill() -> void:
 		pd.add_child(pt)
 	else:
 		var sil := ColorRect.new()
-		sil.color = Color(0.16, 0.17, 0.22, 0.6)
-		sil.position = Vector2(20 * k, 10 * k)
-		sil.size = Vector2(100 * k, 150 * k)
+		var silc: Array = wg.get("silhouette", [0.1, 0.105, 0.14, 1.0])
+		sil.color = Color(float(silc[0]), float(silc[1]), float(silc[2]), float(silc[3]) if silc.size() > 3 else 1.0)
+		sil.position = Vector2(26 * k, 14 * k)
+		sil.size = Vector2(98 * k, 150 * k)
 		pd.add_child(sil)
-		var sl := Label.new()
-		sl.text = "立绘槽"
-		sl.add_theme_font_override("font", _font())
-		sl.add_theme_font_size_override("font_size", int(8 * k))
-		sl.modulate = Color(0.5, 0.5, 0.6)
-		sl.position = Vector2(40 * k, 80 * k)
-		pd.add_child(sl)
+		sil.tooltip_text = "立绘资产槽: ui_style.paperdoll.portrait 填png路径即替换"
+
 	var sp: Dictionary = pd_cfg.get("slot_pos", {})
+	var slot_sz := float(wg.get("slot_size", 46))
 	for slot in rules["slots"]:
 		var cur := String(em.equipped.get(slot, ""))
 		var b := _item_button(cur, String(rules["slot_names"].get(slot, slot)), tx, k)
+		b.custom_minimum_size = Vector2(slot_sz * k, slot_sz * k)
+		_style_slot(b, wg, k, cur != "")
 		var pos: Array = sp.get(slot, [6, 34])
 		b.position = Vector2(float(pos[0]) * k, float(pos[1]) * k)
+		var nm5 := Label.new()
+		nm5.text = String(rules["slot_names"].get(slot, slot))
+		nm5.add_theme_font_override("font", _font())
+		nm5.add_theme_font_size_override("font_size", int(float(wg.get("slot_label_size", 7)) * k))
+		nm5.add_theme_color_override("font_color", _arr_col(wg.get("slot_label_color", [0.6, 0.62, 0.7])))
+		nm5.position = Vector2(float(pos[0]) * k, (float(pos[1]) + slot_sz + 1) * k)
+		pd.add_child(nm5)
 		if cur != "":
 			var sl2 := String(slot)
 			var cid2 := String(cur)
@@ -199,14 +219,17 @@ func _refill() -> void:
 			var idd := String(items[i])
 			var idx: int = i
 			var b2 := _item_button(idd, "", tx, k)
+			_style_slot(b2, wg, k, true)
 			b2.pressed.connect(func(): em.equip_from_bag(cid, idx); _refill())
 			grid.add_child(b2)
 		# 空格子补齐(网格视觉完整=美术框架感)
 		var cap := int(bagcfg.get("capacity_per_cat", 30))
-		for e in range(items.size(), mini(cap, items.size() + 6)):
+		var cell_sz := float(bagcfg.get("cell_px", 38))
+		for e in range(items.size(), cap):
 			var be := Button.new()
-			be.custom_minimum_size = Vector2(float(bagcfg.get("cell_px", 38)) * k, float(bagcfg.get("cell_px", 38)) * k)
+			be.custom_minimum_size = Vector2(cell_sz * k, cell_sz * k)
 			be.disabled = true
+			be.add_theme_stylebox_override("normal", _box_style(wg.get("cell_bg", [0.1, 0.105, 0.15]), wg.get("cell_empty_border", [0.16, 0.17, 0.21]), int(1 * k)))
 			grid.add_child(be)
 	# ===== 属性页签 =====
 	var cs := tab_st
@@ -263,6 +286,21 @@ func _cmp_text(item_id: String) -> String:
 	var os_: float = EquipDB.score(cur) if cur != "" else 0.0
 	var arrow := "▲ 提升 +%.1f" % (cs - os_) if cs > os_ else ("▼ 下降 %.1f" % (cs - os_) if cs < os_ else "＝ 持平")
 	return t + "\n对比当前: " + arrow
+
+func _box_style(bg: Array, bor: Array, w: int, radius := 4) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(float(bg[0]), float(bg[1]), float(bg[2]), float(bg[3]) if bg.size() > 3 else 1.0)
+	sb.border_color = Color(float(bor[0]), float(bor[1]), float(bor[2]))
+	sb.set_border_width_all(w)
+	sb.set_corner_radius_all(radius)
+	sb.set_content_margin_all(2)
+	return sb
+
+func _style_slot(b: Button, wg: Dictionary, k: float, has_item := false) -> void:
+	# 槽位统一样式: 深底+亮边框+hover金边(无资产也像正经UI)
+	b.add_theme_stylebox_override("normal", _box_style(wg["slot_bg"] if has_item else wg["cell_bg"], wg["slot_border"], int(1 * k)))
+	b.add_theme_stylebox_override("hover", _box_style(wg["slot_bg"], wg["slot_hover"], int(2 * k)))
+	b.add_theme_stylebox_override("pressed", _box_style(wg["slot_bg"], wg["panel_border"], int(2 * k)))
 
 func _lbl(parent: Node, text: String, size: int, col: Color, k: float) -> Label:
 	var l := Label.new()

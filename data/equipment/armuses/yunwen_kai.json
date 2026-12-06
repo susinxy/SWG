@@ -12,7 +12,7 @@
    "value": 8.0
   }
  ],
- "icon": "",
+ "icon": "res://art/icons/kai.png",
  "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
  "desc": "云纹护心"
 }

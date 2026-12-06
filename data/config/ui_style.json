@@ -21,7 +21,7 @@
   "padding": 14,
   "col_gap": 18,
   "row_gap": 4,
-  "bg_image": "",
+  "bg_image": "res://art/ui/panel_bg.png",
   "bg_image_note": "E42资产槽: 面板背景贴图路径(res://...png, 美术出图放art/ui/填路径即显, 空=纯色底)"
  },
  "text": {
@@ -94,32 +94,98 @@
  },
  "paperdoll": {
   "note": "E46纸娃娃区(暗黑2范式): 角色立绘资产槽portrait(空=占位剪影), slot_pos=装备槽在纸娃娃区坐标(画布px)",
-  "portrait": "",
+  "portrait": "res://art/portraits/nvjianshi.png",
   "portrait_size": [
-   110,
-   150
+   128,
+   180
   ],
   "slot_pos": {
    "weapon": [
-    6,
-    34
+    2,
+    32
    ],
    "armuse": [
-    48,
-    48
+    52,
+    52
    ],
    "gloves": [
-    6,
-    86
+    2,
+    106
    ],
    "boots": [
-    48,
-    112
+    52,
+    126
    ],
    "trinket": [
-    92,
-    34
+    110,
+    32
    ]
   }
+ },
+ "widget": {
+  "note": "E46c视觉层(主人12-06'太简陋无法看'案): 无美术资产下的程序化样式基线——面板/槽位/网格/页签的底色边框 hover 全参数化; 将来美术贴图资产槽(bg_image/portrait/icon)覆盖于此之上",
+  "panel_bg": [
+   0.07,
+   0.075,
+   0.11,
+   0.98
+  ],
+  "panel_border": [
+   0.42,
+   0.38,
+   0.26
+  ],
+  "panel_border_w": 2,
+  "title_text": "角色 · 女剑士",
+  "slot_bg": [
+   0.12,
+   0.13,
+   0.18
+  ],
+  "slot_border": [
+   0.38,
+   0.39,
+   0.5
+  ],
+  "slot_hover": [
+   0.62,
+   0.55,
+   0.32
+  ],
+  "slot_size": 46,
+  "slot_label_size": 7,
+  "slot_label_color": [
+   0.6,
+   0.62,
+   0.7
+  ],
+  "silhouette": [
+   0.1,
+   0.105,
+   0.14,
+   1.0
+  ],
+  "cell_bg": [
+   0.1,
+   0.105,
+   0.15
+  ],
+  "cell_border": [
+   0.3,
+   0.31,
+   0.4
+  ],
+  "cell_empty_border": [
+   0.26,
+   0.27,
+   0.34
+  ],
+  "cell_hover": [
+   0.55,
+   0.5,
+   0.3
+  ],
+  "cat_tab_font": 12,
+  "main_tab_font": 14
  }
 }

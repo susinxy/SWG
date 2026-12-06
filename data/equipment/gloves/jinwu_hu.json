@@ -12,7 +12,7 @@
    "value": 15.0
   }
  ],
- "icon": "",
+ "icon": "res://art/icons/wan.png",
  "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
  "desc": "稳如金乌"
 }

@@ -12,7 +12,7 @@
    "value": 0.18
   }
  ],
- "icon": "",
+ "icon": "res://art/icons/xie.png",
  "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
  "desc": "木灵助步"
 }
