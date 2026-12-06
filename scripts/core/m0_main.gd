@@ -830,6 +830,7 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	sv.add_child(u)
 	# E36-W1: 击杀经验归属(仅玩家作为受方以外的死者; 木桩0经验自然跳过)
 	u.died.connect(_on_unit_died_for_exp)
+	u.status_changed.connect(func(un, k, ap): Pres.on_status_event(self, un, k, ap))  # E47a: bound特效跟状态命
 	u.damage_number.connect(_on_damage_number)  # E39.4
 	return u
 
@@ -1459,6 +1460,7 @@ func _update_hud() -> void:
 	_perf_overlay(get_physics_process_delta_time())  # E38
 	_tick_dmg_nums(get_physics_process_delta_time())  # E39.4
 	equip_mgr.tick(get_physics_process_delta_time())  # W2: 地上件浮动+碰触拾取
+	Pres.tick(get_physics_process_delta_time(), float(Engine.get_physics_frames()) / 60.0)  # E47a: bound脉冲呼吸
 	if levelup_t > 0.0:
 		levelup_t -= get_process_delta_time()
 		if levelup_t <= 0.0:

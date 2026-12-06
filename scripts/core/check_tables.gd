@@ -87,6 +87,28 @@ func _initialize():
 		if not FileAccess.get_file_as_string("res://scripts/core/unit_runtime.gd").contains("wuxing_status.json"):
 			print("FAIL 表检: wuxing_status.json 无消费者")
 			fails += 1
+	# E47a词典执法: 管线表引用的action必须登记/参数不越界/bound禁duration
+	var act_db: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/actions.json"))
+	var pres_t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/presentation.json"))
+	for ev in pres_t["pipeline"]:
+		for act in pres_t["pipeline"][ev]:
+			var an := String(act.get("action", ""))
+			if not act_db["actions"].has(an):
+				print("FAIL 表检: 管线引用未登记动作 ", an, " (词典=唯一词源)")
+				fails += 1
+				continue
+			var spec: Dictionary = act_db["actions"][an]
+			if String(spec.get("kind", "")) == "bound" and act.get("params", {}).has("duration"):
+				print("FAIL 表检: bound动作 ", an, " 携带duration=给'正在'装闹钟(视觉撒谎事故源)")
+				fails += 1
+			for pk in act.get("params", {}):
+				var sch: Dictionary = spec.get("params", {})
+				if sch.has(pk):
+					var pd = act["params"][pk]
+					if pd is float or pd is int:
+						if float(pd) < float(sch[pk]["min"]) - 0.001 or float(pd) > float(sch[pk]["max"]) + 0.001:
+							print("FAIL 表检: ", an, ".", pk, "=", pd, " 越界[", sch[pk]["min"], ",", sch[pk]["max"], "]")
+							fails += 1
 	# E44反向执法: 生产码数值表必须走TableIO(直开res://=调参房改了游戏不读=两张皮重演)
 	for tfile in ["scripts/core/unit_runtime.gd", "scripts/core/game_cfg.gd", "scripts/core/stat_engine.gd", "scripts/core/equip_db.gd", "scripts/core/m0_main.gd"]:
 		var tsrc := FileAccess.get_file_as_string("res://" + tfile)

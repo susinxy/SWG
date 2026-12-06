@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "id": "presentation",
+ "note": "E47a表现管线表: 事件→动作清单(句子用词典词汇写)。表检执法: action必须在actions.json登记/参数在schema范围/bound禁duration。默认值=现有行为逐位等价(搬迁零行为改变, 冒烟全绿为证)。enabled=false=该表现注销, 逻辑零风险。",
+ "pipeline": {
+  "on_hit": [
+   {"action": "flash", "enabled": true, "params": {"duration": 0.12}},
+   {"action": "float_number", "enabled": true, "params": {"skip_if_dmg_below": 0.5, "delay": 0}},
+   {"action": "sfx", "enabled": false, "params": {"bank_ref": "", "volume": 0.8}}
+  ],
+  "on_attack_connected": [
+   {"action": "hitstop", "enabled": true, "params": {"scale": 1.0}}
+  ],
+  "on_status_applied": [
+   {"action": "bind_effect", "bind_to": "灼烧", "params": {"asset": "", "color": [1.0, 0.45, 0.1], "pulse_hz": 4.0, "size": 0.16}},
+   {"action": "bind_effect", "bind_to": "中毒", "params": {"asset": "", "color": [0.4, 0.9, 0.35], "pulse_hz": 2.0, "size": 0.14}}
+  ],
+  "on_status_removed": [],
+  "on_pickup": [
+   {"action": "float_number", "enabled": false, "params": {"skip_if_dmg_below": 0, "delay": 0}}
+  ],
+  "on_poise_break": [
+   {"action": "flash", "enabled": true, "params": {"duration": 0.25}}
+  ]
+ },
+ "bound_defaults": {"end_policy": "fade", "fade_s": 0.2}
+}

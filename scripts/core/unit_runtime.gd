@@ -108,6 +108,7 @@ var mob_qte_t := 0.0
 signal hit_landed(unit, dmg)
 signal died(unit)
 signal bleed_tick(unit)
+signal status_changed(unit, key: String, applied: bool)  # E47a: bound特效生命周期源(首次挂上=applied, 消亡=removed, 刷新不发)
 
 func setup(d: Dictionary) -> void:
 	data = d
@@ -145,11 +146,23 @@ func apply_status(key: String, dps: float, duration: float, nocleanse := false, 
 		statuses[key]["mods"] = mods
 	else:
 		statuses[key] = {"dps": dps, "remaining": duration, "tick_t": 0.5, "nocleanse": nocleanse, "mods": mods, "hidden": hidden}
+		status_changed.emit(self, key, true)  # E47a: bound特效出生(刷新走上面分支不发)
 	# E37: 状态=修改器提供者(业界GAS: effect→modifier); 刷新走同src替换, 到期由引擎自动撤
 	if _stats_ready:
 		stats.remove_modifiers_by_src("status:" + key)
 		for attr in mods:
 			stats.add_modifier("status:" + key, String(attr), "mult_total", float(mods[attr]) - 1.0, duration)
+
+# E47a: 表现管线动作的执行入口(动作=词典登记, 时长等参数全来自表)
+func pres_flash(dur: float) -> void:
+	_flash_t = dur
+
+func pres_emit_number(dmg: float, kind: String, elem: String) -> void:
+	damage_number.emit(self, dmg, kind, elem)
+
+func pres_hitstop(sec: float) -> void:
+	if sec > 0.0:
+		_hitstop_t = sec
 
 func has_status(key: String) -> bool:
 	return statuses.has(key)
@@ -157,6 +170,7 @@ func has_status(key: String) -> bool:
 func purge_status(key: String) -> void:
 	if statuses.has(key) and not statuses[key]["nocleanse"]:
 		statuses.erase(key)
+		status_changed.emit(self, key, false)  # E47a: 驱散=bound退场
 		if _stats_ready:
 			stats.remove_modifiers_by_src("status:" + key)
 
@@ -254,6 +268,7 @@ func _tick_statuses(delta: float) -> void:
 					dead_now = true
 		if st["remaining"] <= 0.0:
 			statuses.erase(k)
+			status_changed.emit(self, k, false)  # E47a: 到期=bound退场
 	if dead_now:
 		state = DEAD
 		died.emit(self)
@@ -459,11 +474,11 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 		var sd: Dictionary = wstatus_static.get("statuses", {}).get(atk_elem, {})
 		if not sd.is_empty():
 			apply_status(String(sd["key"]), float(sd.get("dps", 0.0)), float(sd.get("dur_s", 3.0)), false, sd.get("mod", {}))
-	damage_number.emit(self, final_dmg, kind, atk_elem)
+	# E47a(主人批): 表现管线——闪白/飘字/音效由presentation.json注册, 逻辑不再直接演
+	Pres.trigger(null, "on_hit", {"unit": self, "dmg": final_dmg, "kind3": kind, "elem": atk_elem})
 	hp = maxf(0.0, hp - final_dmg)
 	if dmg > 0.0 or poise_dmg > 0.0:
-
-		_flash_t = 0.12  # 叠加表现: 不论何状态挨打都闪
+		pass  # E47a: 闪白/飘字表现已迁presentation.json(on_hit管线), 见下trigger
 	poise -= poise_dmg
 	# E5: 击打量 vs 抗击槽, 一条减法
 	_kr_wait = float(impulse_cfg()["recover_delay_s"])
@@ -488,6 +503,7 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 		if bd > 0.0:
 			apply_status("出血", bd, 1.5, true, {})
 		apply_status("易伤", 0.0, 0.8, false, {"damage_taken": float(pob.get("damage_taken_mult", 1.25))}, true)  # E45.2(主人"stagger value正常吗"): 内部窗口状态hidden=true不显形; key中文化
+		Pres.trigger(null, "on_poise_break", {"unit": self})  # E47a: 破韧表现(闪0.25)进表
 	elif state != STAGGER and state != KNOCKDOWN and state != MOBILITY:
 		if state == IDLE or state == MOVE:
 			prev_state = state
@@ -785,8 +801,9 @@ func _try_hits() -> void:
 			elem = weapon_element  # W2: 武器五行覆盖招式五行(装备喂飘字图标链, 主人12-02)
 		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool, elem)  # E39.2: 招式五行入结算
 		var hs := float(m.get("hitstop_frames", 0)) / 60.0
+		Pres.trigger(null, "on_attack_connected", {"attacker": self, "frames": hs})  # E47a: 顿帧scale进表
 		if hs > 0.0:
-			_hitstop_t = hs
+			pass  # E47a: 赋值移交hitstop动作(pres_hitstop)
 			node._hitstop_t = hs
 		if String(m.get("type", "")) == "attack":
 			inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))

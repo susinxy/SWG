@@ -1,0 +1,50 @@
+{
+ "schema_version": 1,
+ "id": "actions",
+ "note": "E47a动作词典(主人12-06定'凡约定进词典'): 程序员实现动作并在此登记=唯一词源。四方消费: 运行时执行/表检执法/调参房自动生成控件/文档即本文件。边界: 只管表现(视觉/时序), 不管玩法逻辑(数值在growth/wuxing等表)。kind: instant=一个发生(有自己的闹钟duration) | bound=一种正在(寿命交给状态, 禁duration——表检执法)。",
+ "events": {
+  "on_hit": "命中结算后(受击方在场): 闪白/飘字等",
+  "on_attack_connected": "我方攻击命中瞬间(攻击方在场): 顿帧等",
+  "on_status_applied": "状态首次挂上(bound类特效在此出生)",
+  "on_status_removed": "状态消亡(到期/驱散/净化——bound特效在此退场)",
+  "on_pickup": "拾取入包",
+  "on_poise_break": "破韧瞬间"
+ },
+ "actions": {
+  "flash": {
+   "kind": "instant", "desc": "受击闪白",
+   "params": {"duration": {"type": "num", "min": 0.0, "max": 0.5, "default": 0.12}},
+   "needs": ["unit"]
+  },
+  "float_number": {
+   "kind": "instant", "desc": "伤害飘字",
+   "params": {
+    "skip_if_dmg_below": {"type": "num", "min": 0, "max": 10, "default": 0.5},
+    "delay": {"type": "num", "min": 0, "max": 1, "default": 0}
+   },
+   "needs": ["unit", "dmg", "kind3", "elem"]
+  },
+  "hitstop": {
+   "kind": "instant", "desc": "打击顿帧(时长=招式帧×scale)",
+   "params": {"scale": {"type": "num", "min": 0, "max": 3, "default": 1}},
+   "needs": ["attacker", "frames"]
+  },
+  "bind_effect": {
+   "kind": "bound", "desc": "状态绑定特效(状态在我在/状态灭我灭)",
+   "params": {
+    "asset": {"type": "tex", "default": "", "note": "美术槽: 贴图路径, 空=程序化占位光球"},
+    "color": {"type": "color", "default": [1, 0.5, 0.1]},
+    "pulse_hz": {"type": "num", "min": 0, "max": 10, "default": 3.0},
+    "size": {"type": "num", "min": 0.05, "max": 0.6, "default": 0.16}
+   },
+   "end_policy": {"type": "enum", "values": ["kill", "fade"], "default": "fade"},
+   "fade_s": {"type": "num", "min": 0, "max": 1, "default": 0.2},
+   "needs": ["unit", "status_key"]
+  },
+  "sfx": {
+   "kind": "instant", "desc": "音效(预留: 音频系统未接入, enabled默认false)",
+   "params": {"bank_ref": {"type": "tex", "default": ""}, "volume": {"type": "num", "min": 0, "max": 1, "default": 0.8}},
+   "needs": []
+  }
+ }
+}
