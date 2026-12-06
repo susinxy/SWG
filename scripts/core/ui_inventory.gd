@@ -16,10 +16,11 @@ func setup(h) -> void:
 	layer = 4  # dmg_hud(3)之上: 面板永远浮最前
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
-func _unhandled_input(ev: InputEvent) -> void:
-	# Tab开合(业界背包惯键; 主人禁的是F功能键, Tab不在此列)。面板PROCESS_MODE_ALWAYS=暂停中也收得到
+func _input(ev: InputEvent) -> void:
+	# E47(主人③"再按Tab关不掉"): 面板打开后焦点在按钮上, Tab被"焦点导航"吃掉到不了unhandled——改_input(先于GUI消费)+吞掉事件; 按钮同步关focus
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_TAB:
 		toggle()
+		get_viewport().set_input_as_handled()
 
 func toggle() -> void:
 	if open:
@@ -265,7 +266,10 @@ func _refill() -> void:
 			var be := Button.new()
 			be.custom_minimum_size = Vector2(cell_sz * k, cell_sz * k)
 			be.disabled = true
-			be.add_theme_stylebox_override("normal", _box_style(wg.get("cell_bg", [0.1, 0.105, 0.15]), wg.get("cell_empty_border", [0.16, 0.17, 0.21]), int(1 * k)))
+			var empty_sb := _box_style(wg.get("cell_bg", [0.1, 0.105, 0.15]), wg.get("cell_empty_border", [0.16, 0.17, 0.21]), int(1 * k))
+			# E47(主人②"格子槽位要体现"): disabled态也要边框样式(此前吃主题默认=空格隐形)
+			for stkey in ["normal", "hover", "pressed", "disabled"]:
+				be.add_theme_stylebox_override(stkey, empty_sb)
 			grid.add_child(be)
 	# ===== 属性页签 =====
 	var cs := tab_st
@@ -290,6 +294,7 @@ func _item_button(item_id: String, slot_label: String, tx: Dictionary, k: float)
 	var b := Button.new()
 	var cell := float(_ustyle().get("bag", {}).get("cell_px", 38))
 	b.custom_minimum_size = Vector2(cell * k, cell * k)
+	b.focus_mode = Control.FOCUS_NONE  # E47: 不吃Tab焦点导航
 	b.add_theme_font_override("font", _font())
 	b.add_theme_font_size_override("font_size", int(10 * k))
 	if item_id == "":
@@ -370,7 +375,7 @@ func _attach_live_model(pd: Control, pw: float, ph: float, k: float) -> bool:
 	dup.position = Vector3.ZERO
 	dup.rotation_degrees = Vector3(0, 0, 0)  # E46e实测: 模型正面=+Z, 180反而成背面
 	var vp := SubViewport.new()
-	vp.size = Vector2i(int(pw * 2), int(ph * 2))
+	vp.size = Vector2i(int(pw), int(ph))  # E47(主人①"live渲染要像素处理"): 低分辨率渲染+NEAREST放大=与主画面同像素颗粒(原2x高清=塑料感违像素管线)
 	vp.world_3d = World3D.new()  # E46e修7(真凶): SubViewport默认继承父Window的world_3d=相机拍的是主场景(草地=主场景地面!), 独立World3D才隔离
 	# E46e修5(探针实锤: dup内无绿板, "草地"=GL兼容模式transparent_bg失效时渲染目标未初始化残影): 不玩透明——env背景色=面板同色, 结构上不允许脏数据
 	vp.transparent_bg = false

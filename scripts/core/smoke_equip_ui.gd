@@ -102,6 +102,21 @@ func _initialize() -> void:
 	await process_frame
 	_check(em.bag["equip"].size() == cap11, "T11 满包容纳=%d(实%d)" % [cap11, em.bag["equip"].size()])
 	em.bag["equip"].clear()
+	# T13 E47(主人③"再按Tab关不掉"): 模拟两次真实Tab按键(走_input路, 非直调toggle)
+	if not ui.open:
+		ui.toggle()
+	var ev1 := InputEventKey.new()
+	ev1.pressed = true
+	ev1.physical_keycode = KEY_TAB
+	root.push_input(ev1, true)
+	await process_frame
+	_check(not ui.open, "T13 面板开着时再按Tab=能关闭(修复验证)")
+	ev1 = InputEventKey.new()
+	ev1.pressed = true
+	ev1.physical_keycode = KEY_TAB
+	root.push_input(ev1, true)
+	await process_frame
+	_check(ui.open, "T13b 关了再按Tab=能重开")
 	ui.toggle()
 	print("RESULT ", "PASS (W2面板 8/8)" if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)
