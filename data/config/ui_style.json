@@ -21,7 +21,7 @@
   "padding": 14,
   "col_gap": 18,
   "row_gap": 4,
-  "bg_image": "res://art/ui/panel_bg.png",
+  "bg_image": "",
   "bg_image_note": "E42资产槽: 面板背景贴图路径(res://...png, 美术出图放art/ui/填路径即显, 空=纯色底)"
  },
  "text": {
