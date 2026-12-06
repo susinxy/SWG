@@ -13,6 +13,9 @@ if '--baseline' in sys.argv:
     base = sys.argv[sys.argv.index('--baseline')+1]
     m_base = manifest(base)
     missing = sorted(m_base - m_new)
+    # E46e: --allow-missing=有意删除豁免(演示资产退役等), 逗号分隔子串
+    allow = [x for x in (sys.argv[sys.argv.index('--allow-missing')+1].split(",") if '--allow-missing' in sys.argv else []) if x]
+    missing = [x for x in missing if not any(a in x for a in allow)]
     if missing:
         print("!!!MISSING vs baseline:"); [print("  ", x) for x in missing]; sys.exit(1)
     print(f"基准对比通过: 基准{len(m_base)}项全在新包")
