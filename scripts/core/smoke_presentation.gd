@@ -67,5 +67,41 @@ func _initialize():
 			ok5 = false
 	_check(ok5, "P5 bind_effect词典kind=bound")
 
-	print("RESULT ", "PASS (E47a管线 7/7)" if fails == 0 else "FAIL " + str(fails))
+	# P8 E48.1(主人"改表没差别"案): 文件路端到端——sidecar镜像文件真被读(此前闸只测内存改表=盲区)
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	var side := exe_dir.path_join("data/config/presentation.json")
+	DirAccess.make_dir_recursive_absolute(side.get_base_dir())
+	var pf: Dictionary = Pres.pipeline_db.duplicate(true)
+	for act8 in pf["on_hit"]:
+		if String(act8["action"]) == "flash":
+			act8["params"]["duration"] = 0.77
+	var wf := FileAccess.open(side, FileAccess.WRITE)
+	wf.store_string(JSON.stringify({"schema_version":1,"id":"presentation","pipeline":pf,"bound_defaults":{"end_policy":"fade","fade_s":0.2}}, "\t"))
+	wf.close()
+	Pres._loaded = false
+	Pres.ensure_loaded()
+	var got := -1.0
+	for act9 in Pres.acts_for("on_hit"):
+		if String(act9["action"]) == "flash":
+			got = float(act9["params"]["duration"])
+	_check(absf(got - 0.77) < 0.001, "P8 sidecar文件路: 盘上0.77→运行时%.2f(主人栽的正是这条)" % got)
+	DirAccess.remove_absolute(side)
+	Pres._loaded = false
+	Pres.ensure_loaded()
+
+	# P9 归一化: duration=1.0时半程强度=0.5(旧焊0.12分母=前0.88s全程饱和)
+	for act10 in Pres.pipeline_db["on_hit"]:
+		if String(act10["action"]) == "flash":
+			act10["params"]["duration"] = 1.0
+	foe._flash_t = 0.0
+	foe.take_hit(10.0, 0.0, Vector2.ZERO, 0.0, "none")
+	var dur_set: float = foe._flash_dur
+	foe._flash_t = 0.5
+	var k9: float = foe._flash_t / foe._flash_dur
+	_check(absf(dur_set - 1.0) < 0.001 and absf(k9 - 0.5) < 0.001, "P9 表1.0→分母跟表, 半程强度%.2f(旧版此值=4.17饱和)" % k9)
+	for act11 in Pres.pipeline_db["on_hit"]:
+		if String(act11["action"]) == "flash":
+			act11["params"]["duration"] = 0.12
+
+	print("RESULT ", "PASS (E47a管线 9/9)" if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)

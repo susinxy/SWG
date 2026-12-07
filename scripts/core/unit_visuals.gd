@@ -48,10 +48,10 @@ func tick(delta: float) -> void:
 		if m is StandardMaterial3D:
 			if u._flash_t > 0.0 and u.state != u.HITLIGHT:
 				if u.textured_hit:
-					var k: float = u._flash_t / 0.12
+					var k: float = u._flash_t / u._flash_dur  # E48.1: 归一化跟表
 					m.emission = Color(k * 0.95, k * 0.55, k * 0.55)
 				elif not u.textured_hit:
-					m.albedo_color = u.base_color.lerp(Color(1.0, 0.55, 0.55), u._flash_t / 0.12 * 0.7)
+					m.albedo_color = u.base_color.lerp(Color(1.0, 0.55, 0.55), u._flash_t / u._flash_dur * 0.7)
 			elif u.textured_hit and u.state != u.HITLIGHT:
 				m.emission = Color(0, 0, 0)
 		var swn: Node3D = u.swing_pivot

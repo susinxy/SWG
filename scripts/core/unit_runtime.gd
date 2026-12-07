@@ -59,6 +59,7 @@ var chain_pending_t := 0.0
 var _knocked := false
 var _hitstop_t := 0.0
 var _flash_t := 0.0  # E2"叠加表现"补全(11-17主人抓洞): 受击闪光不依赖状态, 出招中挨打也闪
+var _flash_dur := 0.12  # E48.1(主人"改闪白没差别"案之二): 强度归一化分母必须=本次表值(旧焊0.12=duration>0.12时前段全程饱和, 衰减曲线不吃表)
 var textured_hit := false  # 真3D角色走emission脉冲闪, 方块人走albedo lerp
 var swing_hit_ids := {}
 var cooldowns := {}
@@ -156,6 +157,7 @@ func apply_status(key: String, dps: float, duration: float, nocleanse := false, 
 # E47a: 表现管线动作的执行入口(动作=词典登记, 时长等参数全来自表)
 func pres_flash(dur: float) -> void:
 	_flash_t = dur
+	_flash_dur = maxf(dur, 0.01)
 
 func pres_emit_number(dmg: float, kind: String, elem: String) -> void:
 	damage_number.emit(self, dmg, kind, elem)
