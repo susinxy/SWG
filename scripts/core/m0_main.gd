@@ -1530,10 +1530,11 @@ var dmg_hud: CanvasLayer = null
 var dmg_legend: Control = null  # E39m: 图例每帧随窗口同比(ready时窗口未定尺寸=一次性k39必错)  # E39h(主人"灰图像深青"): 飘字挂根视口层=grade色板管线之外, 数字保持表配真色(旧挂sv内被24色吸附=灰→深青真身)
 
 func _ext_table(name: String) -> String:
-	# E42(主人12-02报"UI style改了没生效"病根): 出厂路sidecar优先——exe旁json=调参房写的活表, pck内=兜底默认
-	var cand := OS.get_executable_path().get_base_dir().path_join(name)
-	if FileAccess.file_exists(cand):
-		return cand
+	# E49(主人15:00"json归纳统一"): 全表统一走TableIO data/config镜像路——平铺特例废除(双约定=上轮放错层事故温床)
+	var res_path := "res://data/config/" + name
+	var resolved := TableIO.resolve_path(res_path)
+	if resolved != res_path:
+		return resolved
 	return ""
 
 func _fxn_get() -> Dictionary:
