@@ -87,6 +87,19 @@ func _initialize():
 		if not FileAccess.get_file_as_string("res://scripts/core/unit_runtime.gd").contains("wuxing_status.json"):
 			print("FAIL 表检: wuxing_status.json 无消费者")
 			fails += 1
+	# E47a补(主人12-07问"灼烧是什么"逮出的隐患): bind_to绳结两头必须对得上——改名断链=静默无特效不报错, 表检拦死
+	var ws_keys := {}
+	var wsd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/wuxing_status.json"))
+	for ek in wsd.get("statuses", {}):
+		ws_keys[String(wsd["statuses"][ek]["key"])] = true
+	var pd2: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/presentation.json"))
+	for ev2 in pd2["pipeline"]:
+		for act2 in pd2["pipeline"][ev2]:
+			if String(act2.get("action", "")) == "bind_effect":
+				var bt := String(act2.get("bind_to", ""))
+				if not ws_keys.has(bt):
+					print("FAIL 表检: bind_to '", bt, "' 在wuxing_status.json无此状态名(绳结断链)")
+					fails += 1
 	# E47a词典执法: 管线表引用的action必须登记/参数不越界/bound禁duration
 	var act_db: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/actions.json"))
 	var pres_t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/presentation.json"))
