@@ -87,6 +87,25 @@ func _initialize():
 		if not FileAccess.get_file_as_string("res://scripts/core/unit_runtime.gd").contains("wuxing_status.json"):
 			print("FAIL 表检: wuxing_status.json 无消费者")
 			fails += 1
+	# E48a目录执法: bind_to类型必须入册且已实现; 状态名值域照旧绳结检查
+	var cat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/entity_catalog.json"))
+	var pd0: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/presentation.json"))
+	for ev0 in pd0["pipeline"]:
+		for act0 in pd0["pipeline"][ev0]:
+			if not act0.has("bind_to"):
+				continue
+			var bt0 := String(act0["bind_to"])
+			var tp := "状态"
+			var nm := bt0
+			if ":" in bt0:
+				tp = bt0.get_slice(":", 0)
+				nm = bt0.get_slice(":", 1)
+			if not cat["types"].has(tp):
+				print("FAIL 表检: bind_to类型 '", tp, "' 未入实体目录册(名分先行)")
+				fails += 1
+			elif not String(cat["types"][tp].get("impl", "")).begins_with("implemented"):
+				print("FAIL 表检: bind_to类型 '", tp, "' 已入册但信号未实现(planned不可订阅)")
+				fails += 1
 	# E47a补(主人12-07问"灼烧是什么"逮出的隐患): bind_to绳结两头必须对得上——改名断链=静默无特效不报错, 表检拦死
 	var ws_keys := {}
 	var wsd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/wuxing_status.json"))
@@ -97,6 +116,8 @@ func _initialize():
 		for act2 in pd2["pipeline"][ev2]:
 			if String(act2.get("action", "")) == "bind_effect":
 				var bt := String(act2.get("bind_to", ""))
+				if ":" in bt:
+					bt = bt.get_slice(":", 1)  # E48a: 剥类型前缀再查状态名
 				if not ws_keys.has(bt):
 					print("FAIL 表检: bind_to '", bt, "' 在wuxing_status.json无此状态名(绳结断链)")
 					fails += 1

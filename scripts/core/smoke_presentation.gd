@@ -50,7 +50,7 @@ func _initialize():
 	# P4 bound生命周期: 灼烧挂上→火苗出生; 刷新→同一实例; 驱散→消失
 	foe.apply_status("灼烧", 6.0, 5.0)
 	await process_frame
-	var kid := str(foe.get_instance_id()) + "|灼烧"
+	var kid := "状态:" + str(foe.get_instance_id()) + "|灼烧"
 	_check(Pres.bound_nodes.has(kid) and is_instance_valid(Pres.bound_nodes[kid]), "P4 灼烧挂上→火苗出生")
 	var node_a = Pres.bound_nodes.get(kid, null)
 	foe.apply_status("灼烧", 6.0, 5.0)  # 刷新

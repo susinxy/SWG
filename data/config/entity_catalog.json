@@ -1,0 +1,40 @@
+{
+ "schema_version": 1,
+ "id": "entity_catalog",
+ "note": "E48实体目录册(主人12-07定'bind_to背后的概念系统'): 本游戏所有'会生会死的事实'类型在此领名分。准入三问=有出生点/有死亡点/有归属。订阅语法'类型:名字'(不带前缀默认'状态:')。表检按册执法: 订阅未登记类型=FAIL; 订阅planned类型(信号未实现)=FAIL。新实体入册流程: 程序实现生死信号→types登记→即可被bind/订阅, 表现/音效/UI/AI四方零成本跟进。",
+ "types": {
+  "状态": {
+   "impl": "implemented",
+   "signal": "unit_runtime.status_changed",
+   "born": "apply_status首次挂上(刷新不发)",
+   "died": "到期/purge_status/单位死亡",
+   "name_source": "wuxing_status.json各key + 内置{出血,易伤}",
+   "context": "unit, status_key"
+  },
+  "装备槽": {
+   "impl": "planned(E48b)",
+   "signal": "TODO: equip_changed",
+   "born": "穿上(equip_from_bag/_equip_internal)",
+   "died": "卸下/换走",
+   "name_source": "equip_rules.json slots",
+   "context": "unit, slot, item_id",
+   "use_case": "火剑剑身冒火: bind_effect bind_to='装备槽:weapon' 且件五行=fire"
+  },
+  "宝箱": {
+   "impl": "planned(W4)",
+   "signal": "TODO: chest_state_changed",
+   "born": "关卡生成",
+   "died": "被开启",
+   "name_source": "关卡数据 chests[]",
+   "context": "chest_id, pos, loot_group"
+  },
+  "头目阶段": {
+   "impl": "planned(W4)",
+   "signal": "TODO: boss_phase_changed",
+   "born": "头目生成(阶段1)",
+   "died": "头目死亡",
+   "name_source": "boss表 phases[]",
+   "context": "boss, phase_no"
+  }
+ }
+}

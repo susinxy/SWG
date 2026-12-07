@@ -54,12 +54,19 @@ static func trigger(host, event: String, ctx: Dictionary) -> void:
 				pass  # bound类不走trigger, 走status信号(见on_status_event)
 
 # bound类: 状态信号驱动(出生/退场), 刷新不重发=免疫
+# E48a: bind_to="类型:名字"(不带前缀默认"状态:")——目录册语法
+static func _bind_parts(bind_to: String) -> Array:
+	if ":" in bind_to:
+		return [bind_to.get_slice(":", 0), bind_to.get_slice(":", 1)]
+	return ["状态", bind_to]
+
 static func on_status_event(host, unit, key: String, applied: bool) -> void:
 	ensure_loaded()
-	var kkey := str(unit.get_instance_id()) + "|" + key
+	var kkey := "状态:" + str(unit.get_instance_id()) + "|" + key
 	if applied:
 		for act in acts_for("on_status_applied"):
-			if String(act.get("bind_to", "")) != key:
+			var parts := _bind_parts(String(act.get("bind_to", "")))
+			if String(parts[0]) != "状态" or String(parts[1]) != key:
 				continue
 			var aname := String(act["action"])
 			_check_registered(aname)
@@ -70,7 +77,8 @@ static func on_status_event(host, unit, key: String, applied: bool) -> void:
 			bound_nodes[kkey] = _spawn_bound(unit, p)
 	else:
 		for act in acts_for("on_status_applied"):
-			if String(act.get("bind_to", "")) != key:
+			var parts2 := _bind_parts(String(act.get("bind_to", "")))
+			if String(parts2[0]) != "状态" or String(parts2[1]) != key:
 				continue
 			if not bound_nodes.has(kkey):
 				continue
