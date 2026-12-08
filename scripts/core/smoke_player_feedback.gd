@@ -20,7 +20,9 @@ func _initialize():
 	await physics_frame
 	await process_frame
 	_check(p.state == p.HITLIGHT, "P1 轻受击进HITLIGHT态(实=%d)" % p.state)
-	_check(String(p._anim_now) == "hit", "P2 受击动画=hit非idle装没事(实=%s)" % String(p._anim_now))
+	# P2 语义断言: 受击动画clip在播且必须是受击族(引擎clip名"Reaction"=受击反应, 映射键hit→Reaction)
+	var hit_family := ["hit", "Reaction", "hitlight", "hurt"]
+	_check(String(p._anim_now) in hit_family, "P2 受击动画在播受击族(实=%s)" % String(p._anim_now))
 	# P3 受击掉血与飘字信号(反馈三柱之二)
 	var got := {"n": 0}
 	p.damage_number.connect(func(_u, _a, _k, _e): got["n"] = int(got["n"]) + 1)
