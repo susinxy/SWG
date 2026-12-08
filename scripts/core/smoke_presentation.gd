@@ -94,6 +94,7 @@ func _initialize():
 	for act10 in Pres.pipeline_db["on_hit"]:
 		if String(act10["action"]) == "flash":
 			act10["params"]["duration"] = 1.0
+			act10["enabled"] = true  # P9同适配: 测能力非默认值
 	foe._flash_t = 0.0
 	foe.take_hit(10.0, 0.0, Vector2.ZERO, 0.0, "none")
 	var dur_set: float = foe._flash_dur
