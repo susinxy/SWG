@@ -352,6 +352,7 @@ func attack_range() -> float:
 	return float(hb.get("radius", 1.5)) - 0.2
 
 var weapon_anchor: Node3D = null  # 真武器挂点(hitbox anchor=weapon 消费; 11-16盘点雷②焊响)
+var anchors := {}  # E52b挂点公约(主人12-08): 名字→纯定位节点(三不: 不渲染/不碰撞/不响应射线); 招式anchor字段按名索引
 
 # ---------- 指令层(11-16 v11 业界重构) ----------
 # 指令入口统一带来源标签; input_source 运行时执法(雷①焊响); 替换规则集中一处
@@ -788,79 +789,128 @@ static func reflect2(d: Vector2, n: Vector2) -> Vector2:
 	var nn := n.normalized()
 	return d - 2.0 * d.dot(nn) * nn
 
+func _resolve_zone_anchor(hb: Dictionary) -> Dictionary:
+	# E52b(主人12-08批): 判定区定位四值域——body(身)/挂点名(weapon等)/static(偏移)/path预留; 三不红线: 锚点必须纯定位节点
+	var a := String(hb.get("anchor", "body"))
+	var my_pos: Vector3 = global_position if is_inside_tree() else position
+	var face_dir := Vector3(facing.x, 0.0, facing.y)
+	if a == "body" or a == "":
+		return {"pos": my_pos, "dir": face_dir}
+	if a == "static":
+		var off: Array = hb.get("offset", [0.0, 0.0, 1.5])
+		var p := my_pos + face_dir * float(off[2]) + Vector3.UP * float(off[1]) + Vector3(face_dir.z, 0.0, -face_dir.x) * float(off[0])
+		return {"pos": p, "dir": face_dir.rotated(Vector3.UP, deg_to_rad(float(hb.get("dir_angle", 0.0))))}
+	# 挂点域: weapon=主挂点, 其余查anchors字典
+	var nd: Node3D = weapon_anchor if a == "weapon" else anchors.get(a, null)
+	if nd == null and a == "weapon" and anchors.has("weapon"):
+		nd = anchors["weapon"]
+	if nd == null:
+		# 发布=硬失败(零静默); 开发/裸测=大声警告+身体兜底(测试单元无武器是合法形态, 红线不拦测试)
+		push_warning("E52b锚点缺失: 单位'" + name + "'的招式引用锚点'" + a + "'无此挂点, 开发模式兜底用身体位")
+		if not OS.is_debug_build():
+			assert(false, "E52b硬失败: 锚点'" + a + "'缺失(发布路径零静默)")
+		return {"pos": my_pos, "dir": face_dir}
+	assert(not (nd is MeshInstance3D) and not (nd is CollisionObject3D) and not (nd is Decal), "E52b三不红线: 锚点必须纯定位节点(不渲染/不碰撞/不射线), 收到=" + nd.get_class())
+	var dirv := face_dir
+	if String(hb.get("follow", "facing")) == "basis":
+		dirv = -nd.global_transform.basis.z  # 朝向全焊: 扇随挂点前向(-Z=刀刃约定向)
+		dirv.y = 0.0
+	return {"pos": nd.global_position if nd.is_inside_tree() else nd.position, "dir": dirv}
+
 func _try_hits() -> void:
-	if kb_pool <= 0.0:
-		if state == MOBILITY:
-			state = IDLE
-			runner.active = false
-		return
 	if runner == null:
 		return
 	var m: Dictionary = runner.move  # E11: 有效段数据(含combo覆盖)
 	if m.is_empty():
 		return
-	var hb: Dictionary = m.get("hitbox", {})
-	# B: 关键帧判定区表(有则按当前active进度取段)
+	# E52b拆雷(主人"攻击招式不必有模型"逼出的结构墙): 击退预算耗尽只该关闭"有击退招"的判定窗,
+	# 旧版kb_pool<=0一刀切return=零击退招(掌法/震波/剑气)永远打空——判定资格与击退预算解耦
+	if kb_pool <= 0.0 and float(m.get("knockback", 0.0)) > 0.0:
+		if state == MOBILITY:
+			state = IDLE
+			runner.active = false
+		return
+	# E52b(主人12-08批): 判定区列表化——hitboxes两种mode: evolve=按t取最后段(E9旧语义逐位不变) | parallel=所有到时段并列多区(各区独立防重/系数)
+	var zones: Array = []
 	var hbs: Array = m.get("hitboxes", [])
 	if not hbs.is_empty():
 		var su0 := float(m.get("frames", {}).get("startup", 4)) / 60.0
 		var ac0 := float(m.get("frames", {}).get("active", 3)) / 60.0
 		var prog := clampf((runner._t - su0) / maxf(ac0, 0.001), 0.0, 0.999)
-		for seg in hbs:
+		var live: Array = []
+		var last: Dictionary = {}
+		for zi in hbs.size():
+			var seg: Dictionary = hbs[zi]
 			if prog >= float(seg.get("t", 0)):
-				hb = seg
+				if not seg.has("id"):
+					seg = seg.duplicate(); seg["id"] = "hb%d" % zi
+				live.append(seg)
+				last = seg
+		if String(hbs[0].get("mode", "evolve")) == "parallel":
+			zones = live
+		elif not last.is_empty():
+			zones = [last]
+	else:
+		var hb0: Dictionary = m.get("hitbox", {})
+		if not hb0.is_empty():
+			hb0 = hb0.duplicate(); hb0["id"] = "main"
+			zones = [hb0]
+	if zones.is_empty():
+		return
 	var HS = preload("res://scripts/core/hit_solver.gd")
 	var cands: Array = []
 	if scene_ref != null:
 		for node in scene_ref.get_children():
-			if "state" in node and node != self and node.state != node.DEAD and node.group != group and not swing_hit_ids.has(node.get_instance_id()):
+			if "state" in node and node != self and node.state != node.DEAD and node.group != group:
 				cands.append(node)
 	else:
-		if attack_target != null and attack_target.state != attack_target.DEAD and attack_target.group != group and not swing_hit_ids.has(attack_target.get_instance_id()):
+		if attack_target != null and attack_target.state != attack_target.DEAD and attack_target.group != group:
 			cands.append(attack_target)
 		# 裸模拟补腿(11-16冒烟门抓到): AI敌人用 ai_target 不用 attack_target, 否则树外永远并不到人
-		if ai_target != null and ai_target != attack_target and ai_target.state != ai_target.DEAD and ai_target.group != group and not swing_hit_ids.has(ai_target.get_instance_id()):
+		if ai_target != null and ai_target != attack_target and ai_target.state != ai_target.DEAD and ai_target.group != group:
 			cands.append(ai_target)
-	for node in cands:
-		var tgt: Vector3 = node.global_position if node.is_inside_tree() else node.position
-		var me: Vector3 = global_position if is_inside_tree() else position
-		# 雷②焊响: anchor=weapon 用真武器挂点当判定圆心(剑在哪从哪砍)
-		if String(hb.get("anchor", "")) == "weapon" and weapon_anchor != null:
-			me = weapon_anchor.global_position if weapon_anchor.is_inside_tree() else weapon_anchor.position
-		var shape := String(hb.get("shape", "arc"))
-		var dirv := Vector3(facing.x, 0.0, facing.y)
-		var d3: Vector3 = tgt - me
-		d3.y = 0.0
-		var in_shape := false
-		if shape == "rect":
-			var sz: Array = hb.get("size", [2.0, 0.5])
-			in_shape = HS.point_in_rect(me, dirv, float(sz[0]), float(sz[1]), tgt)
-		else:
-			if d3.length() <= float(hb.get("radius", 1.4)) + 0.4:
-				in_shape = HS.point_in_arc(me, dirv, float(hb.get("radius", 1.4)) + 0.4, float(hb.get("angle_deg", 140.0)), tgt)
-		if not in_shape:
-			continue
-		swing_hit_ids[node.get_instance_id()] = true
-		if chain_active:
-			chain_armed = true
-		var dmg := float(m.get("damage", 1.0)) * stat_mult("attack", 1.0)  # E36-W1: 攻乘区入管线(Lv1=1.0逐位同基线)
-		var pd := float(m.get("poise_damage", 3))
-		node.last_attacker = self  # E36-W1: 击杀归属回填
-		var elem := String(m.get("element", "none"))
-		if weapon_element != "none":
-			elem = weapon_element  # W2: 武器五行覆盖招式五行(装备喂飘字图标链, 主人12-02)
-		kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool, elem)  # E39.2: 招式五行入结算
-		var hs := float(m.get("hitstop_frames", 0)) / 60.0
-		Pres.trigger(null, "on_attack_connected", {"attacker": self, "frames": hs})  # E47a: 顿帧scale进表
-		if hs > 0.0:
-			pass  # E47a: 赋值移交hitstop动作(pres_hitstop)
-			node._hitstop_t = hs
-		if String(m.get("type", "")) == "attack":
-			inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
-		hit_landed.emit(node, dmg)
-		if kb_pool <= 0.0:
-			if state == MOBILITY:
-				state = IDLE
-				runner.active = false
-			return
+	for zone in zones:
+		var hb: Dictionary = zone
+		for node in cands:
+			if swing_hit_ids.has("%s|%d" % [String(hb.get("id", "main")), node.get_instance_id()]):
+				continue  # E52b独立防重: 键=区id|敌id(剑扇一刀一次+震波一次)
+			var tgt: Vector3 = node.global_position if node.is_inside_tree() else node.position
+			var anchor_r: Dictionary = _resolve_zone_anchor(hb)
+			var me: Vector3 = anchor_r["pos"]
+			var shape := String(hb.get("shape", "arc"))
+			var dirv: Vector3 = anchor_r["dir"]
+			var d3: Vector3 = tgt - me
+			d3.y = 0.0
+			var in_shape := false
+			if shape == "rect":
+				var sz: Array = hb.get("size", [2.0, 0.5])
+				in_shape = HS.point_in_rect(me, dirv, float(sz[0]), float(sz[1]), tgt)
+			else:
+				if d3.length() <= float(hb.get("radius", 1.4)) + 0.4:
+					in_shape = HS.point_in_arc(me, dirv, float(hb.get("radius", 1.4)) + 0.4, float(hb.get("angle_deg", 140.0)), tgt)
+			if not in_shape:
+				continue
+			swing_hit_ids["%s|%d" % [String(hb.get("id", "main")), node.get_instance_id()]] = true
+			if chain_active:
+				chain_armed = true
+			var dmg := float(m.get("damage", 1.0)) * float(hb.get("damage_mult", 1.0)) * stat_mult("attack", 1.0)  # E36-W1攻乘区 + E52b逐条系数
+			var pd := float(m.get("poise_damage", 3)) * float(hb.get("poise_mult", 1.0))
+			node.last_attacker = self  # E36-W1: 击杀归属回填
+			var elem := String(m.get("element", "none"))
+			if weapon_element != "none":
+				elem = weapon_element  # W2: 武器五行覆盖招式五行(装备喂飘字图标链, 主人12-02)
+			kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool, elem)  # E39.2: 招式五行入结算
+			var hs := float(m.get("hitstop_frames", 0)) / 60.0
+			Pres.trigger(null, "on_attack_connected", {"attacker": self, "frames": hs})  # E47a: 顿帧scale进表
+			if hs > 0.0:
+				pass  # E47a: 赋值移交hitstop动作(pres_hitstop)
+				node._hitstop_t = hs
+			if String(m.get("type", "")) == "attack":
+				inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
+			hit_landed.emit(node, dmg)
+			if kb_pool <= 0.0:
+				if state == MOBILITY:
+					state = IDLE
+					runner.active = false
+				return
 
