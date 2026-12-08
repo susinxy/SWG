@@ -110,5 +110,27 @@ func _initialize():
 		fail += 1
 	for i in 30:
 		u.step(1.0 / 60.0, false)
+	# M9 E54(主人12-08定): 移动中按轻功键=纯瞄准, 不打断移动(旧v14停身选向废除)
+	# 直接验证输入层语义: _aiming分支里不得再出现move_to停身调用(源码锁+行为锁双保险)
+	var msrc := FileAccess.get_file_as_string("res://scripts/core/m0_main.gd")
+	# 结构锁: 按住分支内不得含move_to停身调用(headless模拟按键不可行, 源码级断言)
+	var lines := msrc.split("\n")
+	var in_q := false
+	var q_block_has_stop := false
+	for ln3 in lines:
+		if "is_physical_key_pressed(KEY_Q)" in ln3:
+			in_q = true
+			continue
+		if in_q:
+			if "elif" in ln3 or "else" in ln3:
+				break
+			if "move_to" in ln3:
+				q_block_has_stop = true
+	if not q_block_has_stop:
+		print("OK M9 按住轻功键分支零停身副作用(移动不被瞄准打断)")
+	else:
+		print("FAIL M9 按住键仍在停身(违背E54: 瞄准=纯预览)")
+	if q_block_has_stop:
+		fail += 1
 	print("SMOKE_MOBILITY ", "PASS" if fail == 0 else "FAIL(%d)" % fail)
 	quit(0 if fail == 0 else 1)

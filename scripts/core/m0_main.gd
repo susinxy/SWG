@@ -1834,12 +1834,8 @@ func _physics_process(delta: float) -> void:
 	# 轻功瞄准制: 按住Q/E=预览实时跟鼠标, 松手=沿预览释放; 预览与出手验证共用同一轨迹数学
 	if not _demo:
 		if Input.is_physical_key_pressed(KEY_Q):
-			if _aiming == "":
-				player.move_to(player.global_position, "human")  # 停身选向(v14)
-			_aiming = "yiwei"
+			_aiming = "yiwei"  # E54(主人12-08定): 瞄准=纯预览层, 零副作用——按下不打断移动(旧v14"停身选向"废除), 只有松手释放才接管身体
 		elif Input.is_physical_key_pressed(KEY_E):
-			if _aiming == "":
-				player.move_to(player.global_position, "human")
 			_aiming = "shenling"
 		elif _aiming != "":
 			var mp := ir.sv_mouse(_mouse_pos)
