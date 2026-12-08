@@ -39,7 +39,7 @@
     "action": "hitstop",
     "enabled": true,
     "params": {
-     "scale": 1.0
+     "max_frames": 8
     }
    }
   ],

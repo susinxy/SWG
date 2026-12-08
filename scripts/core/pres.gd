@@ -46,9 +46,14 @@ static func trigger(host, event: String, ctx: Dictionary) -> void:
 				if float(ctx.get("dmg", 0.0)) >= skip and ctx.has("unit"):
 					ctx["unit"].pres_emit_number(float(ctx["dmg"]), String(ctx.get("kind3", "normal")), String(ctx.get("elem", "none")))
 			"hitstop":
-				var sc := float(p.get("scale", 1.0))
+				# E55(主人12-08"2.5倍=整体变慢"案): 绝对帧数封顶语义(业界GameInstance式), 弃倍率(倍率把定格拉长=慢动作)
+				var mf := float(p.get("max_frames", 8))
 				if ctx.has("attacker"):
-					ctx["attacker"].pres_hitstop(float(ctx.get("frames", 0.0)) * sc)
+					var fr: float = minf(float(ctx.get("frames", 0.0)) * 60.0, mf) / 60.0
+					ctx["attacker"].pres_hitstop(fr)
+				if ctx.has("victim"):
+					var fr2: float = minf(float(ctx.get("frames", 0.0)) * 60.0, mf) / 60.0
+					ctx["victim"].pres_hitstop(fr2)
 			"sfx":
 				pass  # 音频系统未接入: 词典登记预留, enabled=false永不执行到
 			"bind_effect":

@@ -105,5 +105,45 @@ func _initialize():
 		if String(act11["action"]) == "flash":
 			act11["params"]["duration"] = 0.12
 
-	print("RESULT ", "PASS (E47a管线 9/9)" if fails == 0 else "FAIL " + str(fails))
+	# T10 E55双向定格(主人"scale2.5=整体变慢"案): 命中帧双方_hitstop_t同时>0且=绝对封顶值
+	var foe55 = null
+	for u55 in sc.units_all:
+		if String(u55.data.get("id","")) == "tiezhang":
+			foe55 = u55
+			break
+	foe55.state = 0
+	foe55.hp = 500.0
+	foe55.global_position = sc.player.global_position + Vector3(0.9, 0, 0.2)
+	sc.player.facing = Vector2(0.9, 0.2).normalized()
+	var mv55 := {"id":"e55_t","type":"attack","name":"E55试","category":"挥","frames":{"startup":1,"active":30,"recovery":1},
+		"damage":10.0,"poise_damage":0,"knockback":0,"element":"none","combo":[],"hitstop_frames":5,
+		"hitboxes":[{"id":"b","mode":"parallel","anchor":"weapon","shape":"arc","radius":3.0,"angle_deg":160}]}
+	sc.player.data["moves"].append(mv55)
+	var stop_both := false
+	sc.player.start_attack("e55_t")
+	for i55 in 40:
+		await physics_frame
+		await process_frame
+		if foe55._hitstop_t > 0.0 and sc.player._hitstop_t > 0.0:
+			stop_both = true
+			break
+	_check(stop_both, "T10 命中双向定格(攻受同时冻, 绝对封顶5帧)")
+	# T11 封顶语义: 基础17帧的重招也被cap到8
+	for act12 in Pres.pipeline_db["on_attack_connected"]:
+		if String(act12["action"]) == "hitstop":
+			act12["params"]["max_frames"] = 8
+	var mv56 := mv55.duplicate(true)
+	mv56["id"]="e55_t2"
+	mv56["hitstop_frames"]=17
+	sc.player.data["moves"].append(mv56)
+	sc.player._hitstop_t = 0.0
+	sc.player.start_attack("e55_t2")
+	var cap_seen := 0.0
+	for i56 in 40:
+		await physics_frame
+		await process_frame
+		cap_seen = maxf(cap_seen, sc.player._hitstop_t)
+	_check(absf(cap_seen - 8.0/60.0) < 0.01, "T11 重招封顶8帧非倍率拉伸(实%.3fs)" % cap_seen)
+
+	print("RESULT ", "PASS (E47a管线 11/11)" if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)

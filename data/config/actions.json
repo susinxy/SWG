@@ -61,13 +61,14 @@
   },
   "hitstop": {
    "kind": "instant",
-   "desc": "打击顿帧(时长=招式帧×scale)",
+   "desc": "打击顿帧(命中定格): 定格时长=clamp(招式基础帧, 0, max_frames)/60秒——max_frames是绝对上限(业界GameInstance语义), 不是倍率(倍率=整体慢动作反模式)",
    "params": {
-    "scale": {
+    "max_frames": {
      "type": "num",
      "min": 0,
-     "max": 3,
-     "default": 1
+     "max": 12,
+     "default": 8,
+     "note": "定格帧数上限: 轻招按自身基础(3-5帧), 重招封顶8帧; 0=全关, 12=极重"
     }
    },
    "needs": [

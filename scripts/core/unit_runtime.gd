@@ -902,10 +902,9 @@ func _try_hits() -> void:
 				elem = weapon_element  # W2: 武器五行覆盖招式五行(装备喂飘字图标链, 主人12-02)
 			kb_pool = node.take_hit(dmg, pd, Vector2(d3.x, d3.z), kb_pool, elem)  # E39.2: 招式五行入结算
 			var hs := float(m.get("hitstop_frames", 0)) / 60.0
-			Pres.trigger(null, "on_attack_connected", {"attacker": self, "frames": hs})  # E47a: 顿帧scale进表
+			Pres.trigger(null, "on_attack_connected", {"attacker": self, "victim": node, "frames": hs})  # E55: 双向定格显式入ctx
 			if hs > 0.0:
-				pass  # E47a: 赋值移交hitstop动作(pres_hitstop)
-				node._hitstop_t = hs
+				pass  # E55: 目标定格由hitstop动作victim承担
 			if String(m.get("type", "")) == "attack":
 				inner = minf(inner_max, inner + float(m.get("refund_inner", 8)))
 			hit_landed.emit(node, dmg)
