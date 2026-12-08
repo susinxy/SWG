@@ -2,7 +2,7 @@ extends SceneTree
 # E53.1(v292自纠立闸): 玩家自己的受击反馈面——F9老案的闸化。
 # 教训入档: 上一版F9错植纯数学闸且从未跑完(编译坏=假装有闸), 本闸独立成文件+跑完验exit。
 var fails := 0
-func _ck(ok: bool, msg: String) -> void:
+func _check(ok: bool, msg: String) -> void:
 	print(("OK " if ok else "FAIL ") + msg)
 	if not ok:
 		fails += 1
