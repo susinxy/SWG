@@ -78,7 +78,8 @@
      "anim": "attack_b"
     }
    ],
-   "element": "metal"
+   "element": "metal",
+   "hitstop_frames": 4
   },
   {
    "id": "jian_ci",
@@ -101,7 +102,8 @@
     "anchor": "weapon"
    },
    "category": "刺",
-   "element": "metal"
+   "element": "metal",
+   "hitstop_frames": 3
   },
   {
    "id": "jian_pi",
@@ -122,7 +124,8 @@
     "anchor": "weapon"
    },
    "category": "重劈",
-   "element": "metal"
+   "element": "metal",
+   "hitstop_frames": 5
   },
   {
    "id": "yiwei",
@@ -154,7 +157,8 @@
     "cooldown_s": 1.2
    },
    "knockback": 260,
-   "element": "metal"
+   "element": "metal",
+   "hitstop_frames": 4
   },
   {
    "id": "shenling",
@@ -177,7 +181,8 @@
     "cooldown_s": 1.5
    },
    "knockback": 40,
-   "element": "metal"
+   "element": "metal",
+   "hitstop_frames": 4
   }
  ],
  "poise_on_break": {

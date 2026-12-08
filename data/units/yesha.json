@@ -84,7 +84,8 @@
      "anim": "attack_c"
     }
    ],
-   "element": "fire"
+   "element": "fire",
+   "hitstop_frames": 3
   }
  ],
  "ai": {

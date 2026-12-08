@@ -38,7 +38,8 @@
    },
    "cancels_into": [
     "shenling"
-   ]
+   ],
+   "hitstop_frames": 3
   },
   {
    "id": "shenling",
@@ -57,7 +58,8 @@
    "cost": {
     "inner": 25,
     "cooldown_s": 3.5
-   }
+   },
+   "hitstop_frames": 3
   }
  ],
  "ai": {},

@@ -87,6 +87,26 @@ func _initialize():
 		if not FileAccess.get_file_as_string("res://scripts/core/unit_runtime.gd").contains("wuxing_status.json"):
 			print("FAIL 表检: wuxing_status.json 无消费者")
 			fails += 1
+	# E50.2(主人"hitstop没区别"案): 参数必须有供给方——管线动作依赖的表字段, 全表至少有一处非零供给(链路通但弹药空=白调)
+	var pres_chk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/presentation.json"))
+	var need_ammo := false
+	for evx in pres_chk["pipeline"]:
+		for actx in pres_chk["pipeline"][evx]:
+			if String(actx.get("action", "")) == "hitstop" and bool(actx.get("enabled", true)):
+				need_ammo = true
+	if need_ammo:
+		var ammo := 0
+		var uf := DirAccess.open("res://data/units")
+		for uf0 in uf.get_files():
+			if not uf0.ends_with(".json"):
+				continue
+			var ud: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/units/" + uf0))
+			for m0x in ud.get("moves", []):
+				if m0x is Dictionary and float(m0x.get("hitstop_frames", 0)) > 0.0:
+					ammo += 1
+		if ammo == 0:
+			print("FAIL 表检: hitstop已启用但无任何招式供给hitstop_frames>0(管线有路无弹药)")
+			fails += 1
 	# E48a目录执法: bind_to类型必须入册且已实现; 状态名值域照旧绳结检查
 	var cat: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/entity_catalog.json"))
 	var pd0: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/presentation.json"))

@@ -61,7 +61,8 @@
      "anim": "attack_g"
     }
    ],
-   "element": "earth"
+   "element": "earth",
+   "hitstop_frames": 3
   },
   {
    "id": "club_h",
@@ -85,7 +86,8 @@
     "cooldown_s": 4.0
    },
    "category": "重劈",
-   "element": "earth"
+   "element": "earth",
+   "hitstop_frames": 3
   }
  ],
  "ai": {

@@ -60,7 +60,8 @@
      "anim": "attack_c"
     }
    ],
-   "element": "wood"
+   "element": "wood",
+   "hitstop_frames": 3
   },
   {
    "id": "smash_h",
@@ -84,7 +85,8 @@
     "cooldown_s": 2.5
    },
    "category": "重劈",
-   "element": "wood"
+   "element": "wood",
+   "hitstop_frames": 3
   }
  ],
  "ai": {
