@@ -123,5 +123,16 @@ func _initialize():
 	if dummy.state != dummy.DEAD:
 		print("FAIL 打不死")
 		fail += 1
+	# F9 E53(主人12-08真机逮住): 玩家轻受击必须播受击动画(HITLIGHT动画映射回归锁)
+	var plr = sc.player
+	plr.state = plr.IDLE
+	plr.take_hit(5.0, 0.0, Vector2(1, 0), 0.0, "none")  # 零击退=落HITLIGHT(玩家抗击高, 常态)
+	await physics_frame
+	await process_frame
+	if plr.state == plr.HITLIGHT and String(plr._anim_now) == "hit":
+		print("OK F9 轻受击=HITLIGHT+hit动画(不再idle装没事)")
+	else:
+		print("FAIL F9 轻受击动画缺失 state=", plr.state, " anim=", plr._anim_now)
+		fail += 1
 	print("SMOKE_FEEDBACK ", "PASS" if fail == 0 else "FAIL(%d)" % fail)
 	quit(0 if fail == 0 else 1)

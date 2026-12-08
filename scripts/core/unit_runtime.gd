@@ -603,6 +603,7 @@ func step(delta: float, in_tree: bool) -> void:
 		DEAD: _set_anim("dead")
 		KNOCKDOWN: _set_anim("dead")
 		STAGGER: _set_anim("hit")
+		HITLIGHT: _set_anim("hit")  # E53(主人12-08真机逮住): 轻受击态动画映射缺席→落default idle=挨打没反应; 玩家高抗击常停此态=最明显
 		ATTACK:
 			var sa := ""
 			if chain_active and runner != null and _flash_t <= 0.0:
