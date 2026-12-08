@@ -60,6 +60,8 @@ var _knocked := false
 var _hitstop_t := 0.0
 var _flash_t := 0.0  # E2"叠加表现"补全(11-17主人抓洞): 受击闪光不依赖状态, 出招中挨打也闪
 var _flash_dur := 0.12  # E48.1(主人"改闪白没差别"案之二): 强度归一化分母必须=本次表值(旧焊0.12=duration>0.12时前段全程饱和, 衰减曲线不吃表)
+var _flash_col := Color(1, 1, 1)  # E50(主人批B): 闪色进词典(默认纯白=业界hit flash语义; 旧粉红是名实不符)
+var _flash_mats: Array = []  # E50修2: 角色全部渲染材质缓存(glb多mesh节点, 只写body_mesh=半白)
 var textured_hit := false  # 真3D角色走emission脉冲闪, 方块人走albedo lerp
 var swing_hit_ids := {}
 var cooldowns := {}
@@ -155,9 +157,54 @@ func apply_status(key: String, dps: float, duration: float, nocleanse := false, 
 			stats.add_modifier("status:" + key, String(attr), "mult_total", float(mods[attr]) - 1.0, duration)
 
 # E47a: 表现管线动作的执行入口(动作=词典登记, 时长等参数全来自表)
-func pres_flash(dur: float) -> void:
+func _apply_flash_visual() -> void:
+	# E50修2(终验图: 只有头变白): glb角色有多个mesh节点(body_mesh只是其一)——闪要写遍visual_root全部材质
+	if _flash_mats.is_empty():
+		var rootn: Node = visual_root if visual_root != null else body_mesh
+		if rootn == null:
+			return
+		var stackf: Array = [rootn]
+		while not stackf.is_empty():
+			var ndf = stackf.pop_back()
+			stackf.append_array(ndf.get_children())
+			if ndf is MeshInstance3D and ndf.material_override != null and String(ndf.name) != "OLPX_" + String(ndf.name):
+				# 描边壳(名字OLPX前缀)闪时同步染白=剪影完整
+				_flash_mats.append(ndf.material_override)
+		if body_mesh != null and body_mesh.material_override != null and not _flash_mats.has(body_mesh.material_override):
+			_flash_mats.append(body_mesh.material_override)
+	var ms: Array = _flash_mats
+	for mi in ms:
+		_flash_one_mat(mi)
+
+func _flash_one_mat(m) -> void:
+	if m == null:
+		return
+	if m is StandardMaterial3D:
+		if _flash_t > 0.0:
+			var k: float = clampf(_flash_t / _flash_dur, 0.0, 1.0)
+			m.emission_enabled = true
+			m.emission = _flash_col * k * 2.2
+			# 贴图角色albedo是乘法器(1,1,1=原样): 向闪色推=提亮; 方块人从base_color混
+			if textured_hit:
+				m.albedo_color = Color(1, 1, 1).lerp(_flash_col, k * 0.5)
+			else:
+				m.albedo_color = base_color.lerp(_flash_col, k * 0.9)
+		else:
+			m.emission = Color(0, 0, 0)
+			if textured_hit:
+				m.albedo_color = Color(1, 1, 1)
+	elif m is ShaderMaterial:
+		if _flash_t > 0.0:
+			var kf: float = clampf(_flash_t / _flash_dur, 0.0, 1.0)
+			m.set_shader_parameter("hit_flash", kf * 0.92)
+			m.set_shader_parameter("hit_color", Vector3(_flash_col.r, _flash_col.g, _flash_col.b))
+		else:
+			m.set_shader_parameter("hit_flash", 0.0)
+
+func pres_flash(dur: float, col := Color(1, 1, 1)) -> void:
 	_flash_t = dur
 	_flash_dur = maxf(dur, 0.01)
+	_flash_col = col
 
 func pres_emit_number(dmg: float, kind: String, elem: String) -> void:
 	damage_number.emit(self, dmg, kind, elem)
@@ -666,6 +713,7 @@ func step(delta: float, in_tree: bool) -> void:
 
 func _visual(delta: float) -> void:
 	visuals.tick(delta)
+	_apply_flash_visual()  # E50(主人批B): 闪渲染独立末层——unit_visuals旧闪码埋在嵌套条件里从未执行(probe_mat2实锤emission恒0), 不再考古, 直写材质=最后覆盖层
 
 func _set_anim(state_key: String) -> void:
 	visuals.set_anim(state_key)

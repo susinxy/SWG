@@ -38,8 +38,9 @@ static func trigger(host, event: String, ctx: Dictionary) -> void:
 		match aname:
 			"flash":
 				var dur := float(p.get("duration", 0.12))
+				var ca: Array = p.get("color", [1.0, 1.0, 1.0])
 				if ctx.has("unit"):
-					ctx["unit"].pres_flash(dur)
+					ctx["unit"].pres_flash(dur, Color(float(ca[0]), float(ca[1]), float(ca[2])))
 			"float_number":
 				var skip := float(p.get("skip_if_dmg_below", 0.5))
 				if float(ctx.get("dmg", 0.0)) >= skip and ctx.has("unit"):

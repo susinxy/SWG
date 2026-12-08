@@ -47,13 +47,23 @@ func tick(delta: float) -> void:
 		# 叠加受击闪光(11-17洞①深层修复): 任何状态挨打都闪; 真3D=emission脉冲(保贴图), 方块人=albedo lerp
 		if m is StandardMaterial3D:
 			if u._flash_t > 0.0 and u.state != u.HITLIGHT:
+				# E50(主人批B): 白剪影闪——emission HDR×2.2+albedo向白双保险(旧粉红emission在色板管线下不可见=名实不符占位)
+				var k: float = u._flash_t / u._flash_dur
 				if u.textured_hit:
-					var k: float = u._flash_t / u._flash_dur  # E48.1: 归一化跟表
-					m.emission = Color(k * 0.95, k * 0.55, k * 0.55)
-				elif not u.textured_hit:
-					m.albedo_color = u.base_color.lerp(Color(1.0, 0.55, 0.55), u._flash_t / u._flash_dur * 0.7)
+					m.emission = u._flash_col * k * 2.2
+					m.albedo_color = u.base_color.lerp(u._flash_col, k * 0.9)
+				else:
+					m.albedo_color = u.base_color.lerp(u._flash_col, k * 0.9)
 			elif u.textured_hit and u.state != u.HITLIGHT:
 				m.emission = Color(0, 0, 0)
+		# E50(主人批B): 像素化ShaderMaterial受击白剪影闪(旧StandardMaterial3D分支对真资产是死码=名实两空)
+		elif m is ShaderMaterial:
+			if u._flash_t > 0.0:
+				var kf: float = clampf(u._flash_t / u._flash_dur, 0.0, 1.0)
+				m.set_shader_parameter("hit_flash", kf * 0.92)
+				m.set_shader_parameter("hit_color", Vector3(u._flash_col.r, u._flash_col.g, u._flash_col.b))
+			else:
+				m.set_shader_parameter("hit_flash", 0.0)
 		var swn: Node3D = u.swing_pivot
 		if swn != null and u.runner != null:
 			var ph: String = u.runner.phase if (u.state == u.ATTACK or u.state == u.MOBILITY) else ""

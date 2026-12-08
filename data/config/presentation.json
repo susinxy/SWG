@@ -1,15 +1,21 @@
 {
  "schema_version": 1,
  "id": "presentation",
- "note": "E47a表现管线表: 事件→动作清单(句子用词典词汇写)。表检执法: action必须在actions.json登记/参数在schema范围/bound禁duration。默认值=现有行为逐位等价(搬迁零行为改变, 冒烟全绿为证)。enabled=false=该表现注销, 逻辑零风险。",
+ "note": "E47a表现管线表 + E50.1(主人12-08拍板A): flash全注销——材质写白被渲染管线(sv×色板)吞没12轮未破, 受击反馈现有三柱(动画后仰/顿帧/飘字)承担; 词典登记保留, 美术资产期真贴图定色板时一行enabled=true复活。",
  "pipeline": {
   "on_hit": [
    {
     "action": "flash",
-    "enabled": true,
+    "enabled": false,
     "params": {
-     "duration": 0.12
-    }
+     "duration": 0.12,
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "retired_note": "E50.1杀: 管线吞白闪案归档, 美术期复活评估"
    },
    {
     "action": "float_number",
@@ -81,10 +87,11 @@
   "on_poise_break": [
    {
     "action": "flash",
-    "enabled": true,
+    "enabled": false,
     "params": {
      "duration": 0.25
-    }
+    },
+    "retired_note": "E50.1杀: 管线吞白闪案归档, 美术期复活评估"
    }
   ]
  },

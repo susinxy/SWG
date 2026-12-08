@@ -25,10 +25,11 @@ func _initialize():
 	foe.state = 0
 	foe.wuxing = "none"
 
-	# P2 表值生效: 改flash duration→受击闪白时长跟表
+	# P2 表值生效: 改flash duration→受击闪白时长跟表(E50.1: flash默认注销, 测时临时enabled)
 	for act in Pres.pipeline_db["on_hit"]:
 		if String(act["action"]) == "flash":
 			act["params"]["duration"] = 0.3
+			act["enabled"] = true
 	foe._flash_t = 0.0
 	foe.take_hit(10.0, 0.0, Vector2.ZERO, 0.0, "none")
 	_check(absf(foe._flash_t - 0.3) < 0.001, "P2 表改闪白0.3→实闪%.3f" % foe._flash_t)
