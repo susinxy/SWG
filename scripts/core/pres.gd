@@ -46,14 +46,13 @@ static func trigger(host, event: String, ctx: Dictionary) -> void:
 				if float(ctx.get("dmg", 0.0)) >= skip and ctx.has("unit"):
 					ctx["unit"].pres_emit_number(float(ctx["dmg"]), String(ctx.get("kind3", "normal")), String(ctx.get("elem", "none")))
 			"hitstop":
-				# E55(主人12-08"2.5倍=整体变慢"案): 绝对帧数封顶语义(业界GameInstance式), 弃倍率(倍率把定格拉长=慢动作)
-				var mf := float(p.get("max_frames", 8))
-				if ctx.has("attacker"):
-					var fr: float = minf(float(ctx.get("frames", 0.0)) * 60.0, mf) / 60.0
-					ctx["attacker"].pres_hitstop(fr)
-				if ctx.has("victim"):
-					var fr2: float = minf(float(ctx.get("frames", 0.0)) * 60.0, mf) / 60.0
-					ctx["victim"].pres_hitstop(fr2)
+				# E55.1(主人12-09定): 定格时长=招式设计值直取, 无运行时封顶("设了=生效", 暗刀废除); 防呆归表检明拦(>30帧=FAIL)
+				if bool(p.get("enabled", true)):
+					var fr: float = float(ctx.get("frames", 0.0))
+					if ctx.has("attacker"):
+						ctx["attacker"].pres_hitstop(fr)
+					if ctx.has("victim"):
+						ctx["victim"].pres_hitstop(fr)
 			"sfx":
 				pass  # 音频系统未接入: 词典登记预留, enabled=false永不执行到
 			"bind_effect":

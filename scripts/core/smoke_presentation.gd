@@ -127,7 +127,7 @@ func _initialize():
 		if foe55._hitstop_t > 0.0 and sc.player._hitstop_t > 0.0:
 			stop_both = true
 			break
-	_check(stop_both, "T10 命中双向定格(攻受同时冻, 绝对封顶5帧)")
+	_check(stop_both, "T10 命中双向定格(攻受同时冻5帧=招式设计值)")
 	# T11 封顶语义: 基础17帧的重招也被cap到8
 	for act12 in Pres.pipeline_db["on_attack_connected"]:
 		if String(act12["action"]) == "hitstop":
@@ -143,7 +143,7 @@ func _initialize():
 		await physics_frame
 		await process_frame
 		cap_seen = maxf(cap_seen, sc.player._hitstop_t)
-	_check(absf(cap_seen - 8.0/60.0) < 0.01, "T11 重招封顶8帧非倍率拉伸(实%.3fs)" % cap_seen)
+	_check(absf(cap_seen - 17.0/60.0) < 0.01, "T11(E55.1) 设17帧=实17帧, 无暗刀(实%.3fs)" % cap_seen)
 
 	print("RESULT ", "PASS (E47a管线 11/11)" if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)
