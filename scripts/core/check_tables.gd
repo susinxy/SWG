@@ -268,7 +268,44 @@ func _initialize():
 		print("FAIL 无主字段(表里写了没人读=空名承诺): ", orphans.keys())
 		fails += orphans.size()
 	print("TABLE_CHECK units=", ids.size(), " fails=", fails)
-	print("RESULT ", "PASS" if fails == 0 else "FAIL")
+	# E55.1防呆明拦(主人定"设了=生效"后的显式安全网): 招式顿帧>30帧=出厂FAIL(运行时不再暗调, 出厂前明拦)
+	var ufg := DirAccess.open("res://data/units")
+	for ufg0 in ufg.get_files():
+		if not String(ufg0).ends_with(".json"):
+			continue
+		var ud9 = JSON.parse_string(FileAccess.get_file_as_string("res://data/units/" + String(ufg0)))
+		if ud9 == null:
+			continue
+		for m9 in ud9.get("moves", []):
+			if m9 is Dictionary and float(m9.get("hitstop_frames", 0)) > 30.0:
+				print("FAIL 表检: ", ufg0, " 招式 ", m9.get("id"), " hitstop_frames=", m9.get("hitstop_frames"), " >30帧(定格>0.5秒=卡顿, 请改小)")
+				fails += 1
+
+	# E55.2(验货机逮住b_char案): art/资产全项目零引用=WARN点名(候选死资产, 出厂验货兜底)
+	var src_all := ""
+	for sf in ["scripts/core", "tools", "data"]:
+		var sd2 := DirAccess.open("res://" + sf)
+		if sd2 == null:
+			continue
+		for f2 in sd2.get_files():
+			if String(f2).ends_with(".gd") or String(f2).ends_with(".json"):
+				src_all += FileAccess.get_file_as_string("res://" + sf + "/" + String(f2))
+	var stack_a: Array = ["res://art"]
+	while not stack_a.is_empty():
+		var dirp := String(stack_a.pop_back())
+		var d2 := DirAccess.open(dirp)
+		if d2 == null:
+			continue
+		for f3 in d2.get_files():
+			if String(f3).ends_with(".import") or String(f3).ends_with(".uid"):
+				continue
+			var base := (dirp + "/" + String(f3)).trim_prefix("res://")
+			if (String(f3).ends_with(".png") or String(f3).ends_with(".glb")) and not src_all.contains(base):
+				print("WARN 表检: 零引用资产 ", base)
+		for sub in d2.get_directories():
+			stack_a.append(dirp + "/" + String(sub))
+
+		print("RESULT ", "PASS" if fails == 0 else "FAIL")
 	quit(0 if fails == 0 else 1)
 
 func _collect_keys(v: Variant, keys: Dictionary) -> void:
