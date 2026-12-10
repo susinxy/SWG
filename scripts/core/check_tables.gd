@@ -137,7 +137,10 @@ func _initialize():
 			if String(act2.get("action", "")) == "bind_effect":
 				var bt := String(act2.get("bind_to", ""))
 				if ":" in bt:
-					bt = bt.get_slice(":", 1)  # E48a: 剥类型前缀再查状态名
+					var btype := bt.get_slice(":", 0)
+					if btype != "状态":
+						continue  # E48b: 非状态实体(装备槽等)的绳结由目录册执法, 不查状态名表
+					bt = bt.get_slice(":", 1)
 				if not ws_keys.has(bt):
 					print("FAIL 表检: bind_to '", bt, "' 在wuxing_status.json无此状态名(绳结断链)")
 					fails += 1
