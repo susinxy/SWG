@@ -1,0 +1,144 @@
+{
+ "schema_version": 1,
+ "id": "input_map",
+ "note": "E57输入映射表(主人12-09定'键位不能硬编码'): 动作→键位唯一真源。业务代码只说动作名(IM.*), 物理键由本表回答; HUD操作说明行从本表自动生成(label+key列)。表检执法: 代码裸写KEY_*/MOUSE_BUTTON_*=FAIL(IM内部除外); 表内动作须有代码消费。interact=主人12-09裁定左键未来交互位(选择/拾取/交付选项), 暂空转。",
+ "actions": {
+  "move_attack": {
+   "mouse": "right",
+   "label": "右键",
+   "desc": "移动/攻击(点敌=攻, 按住=持续追击)"
+  },
+  "interact": {
+   "mouse": "left",
+   "label": "左键",
+   "desc": "交互(规划: 选中/拾取/走近弹选项)",
+   "status": "planned",
+   "status_note": "主人12-09裁定左键未来交互(选择/拾取/交付选项), 接线随E56/W3"
+  },
+  "mobility_1": {
+   "key": "Q",
+   "label": "Q",
+   "desc": "轻功·一苇渡江(按住选向松手释放)"
+  },
+  "mobility_2": {
+   "key": "E",
+   "label": "E",
+   "desc": "轻功·蛇灵游身"
+  },
+  "mobility_3": {
+   "key": "R",
+   "label": "R",
+   "desc": "轻功·梯云纵(预留槽)",
+   "status": "planned",
+   "status_note": "梯云纵功法未做(功法表2-5槽位保留不填, E12同口径)"
+  },
+  "panel_char": {
+   "key": "TAB",
+   "label": "Tab",
+   "desc": "角色面板(开/关)"
+  },
+  "equip_slot": {
+   "key": "@num",
+   "label": "1-8",
+   "desc": "背包前8件快速穿戴",
+   "family": "number"
+  },
+  "sparring": {
+   "key": "T",
+   "label": "T",
+   "desc": "切磋模式开关"
+  },
+  "mobility_qte": {
+   "key": "SPACE",
+   "label": "空格",
+   "desc": "轻功拦截QTE"
+  },
+  "debug_panel": {
+   "key": "P",
+   "label": "P",
+   "desc": "调试面板",
+   "hide_hud": true
+  },
+  "settings": {
+   "key": "F2",
+   "label": "F2",
+   "desc": "设置页",
+   "hide_hud": true
+  },
+  "perf": {
+   "key": "F5",
+   "label": "F5",
+   "desc": "性能浮窗",
+   "hide_hud": true
+  },
+  "light_stage": {
+   "key": "F8",
+   "label": "F8",
+   "desc": "光影档切换",
+   "hide_hud": true
+  },
+  "fullscreen": {
+   "key": "F11",
+   "label": "F11",
+   "desc": "全屏切换"
+  },
+  "move_up": {
+   "key": "W",
+   "label": "W",
+   "desc": "WASD移动并存(D6定案)"
+  },
+  "move_left": {
+   "key": "A",
+   "label": "A",
+   "desc": "WASD"
+  },
+  "move_down": {
+   "key": "S",
+   "label": "S",
+   "desc": "WASD"
+  },
+  "move_right": {
+   "key": "D",
+   "label": "D",
+   "desc": "WASD"
+  },
+  "debug_diag": {
+   "key": "F12",
+   "label": "F12",
+   "desc": "诊断E三档循环",
+   "hide_hud": true
+  },
+  "debug_compare": {
+   "key": "F4",
+   "label": "F4",
+   "desc": "双渲染器对比实例",
+   "hide_hud": true
+  },
+  "debug_wall": {
+   "key": "F10",
+   "ctrl": true,
+   "label": "CTRL+F10",
+   "desc": "墙面光照报告",
+   "hide_hud": true
+  },
+  "debug_mask": {
+   "key": "F10",
+   "mouse_hold": "left",
+   "label": "F10+左键",
+   "desc": "遮罩落盘",
+   "hide_hud": true
+  },
+  "debug_dump": {
+   "key": "F10",
+   "label": "F10",
+   "desc": "实机取证截图"
+  },
+  "fullscreen_combo": {
+   "key": "F11",
+   "mouse_hold": "right",
+   "label": "F11+右键",
+   "desc": "(保留位)",
+   "hide_hud": true
+  }
+ }
+}

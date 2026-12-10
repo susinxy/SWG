@@ -18,7 +18,7 @@ func setup(h) -> void:
 
 func _input(ev: InputEvent) -> void:
 	# E47(主人③"再按Tab关不掉"): 面板打开后焦点在按钮上, Tab被"焦点导航"吃掉到不了unhandled——改_input(先于GUI消费)+吞掉事件; 按钮同步关focus
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_TAB:
+	if IM.ev_key(ev, "panel_char"):
 		toggle()
 		get_viewport().set_input_as_handled()
 

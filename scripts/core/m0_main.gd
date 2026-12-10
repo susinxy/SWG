@@ -1794,6 +1794,19 @@ func _set_cursor(hand: bool) -> void:
 		Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
 
 func _physics_process(delta: float) -> void:
+	# E57(D6定案补全): WASD并存移动——镜头锁定正交(A3), 屏幕向=世界向固定映射; 按住期间持续刷移动令
+	if not _demo:
+		var wv := Vector2.ZERO
+		if IM.held("move_up"):
+			wv.y -= 1.0
+		if IM.held("move_down"):
+			wv.y += 1.0
+		if IM.held("move_left"):
+			wv.x -= 1.0
+		if IM.held("move_right"):
+			wv.x += 1.0
+		if wv != Vector2.ZERO and player.state != player.DEAD:
+			player.move_to(player.global_position + Vector3(wv.x, 0, wv.y) * 3.0, "wasd")
 	_perf_tick()  # E37c: 帧时采样
 	var st28: Dictionary = style_cfg()
 	# E13 配方§4: 光源逐帧抖动(隔离区实测: 成本极低观感收益大)
@@ -1810,7 +1823,7 @@ func _physics_process(delta: float) -> void:
 	if OS.get_environment("DEMO") == "" and legend_label == null:
 		legend_label = Label.new()
 		_ui(legend_label)
-		legend_label.text = "右键=移动/攻击(按住持续追击)   Q/E=轻功(按住预览 松手出发)\n空格=被击落瞬间续飞   T=切磋开关   F8=光影档   F2=设置   F10=实机截图   F11=全屏   F5=性能浮窗"
+		legend_label.text = "  ".join(IM.hud_lines())  # E57: 说明行从input_map自动生成, 文字与键位永不分家
 		legend_label.position = Vector2(12, 10)
 		legend_label.modulate = Color(1, 1, 1, 0.72)
 		add_child(legend_label)
@@ -1833,9 +1846,9 @@ func _physics_process(delta: float) -> void:
 		_mob_in = false
 	# 轻功瞄准制: 按住Q/E=预览实时跟鼠标, 松手=沿预览释放; 预览与出手验证共用同一轨迹数学
 	if not _demo:
-		if Input.is_physical_key_pressed(KEY_Q):
+		if IM.held("mobility_1"):
 			_aiming = "yiwei"  # E54(主人12-08定): 瞄准=纯预览层, 零副作用——按下不打断移动(旧v14"停身选向"废除), 只有松手释放才接管身体
-		elif Input.is_physical_key_pressed(KEY_E):
+		elif IM.held("mobility_2"):
 			_aiming = "shenling"
 		elif _aiming != "":
 			var mp := ir.sv_mouse(_mouse_pos)
@@ -1998,11 +2011,11 @@ func _apply_light_stage() -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	# W2: 数字键1-8=穿背包第i件(主人定灰盒交互; 不用F功能键)
 	if ev is InputEventKey and ev.pressed and not ev.echo:
-		var kc := int(ev.physical_keycode)
-		if kc >= KEY_1 and kc <= KEY_8:
-			equip_mgr.equip_from_bag("equip", kc - KEY_1)  # E46: 键1-8=装备类页签前8件
+		var slot_i := IM.ev_number("equip_slot", ev, 8)
+		if slot_i >= 0:
+			equip_mgr.equip_from_bag("equip", slot_i)  # E57: 键位经input_map(equip_slot族)
 			return
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F12:
+	if IM.ev_key(ev, "debug_diag"):
 		# E35诊断轮(主人实机=唯一有病管线): F12循环三档, 主人走到发病位现场切换, 暗带在哪档回来=病在哪档
 		_diag_mode = (_diag_mode + 1) % 5
 		# 每档先回基线再施加自己的差异(防叠加污染)
@@ -2038,13 +2051,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_grade_mat.set_shader_parameter("palette_mode", 0)
 			_grade_mat.set_shader_parameter("outline_on", 0)
 			ir.show_feedback("诊断E: 关色板+关描边环 — 暗带回来=病在后处理")
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	if IM.ev_key(ev, "fullscreen_combo"):
 		pass
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F5:
+	if IM.ev_key(ev, "perf"):
 		if perf_panel != null:
 			perf_panel.visible = not perf_panel.visible
 			ir.show_feedback("性能浮窗: " + ("开" if perf_panel.visible else "关"))
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F4:
+	if IM.ev_key(ev, "debug_compare"):
 		# E35z16(主人v219追问F4): 对比模式——一键起/收另一渲染器第二实例(同场景表, 独立进程, 窗口并排看差异)
 		if _cmp_pid == -1:
 			var exe44 := OS.get_executable_path()
@@ -2058,7 +2071,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			OS.create_process("taskkill", PackedStringArray(["/pid", str(_cmp_pid), "/f"]))
 			_cmp_pid = -1
 			ir.show_feedback("对比实例已收起")
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10 and ev.ctrl_pressed:
+	if IM.ev_key(ev, "debug_wall"):
 		# E35z7(端盖案v211未愈+反向): 不再外部猜——引擎自报墙每个面: 世界法线/太阳dot/朝相机dot/最终色
 		var rep := ""
 		var sun_d37: Vector3 = -_sun_ref.global_transform.basis.z  # 光行进方向
@@ -2086,16 +2099,16 @@ func _unhandled_input(ev: InputEvent) -> void:
 		rf.store_string(rep)
 		rf.close()
 		ir.show_feedback("墙面光照报告已存(CTRL+F10)")
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if IM.ev_key(ev, "debug_mask"):
 		# E35z20g(条糊环案): 鼠标左键+F10=遮罩落盘maskdbg.png——主人实机遮罩直证(容器blob已证血条出遮罩, 需实机复核火区)
 		var mdbg: Image = _mask_sv.get_texture().get_image()
 		var mdir := OS.get_executable_path().get_base_dir().path_join("diagnostics")
 		DirAccess.make_dir_recursive_absolute(mdir)
 		mdbg.save_png(mdir + "/maskdbg.png")
 		ir.show_feedback("遮罩已存 maskdbg.png")
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F10:
+	if IM.ev_key(ev, "debug_dump"):
 		_dump_diag()
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F11:
+	if IM.ev_key(ev, "fullscreen"):
 		var fm := not (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fm else DisplayServer.WINDOW_MODE_WINDOWED)
 		var fs := {}
@@ -2106,9 +2119,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		wf.store_string(JSON.stringify(fs))
 	if _demo:
 		return
-	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_RIGHT:
-		_rmb_held = ev.pressed
-		if ev.pressed:
+	if IM.ev_mouse(ev, "move_attack"):
+		_rmb_held = (ev as InputEventMouseButton).pressed
+		if (ev as InputEventMouseButton).pressed:
 			var mpc := ir.sv_mouse(ev.position)
 			var o: Vector3 = cam.project_ray_origin(mpc)
 			var d: Vector3 = cam.project_ray_normal(mpc)
@@ -2125,14 +2138,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_mouse_pos = ev.position
 	if ev is InputEventMouseButton:
 		_mouse_pos = ev.position  # 点击同帧刷新(按住/瞄准路径共用最新指针位)
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F2:
+	if IM.ev_key(ev, "settings"):
 		if _settings_menu != null:
 			if _settings_menu.visible:
 				_settings_menu.close()
 			else:
 				_settings_menu.open()
 		return
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_F8 and not _demo:
+	if IM.ev_key(ev, "light_stage") and not _demo:
 		_light_stage = (_light_stage + 1) % 5
 		_apply_light_stage()
 		var sc8: Dictionary = load_settings()
@@ -2141,18 +2154,18 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if state_label != null:
 			state_label.text = "光影档: %s" % ["原3D", "像素·白天·投影影", "像素·夜景·篝火·投影影", "像素·白天·无投影影(对比)", "像素·夜景·无投影影(对比)"][_light_stage]
 		return
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_P:
+	if IM.ev_key(ev, "debug_panel"):
 		# E36: P键角色面板(成长/装备统一入口)
 		if char_panel != null:
 			char_panel.visible = not char_panel.visible
 			_refresh_panel()
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_T and not _demo:
+	if IM.ev_key(ev, "sparring") and not _demo:
 		_combat = not _combat
 		for u1 in sv.get_children():
 			if "is_ai" in u1 and u1.is_ai:
 				u1.ai_target = player if _combat else null
 		ir.show_feedback("切磋模式：敌人激活，全力进攻" if _combat else "切磋模式：敌人收回，站桩陪练")
-	if ev is InputEventKey and ev.pressed and ev.physical_keycode == KEY_SPACE:
+	if IM.ev_key(ev, "mobility_qte"):
 		player.respond("human")  # 雷③焊响: 轻功QTE续飞接空格(之前无任何按键能触发)
 
 func _load_scene(sid: String) -> void:

@@ -40,7 +40,7 @@ func _initialize():
 	u.respond("script")
 	_check(u.mob_qte_t <= 0.0, "T4a respond清除QTE窗")
 	var src := FileAccess.open("res://scripts/core/m0_main.gd", FileAccess.READ).get_as_text()
-	_check(src.contains("KEY_SPACE") and src.contains("respond(\"human\")"), "T4b 空格已接respond(源码消费)")
+	_check(src.contains('IM.ev_key(ev, "mobility_qte")') and src.contains("respond(\"human\")"), "T4b 空格经input_map接respond(E57后新形态)")
 	# T5 武器锚点(雷②)
 	var att = UR.new(); att.setup(pj)
 	var tgt = UR.new(); tgt.setup(sj); tgt.position = Vector3(0, 0, -1.3)
