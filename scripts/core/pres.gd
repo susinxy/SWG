@@ -90,45 +90,74 @@ static func on_status_event(host, unit, key: String, applied: bool) -> void:
 			var nd = bound_nodes[kkey]
 			bound_nodes.erase(kkey)
 			if is_instance_valid(nd):
-				var pol := String((pipeline_db.get("bound_defaults", {})).get("end_policy", "fade"))
-				if pol == "kill":
-					nd.queue_free()
-				else:
-					var fs := float(pipeline_db.get("bound_defaults", {}).get("fade_s", 0.2))
-					var twn: Tween = nd.create_tween()
-					twn.tween_property(nd, "modulate:a", 0.0, fs)
-					twn.tween_callback(nd.queue_free)
+				nd.visible = false
+				nd.queue_free()
+
+static func _mk_fire_orb(p: Dictionary) -> MeshInstance3D:
+	# E48b已证配方(单变量实验+修复验证图): MeshInstance3D+QuadMesh+unshaded billboard+scissor+no_depth_test
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	var dm := float(p.get("size_m", 0.35))
+	q.size = Vector2(dm, dm)
+	mi.mesh = q
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mt.alpha_scissor_threshold = 0.3
+	mt.no_depth_test = true  # buff光球永不被身体遮挡(59°俯视下深度遮挡=火苗案真凶)
+	var c: Array = p.get("color", [1, 0.5, 0.1])
+	var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	# E48b修2: 实心硬边圆(渐变alpha被scissor裁到剩5px核心=像素验收逮住); 像素画风全圆显示
+	for y in 24:
+		for x in 24:
+			var d: float = Vector2(x - 12, y - 12).length() / 12.0
+			var a: float = 1.0 if d < 0.82 else 0.0
+			img.set_pixel(x, y, Color(float(c[0]), float(c[1]), float(c[2]), a))
+	mt.albedo_texture = ImageTexture.create_from_image(img)
+	mi.material_override = mt
+	return mi
 
 static func _spawn_bound(unit, p: Dictionary) -> Node3D:
-	# 占位视觉: 脉冲光球billboard(美术槽asset填贴图即替换)
-	var sp := Sprite3D.new()
-	var asset := String(p.get("asset", ""))
-	var tex: Texture2D = null
-	if asset != "" and ResourceLoader.exists(asset):
-		tex = load(asset)
-	else:
-		# 程序化光点: 32x32 径向
-		var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-		for y in 32:
-			for x in 32:
-				var d: float = Vector2(x - 16, y - 16).length() / 16.0
-				var a2: float = clampf(1.0 - d, 0.0, 1.0)
-				img.set_pixel(x, y, Color(1, 1, 1, a2 * a2))
-		tex = ImageTexture.create_from_image(img)
-	sp.texture = tex
-	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sp.shaded = false  # Sprite3D无unshaded属性(Godot4: shaded=false即不受光)
-	var c: Array = p.get("color", [1, 0.5, 0.1])
-	sp.modulate = Color(float(c[0]), float(c[1]), float(c[2]))  # Sprite3D用modulate(无albedo_color)
-	var sz := float(p.get("size", 0.16))
-	sp.scale = Vector3(sz, sz, sz)
-	sp.position = Vector3(0.25, 1.35, 0)
-	sp.set_meta("pulse_hz", float(p.get("pulse_hz", 3.0)))
-	sp.set_meta("base_scale", sz)
+	var sp := _mk_fire_orb(p)
 	unit.add_child(sp)
+	sp.position = Vector3(0.3, 1.9, 0)  # 头顶暴露位(名牌旁)
+	sp.set_meta("pulse_hz", float(p.get("pulse_hz", 3.0)))
+	sp.set_meta("base_scale", 1.0)
 	return sp
 
-# 每帧脉冲(由m0 tick调用): "正在"的呼吸感
+static func on_equip_event(host, unit, slot: String, item_id: String, on: bool) -> void:
+	ensure_loaded()
+	var it: Dictionary = EquipDB.item(item_id)
+	var elem := String(it.get("element", "none"))
+	var kkey := "装备槽:" + slot + "|" + str(unit.get_instance_id())
+	if on:
+		for act in acts_for("on_equip_applied"):
+			if String(act.get("bind_to", "")) != "装备槽:" + slot:
+				continue
+			var when: Dictionary = act.get("when", {})
+			if when.has("element") and String(when["element"]) != elem:
+				continue  # 条件过滤: 非火剑不点火
+			if bound_nodes.has(kkey):
+				continue
+			bound_nodes[kkey] = _spawn_bound_at(unit, act.get("params", {}))
+	else:
+		if bound_nodes.has(kkey):
+			var nd = bound_nodes[kkey]
+			bound_nodes.erase(kkey)
+			if is_instance_valid(nd):
+				nd.visible = false  # 3D mesh无modulate, 灰盒期直接隐藏退出(scissor材质淡出需transparency=alpha改造, 美术期做)
+				nd.queue_free()
+
+static func _spawn_bound_at(unit, p: Dictionary) -> Node3D:
+	# 装备绑定光球: 挂角色头顶侧(已证可见位)
+	var sp := _mk_fire_orb(p)
+	unit.add_child(sp)
+	sp.position = Vector3(0.42, 1.75, 0)
+	sp.set_meta("pulse_hz", float(p.get("pulse_hz", 3.0)))
+	sp.set_meta("base_scale", 1.0)
+	return sp
+
 static func tick(delta: float, t_now: float) -> void:
 	for kkey in bound_nodes:
 		var nd = bound_nodes[kkey]

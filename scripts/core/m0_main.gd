@@ -309,6 +309,7 @@ func _ready() -> void:
 	equip_mgr.name = "EquipMgr"
 	add_child(equip_mgr)
 	equip_mgr.setup(self)
+	equip_mgr.equip_changed.connect(func(sl, iid, on): Pres.on_equip_event(self, player, sl, iid, on))  # E48b: 装备槽实体生死→绑定视觉(已证载体)
 	drop_rng.seed = 42  # W2: 默认可复现; 实机手感期后改randize
 	player.leveled.connect(_on_player_leveled)  # E36: 升级弹窗
 	dummy = _make_unit(UD, "res://data/units/muzhuang.json", Color(0.62, 0.42, 0.22), dd)

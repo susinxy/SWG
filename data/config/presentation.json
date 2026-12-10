@@ -55,7 +55,8 @@
       0.1
      ],
      "pulse_hz": 4.0,
-     "size": 0.16
+     "size": 0.16,
+     "size_m": 0.35
     }
    },
    {
@@ -69,7 +70,8 @@
       0.35
      ],
      "pulse_hz": 2.0,
-     "size": 0.14
+     "size": 0.14,
+     "size_m": 0.35
     }
    }
   ],
@@ -93,7 +95,27 @@
     },
     "retired_note": "E50.1杀: 管线吞白闪案归档, 美术期复活评估"
    }
-  ]
+  ],
+  "on_equip_applied": [
+   {
+    "action": "bind_effect",
+    "bind_to": "装备槽:weapon",
+    "when": {
+     "element": "fire"
+    },
+    "params": {
+     "asset": "",
+     "color": [
+      1.0,
+      0.42,
+      0.1
+     ],
+     "pulse_hz": 5.0,
+     "size_m": 0.3
+    }
+   }
+  ],
+  "on_equip_removed": []
  },
  "bound_defaults": {
   "end_policy": "fade",

@@ -1,5 +1,6 @@
 class_name EquipMgr
 extends Node
+signal equip_changed(slot: String, item_id: String, on: bool)  # E48b装备槽实体化: 穿上=born/卸下=换走died, 生死必须广播
 # W2装备管理(主人12-02定: 5槽/地上留存拾取/更优自动穿/键1-8换装)。
 # 装备效果=E37修改器栈带来源标签("equip:<id>")——穿加脱减精确对账, 天然防幽灵加成。
 # 灰盒段: 无背包UI(数据先行), 拾取=碰触(主人"走过去捡"的字面实现)。
@@ -142,6 +143,7 @@ func _equip_internal(item_id: String) -> void:
 	if cur != "":
 		_unequip_slot(slot)
 	equipped[slot] = item_id
+	equip_changed.emit(slot, item_id, true)  # E48b: 装备槽实体born
 	for m in it["modifiers"]:
 		host.player.stats.add_modifier("equip:" + item_id, String(m["stat"]), String(m["op"]), float(m["value"]))
 	if slot == "weapon":
@@ -151,6 +153,7 @@ func _unequip_slot(slot: String) -> void:
 	var cur := String(equipped.get(slot, ""))
 	if cur == "":
 		return
+	equip_changed.emit(slot, cur, false)  # E48b: 装备槽实体died
 	host.player.stats.remove_modifiers_by_src("equip:" + cur)
 	equipped[slot] = ""
 	if slot == "weapon":

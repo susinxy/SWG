@@ -12,8 +12,8 @@
    "context": "unit, status_key"
   },
   "装备槽": {
-   "impl": "planned(E48b)",
-   "signal": "TODO: equip_changed",
+   "impl": "implemented",
+   "signal": "equip_mgr.equip_changed",
    "born": "穿上(equip_from_bag/_equip_internal)",
    "died": "卸下/换走",
    "name_source": "equip_rules.json slots",
