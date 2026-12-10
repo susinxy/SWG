@@ -354,7 +354,7 @@ func _build_schema_tabs() -> void:
 		var init_path := String(dom["table"])
 		if dom.has("subtables"):
 			init_path = init_path + String(dom["subtables"][0]) + ".json"  # E44修: 子表域初始加载首表(此前拿目录当文件读=页签全0)
-		var st := {"data": {}, "res_path": init_path, "label": String(dom["label"]), "dom": dom}
+		var st := {"data": {}, "res_path": init_path, "label": String(dom["label"]), "dom": dom, "mode": String(dom.get("mode", "fields"))}
 		schema_tables.append(st)
 		var tab := HBoxContainer.new()
 		tab.name = String(dom["label"])
@@ -377,13 +377,17 @@ func _build_schema_tabs() -> void:
 				_reload_schema_domain(di))
 			col.add_child(dd)
 		col.add_child(_hdr("字段"))
-		for fld in dom["fields"]:
-			var fpath := String(fld["path"])
-			match String(fld["type"]):
-				"num":
-					_num(col, ti, fpath, String(fld["label"]), float(fld["min"]), float(fld["max"]), float(fld["step"]), String(fld.get("hint", "")))
-				"color":
-					_color(col, ti, fpath, String(fld["label"]), String(fld.get("hint", "")))
+		if String(dom.get("mode", "fields")) == "pipeline":
+			# E47c: 管线域=从actions.json词典自动生成控件(一本词典四方消费实证: 控件即schema)
+			_build_pipeline_fields(col, ti)
+		else:
+			for fld in dom["fields"]:
+				var fpath := String(fld["path"])
+				match String(fld["type"]):
+					"num":
+						_num(col, ti, fpath, String(fld["label"]), float(fld["min"]), float(fld["max"]), float(fld["step"]), String(fld.get("hint", "")))
+					"color":
+						_color(col, ti, fpath, String(fld["label"]), String(fld.get("hint", "")))
 		var btnr := HBoxContainer.new()
 		col.add_child(btnr)
 		var sv := Button.new()
@@ -404,6 +408,69 @@ func _build_schema_tabs() -> void:
 		schema_tab_nodes.append({"col": col, "stage": stage, "dom_i": di})
 		di += 1
 
+func _build_pipeline_fields(col: Node, ti: int) -> void:
+	# 词典路径从schema顶层读
+	var dict_path := "res://data/config/actions.json"
+	if schema is Dictionary and schema.has("action_dict"):
+		dict_path = String(schema["action_dict"])
+	var dj: Variant = TableIO.load_json(dict_path)
+	if dj == null:
+		col.add_child(_hdr("!! 动作词典读不到"))
+		return
+	var pl: Dictionary = schema_tables[ti - 3]["data"].get("pipeline", {})
+	for ev in pl:
+		col.add_child(_sub(String(ev)))
+		for act in pl[ev]:
+			var an := String(act.get("action", ""))
+			var spec: Dictionary = (dj["actions"] as Dictionary).get(an, {})
+			if spec.is_empty():
+				col.add_child(_hdr("!! 未登记动作 " + an))
+				continue
+			# enabled开关
+			var row := HBoxContainer.new()
+			col.add_child(row)
+			var lab := Label.new(); lab.text = String(spec.get("desc", an)).substr(0, min(18, String(spec.get("desc", an)).length())); lab.custom_minimum_size = Vector2(110, 0); row.add_child(lab)
+			var tog := CheckBox.new(); tog.name = "S%d_CB_%s__%s__enabled" % [ti, String(ev), an]
+			tog.button_pressed = bool(act.get("enabled", true))
+			tog.tooltip_text = "%s.%s.enabled" % [ev, an]
+			var evn := String(ev); var an2 := an
+			tog.toggled.connect(func(on: bool):
+				var a2 = schema_tables[ti - 3]["data"]["pipeline"][evn]
+				for act2 in a2:
+					if String(act2.get("action", "")) == an2:
+						act2["enabled"] = on)
+			row.add_child(tog)
+			# 参数滑条(从词典schema长出来)
+			for pk in spec.get("params", {}):
+				var pspec: Dictionary = (spec["params"] as Dictionary)[pk]
+				if String(pspec.get("type", "")) != "num":
+					continue
+				var row2 := HBoxContainer.new()
+				col.add_child(row2)
+				var lab2 := Label.new(); lab2.text = "  " + String(pspec.get("note", pk)); lab2.custom_minimum_size = Vector2(110, 0); row2.add_child(lab2)
+				var sl := HSlider.new(); sl.min_value = float(pspec["min"]); sl.max_value = float(pspec["max"]); sl.step = float(pspec.get("step", 0.05))
+				sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				sl.name = "S%d_SL_%s__%s__%s" % [ti, String(ev), an, String(pk)]
+				row2.add_child(sl)
+				var sp := SpinBox.new(); sp.min_value = float(pspec["min"]); sp.max_value = float(pspec["max"]); sp.step = float(pspec.get("step", 0.05))
+				sp.name = "S%d_SP_%s__%s__%s" % [ti, String(ev), an, String(pk)]
+				row2.add_child(sp)
+				var evn3 := String(ev); var an3 := an; var pk3 := String(pk)
+				sl.value_changed.connect(func(v: float):
+					sp.value = v
+					for act3 in schema_tables[ti - 3]["data"]["pipeline"][evn3]:
+						if String(act3.get("action", "")) == an3:
+							if not act3.has("params"):
+								act3["params"] = {}
+							act3["params"][pk3] = v)
+				sp.value_changed.connect(func(v: float):
+					sl.value = v
+					for act3 in schema_tables[ti - 3]["data"]["pipeline"][evn3]:
+						if String(act3.get("action", "")) == an3:
+							if not act3.has("params"):
+								act3["params"] = {}
+							act3["params"][pk3] = v)
+
 func _find_tabcontainer(n: Node) -> TabContainer:
 	if n is TabContainer:
 		return n
@@ -417,8 +484,20 @@ func _reload_schema_domain(di: int) -> void:
 	var st: Dictionary = schema_tables[di]
 	var v = TableIO.load_json(String(st["res_path"]))
 	st["data"] = v if v is Dictionary else {}
+	if String(st.get("mode", "")) == "pipeline":
+		# 管线域控件是动态生成(依赖载入数据): 载入后重建该页签, 静态域走回填
+		_rebuild_pipeline_tab(di)
 	_refresh_all_controls()
 	_refresh_schema_preview(di)
+
+func _rebuild_pipeline_tab(di: int) -> void:
+	var tn: Dictionary = schema_tab_nodes[di]
+	var col: VBoxContainer = tn["col"]
+	for c in col.get_children():
+		c.queue_free()
+	var ti: int = 3 + di
+	col.add_child(_hdr("字段"))
+	_build_pipeline_fields(col, ti)
 
 func _refresh_schema_preview(di: int) -> void:
 	var tn: Dictionary = schema_tab_nodes[di]
@@ -632,8 +711,8 @@ func _fill_one(n: Node) -> void:
 	var nm := String(n.name)
 	var ti := 0
 	var prefix := ""
-	if nm.begins_with("S3_") or nm.begins_with("S4_") or nm.begins_with("S5_") or nm.begins_with("S6_") or nm.begins_with("S7_"):
-		ti = int(nm.substr(1, 1)); prefix = "S%d_" % ti
+	if nm.length() >= 3 and nm[0] == "S" and nm[2] == "_" and nm[1].is_valid_int() and int(nm[1]) >= 3:
+		ti = int(nm[1]); prefix = "S%d_" % ti
 	elif nm.begins_with("U2_"):
 		ti = 1; prefix = "U2_"
 	elif nm.begins_with("U3_"):
@@ -643,8 +722,25 @@ func _fill_one(n: Node) -> void:
 		if not (kind.begins_with("SL_") or kind.begins_with("SP_") or kind.begins_with("CP_") or kind.begins_with("TX_")):
 			return
 		var path := kind.substr(3).replace("__", "/")
+		if kind.begins_with("CB_"):
+			# 管线域开关回填: CB_{ev}__{act}_enabled
+			var rest := kind.substr(3)
+			var parts := rest.split("__")
+			if parts.size() == 2:
+				var pipe: Array = schema_tables[ti - 3]["data"].get("pipeline", {}).get(parts[0], [])
+				for act9 in pipe:
+					if String(act9.get("action", "")) == parts[1].replace("__", "/"):
+						n.button_pressed = bool(act9.get("enabled", true))
+			return
 		if kind.begins_with("SL_") or kind.begins_with("SP_"):
 			var v2 = _pick(ti, path)
+			if v2 == null and String(schema_tables[ti - 3].get("mode", "")) == "pipeline":
+				# 管线参数回填: path=ev__act__param
+				var pp := path.split("__")
+				if pp.size() == 3:
+					for act10 in schema_tables[ti - 3]["data"].get("pipeline", {}).get(pp[0], []):
+						if String(act10.get("action", "")) == pp[1]:
+							v2 = act10.get("params", {}).get(pp[2], null)
 			if v2 != null and (v2 is float or v2 is int):
 				n.value = float(v2)
 		elif kind.begins_with("CP_"):

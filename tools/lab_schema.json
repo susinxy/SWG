@@ -348,6 +348,15 @@
      "hint": "属性乘数(0.8=该属性-20%)"
     }
    ]
+  },
+  {
+   "id": "presentation",
+   "label": "表现管线",
+   "table": "res://data/config/presentation.json",
+   "preview": "card",
+   "mode": "pipeline",
+   "fields": []
   }
- ]
+ ],
+ "action_dict": "res://data/config/actions.json"
 }
