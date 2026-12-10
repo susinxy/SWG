@@ -76,18 +76,20 @@ func _initialize() -> void:
 	if grid_btn == null:
 		_check(false, "T10 背包网格件按钮未生成(图标占位首字)")
 	else:
+		# E48b修: T10c挪至点击前(件在包引用活; 穿后网格重建旧引用释放=静默中断真凶)
+		_check(grid_btn.tooltip_text != "" and grid_btn.tooltip_text.contains("["), "T10c 悬停对比tooltip在位(件在包时测)")
 		grid_btn.pressed.emit()
 		await process_frame
 		var atk_after: float = sc.player.stats.get_final("attack")
 		_check(absf(atk_after - atk_before * 1.3) < 0.01, "T10 点网格离火刀→attack×1.3 (%.3f→%.3f)" % [atk_before, atk_after])
 		_check(em.bag["equip"].is_empty(), "T10b 穿后格位消耗")
-		_check(grid_btn.tooltip_text != "" and grid_btn.tooltip_text.contains("对比"), "T10c 悬停对比tooltip在位")
 	ui.toggle()
 	_check(ui.open and self.paused, "T8 打开即暂停(业界单机标配)")
 	ui.toggle()
 	_check(not ui.open and not self.paused, "T8b 关闭即恢复")
 
 	# T11 E46容量: equip类30格满→collect第31件拒收且退回地面(不吞件)
+	em.bag["equip"].clear()  # E48b修: 前提自清(前段穿换后包状态已变)
 	var cap11 := int(ui._ustyle().get("bag", {}).get("capacity_per_cat", 30))
 	for f11 in cap11:
 		em.bag["equip"].append("qingfeng_jian")
