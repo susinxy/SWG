@@ -153,6 +153,7 @@ static func _spawn_bound_at(unit, p: Dictionary) -> Node3D:
 	# E48b.1(主人12-11纠偏: 附魔语义=火在剑身, 头顶球是状态语言): 挂武器骨骼挂点, 随剑挥动
 	# 此前挂剑失败=Sprite3D/渐变纹理两坑, 与挂点无关; 最终配方(QuadMesh+硬边圆+no_depth_test)不受遮挡
 	var sp := _mk_fire_orb(p)
+	sp.name = "BOUND_VFX"  # E59修: 身份命名——换模通道的"隐藏默认剑"循环只认真剑, 不误伤火球
 	var anchor: Node3D = unit.weapon_anchor if unit.weapon_anchor != null else unit
 	anchor.add_child(sp)
 	sp.position = Vector3(0, 0.35, 0)  # 挂点上方=剑身中段(剑柄挂点沿刀身方向)

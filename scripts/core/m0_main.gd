@@ -953,8 +953,8 @@ func _swap_weapon_mesh(spec: String) -> void:
 		return
 	var att: Node3D = player.weapon_anchor
 	for ch in att.get_children():
-		if ch is MeshInstance3D and String(ch.name) != "EQUIP_MESH":
-			ch.visible = spec == ""  # 默认剑: 无装备mesh时显示
+		if ch is MeshInstance3D and String(ch.name) != "EQUIP_MESH" and String(ch.name) != "BOUND_VFX":
+			ch.visible = spec == ""  # 默认剑: 无装备mesh时显示(E59修: BOUND_VFX火球不在此列, 曾被误隐)
 	if _equip_weapon_mesh != null and is_instance_valid(_equip_weapon_mesh):
 		_equip_weapon_mesh.queue_free()
 		_equip_weapon_mesh = null
@@ -976,7 +976,7 @@ func _swap_weapon_mesh(spec: String) -> void:
 			mi.mesh = res
 	# 沿用默认剑的局部变换(握柄对齐)
 	for ch2 in att.get_children():
-		if ch2 is MeshInstance3D and String(ch2.name) != "EQUIP_MESH":
+		if ch2 is MeshInstance3D and String(ch2.name) != "EQUIP_MESH" and String(ch2.name) != "BOUND_VFX":
 			mi.transform = ch2.transform
 			break
 	att.add_child(mi)
