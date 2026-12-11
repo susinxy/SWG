@@ -150,10 +150,12 @@ static func on_equip_event(host, unit, slot: String, item_id: String, on: bool) 
 				nd.queue_free()
 
 static func _spawn_bound_at(unit, p: Dictionary) -> Node3D:
-	# 装备绑定光球: 挂角色头顶侧(已证可见位)
+	# E48b.1(主人12-11纠偏: 附魔语义=火在剑身, 头顶球是状态语言): 挂武器骨骼挂点, 随剑挥动
+	# 此前挂剑失败=Sprite3D/渐变纹理两坑, 与挂点无关; 最终配方(QuadMesh+硬边圆+no_depth_test)不受遮挡
 	var sp := _mk_fire_orb(p)
-	unit.add_child(sp)
-	sp.position = Vector3(0.42, 1.75, 0)
+	var anchor: Node3D = unit.weapon_anchor if unit.weapon_anchor != null else unit
+	anchor.add_child(sp)
+	sp.position = Vector3(0, 0.35, 0)  # 挂点上方=剑身中段(剑柄挂点沿刀身方向)
 	sp.set_meta("pulse_hz", float(p.get("pulse_hz", 3.0)))
 	sp.set_meta("base_scale", 1.0)
 	return sp
