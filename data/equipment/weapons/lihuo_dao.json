@@ -14,5 +14,6 @@
  ],
  "icon": "res://art/icons/dao.png",
  "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
- "desc": "刀藏火气, 克金"
+ "desc": "刀藏火气, 克金",
+ "mesh": "prog:dao_fire"
 }

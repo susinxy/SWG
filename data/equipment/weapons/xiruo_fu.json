@@ -19,5 +19,6 @@
  ],
  "icon": "res://art/icons/dao.png",
  "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
- "desc": "金沉势重, 破甲更狠"
+ "desc": "金沉势重, 破甲更狠",
+ "mesh": "prog:dao_fire"
 }

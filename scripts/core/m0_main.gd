@@ -920,6 +920,68 @@ func _equip_real_sword(u) -> bool:
 	print("REAL_SWORD on grip=", grip, " blade=", d, " hr_org=", hr.origin)
 	return true
 
+var _equip_weapon_mesh: MeshInstance3D = null
+
+func _prog_weapon_mesh(kind: String) -> Mesh:
+	# E59灰盒占形(主人批: 换武器换形, 美术期换glb路径零改动): 按武器族程序化刀形
+	var bm := BoxMesh.new()
+	var mt := StandardMaterial3D.new()
+	match kind:
+		"dao_fire":
+			bm.size = Vector3(0.09, 0.95, 0.24)
+			mt.albedo_color = Color(0.95, 0.35, 0.12)
+		"qiang_ice":
+			bm.size = Vector3(0.06, 1.7, 0.06)
+			mt.albedo_color = Color(0.35, 0.65, 0.95)
+		"jian_cyan":
+			bm.size = Vector3(0.07, 0.8, 0.14)
+			mt.albedo_color = Color(0.4, 0.85, 0.7)
+		"gun_iron":
+			bm.size = Vector3(0.08, 1.3, 0.08)
+			mt.albedo_color = Color(0.55, 0.45, 0.3)
+		_:
+			bm.size = Vector3(0.07, 0.8, 0.14)
+			mt.albedo_color = Color(0.75, 0.78, 0.85)
+	mt.metallic = 0.7
+	mt.roughness = 0.3
+	bm.material = mt
+	return bm
+
+func _swap_weapon_mesh(spec: String) -> void:
+	# E59装备视觉三层之mesh通道: born换形/died还原(实体信号驱动, 与vfx同钩)
+	if player == null or player.weapon_anchor == null:
+		return
+	var att: Node3D = player.weapon_anchor
+	for ch in att.get_children():
+		if ch is MeshInstance3D and String(ch.name) != "EQUIP_MESH":
+			ch.visible = spec == ""  # 默认剑: 无装备mesh时显示
+	if _equip_weapon_mesh != null and is_instance_valid(_equip_weapon_mesh):
+		_equip_weapon_mesh.queue_free()
+		_equip_weapon_mesh = null
+	if spec == "":
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "EQUIP_MESH"
+	if spec.begins_with("prog:"):
+		mi.mesh = _prog_weapon_mesh(spec.substr(5))
+	elif ResourceLoader.exists(spec):
+		var res = load(spec)
+		if res is PackedScene:
+			var inst = (res as PackedScene).instantiate()
+			if inst is Node3D:
+				att.add_child(inst)
+				_equip_weapon_mesh = inst if inst is MeshInstance3D else null
+				return
+		elif res is Mesh:
+			mi.mesh = res
+	# 沿用默认剑的局部变换(握柄对齐)
+	for ch2 in att.get_children():
+		if ch2 is MeshInstance3D and String(ch2.name) != "EQUIP_MESH":
+			mi.transform = ch2.transform
+			break
+	att.add_child(mi)
+	_equip_weapon_mesh = mi
+
 func _bone_global_rest(sk: Skeleton3D, idx: int) -> Transform3D:
 	var t: Transform3D = sk.get_bone_rest(idx)
 	var p := sk.get_bone_parent(idx)

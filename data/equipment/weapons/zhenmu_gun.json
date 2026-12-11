@@ -14,5 +14,6 @@
  ],
  "icon": "res://art/icons/qiang.png",
  "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
- "desc": "青竹带韧, 克土"
+ "desc": "青竹带韧, 克土",
+ "mesh": "prog:gun_iron"
 }

@@ -14,5 +14,6 @@
  ],
  "icon": "res://art/icons/jian.png",
  "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
- "desc": "剑身泛金, 克木"
+ "desc": "剑身泛金, 克木",
+ "mesh": "prog:jian_cyan"
 }

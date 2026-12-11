@@ -19,5 +19,6 @@
  ],
  "icon": "res://art/icons/jian.png",
  "icon_note": "资产槽: 美术填res://路径即显, 空=无图标",
- "desc": "玉润水生, 绵里藏针"
+ "desc": "玉润水生, 绵里藏针",
+ "mesh": "prog:jian_cyan"
 }

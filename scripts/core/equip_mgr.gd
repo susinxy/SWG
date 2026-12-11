@@ -148,12 +148,15 @@ func _equip_internal(item_id: String) -> void:
 		host.player.stats.add_modifier("equip:" + item_id, String(m["stat"]), String(m["op"]), float(m["value"]))
 	if slot == "weapon":
 		host.player.weapon_element = String(it.get("element", "none"))
+		host._swap_weapon_mesh(String(it.get("mesh", "")))  # E59: 换武器换形(mesh槽)
 
 func _unequip_slot(slot: String) -> void:
 	var cur := String(equipped.get(slot, ""))
 	if cur == "":
 		return
 	equip_changed.emit(slot, cur, false)  # E48b: 装备槽实体died
+	if slot == "weapon":
+		host._swap_weapon_mesh("")  # E59: 卸下还原默认剑
 	host.player.stats.remove_modifiers_by_src("equip:" + cur)
 	equipped[slot] = ""
 	if slot == "weapon":
