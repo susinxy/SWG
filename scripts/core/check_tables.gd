@@ -166,6 +166,18 @@ func _initialize():
 						if float(pd) < float(sch[pk]["min"]) - 0.001 or float(pd) > float(sch[pk]["max"]) + 0.001:
 							print("FAIL 表检: ", an, ".", pk, "=", pd, " 越界[", sch[pk]["min"], ",", sch[pk]["max"], "]")
 							fails += 1
+	# E60.1: ui_style.nameplate.status_icons布局节安检(结构+消费者)
+	var us60: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/ui_style.json"))
+	if us60 is Dictionary and us60.get("nameplate", {}).has("status_icons"):
+		var sic: Dictionary = us60["nameplate"]["status_icons"]
+		for need_k in ["size_px", "gap_px", "icons_origin", "text_offset"]:
+			if not sic.has(need_k):
+				print("FAIL 表检: status_icons缺字段 ", need_k)
+				fails += 1
+		if not FileAccess.get_file_as_string("res://scripts/core/m0_main.gd").contains("status_icons"):
+			print("FAIL 表检: status_icons无消费者")
+			fails += 1
+
 	# E57键位纪律(主人12-09定"键位不能硬编码"): 业务代码裸写物理键=FAIL; input_map动作须有代码消费者
 	var im_raw := FileAccess.get_file_as_string("res://data/config/input_map.json")
 	if im_raw != "":

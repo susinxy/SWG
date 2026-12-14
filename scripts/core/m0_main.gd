@@ -1461,16 +1461,21 @@ func _build_foe_hud() -> void:
 		var _fjs := load("res://fonts/ui_fusion12.ttf") as Font
 		if _fjs != null:
 			stl.add_theme_font_override("font", _fjs)
-		stl.add_theme_font_size_override("font_size", 8)  # E45.1(主人"破甲不清晰"): 7px糊→8px+粗描边(9px右侧放不下)
+		var us_np: Variant = TableIO.load_json("res://data/config/ui_style.json")
+		var si_cfg: Dictionary = (us_np if us_np is Dictionary else {}).get("nameplate", {}).get("status_icons", {})
+		stl.add_theme_font_size_override("font_size", int(si_cfg.get("text_font_size", 8)))
 		stl.add_theme_color_override("font_color", Color(1, 0.92, 0.5))
 		stl.add_theme_constant_override("outline_size", 4)
 		stl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-		stl.position = Vector2(-14, 10)  # E60: 文字退居数字行(剩余秒), 图标接管辨义
+		var si_c2: Dictionary = si_cfg
+		var to: Array = si_c2.get("text_offset", [-14, 10])
+		stl.position = Vector2(float(to[0]), float(to[1]))  # E60.1: 数字行位置表驱动
 		bg.add_child(stl)
 		var icrow := HBoxContainer.new()
 		icrow.name = "StatusIcons"
-		icrow.position = Vector2(-34, -2)
-		icrow.add_theme_constant_override("separation", 2)
+		var io: Array = si_cfg.get("icons_origin", [-34, -2])
+		icrow.position = Vector2(float(io[0]), float(io[1]))
+		icrow.add_theme_constant_override("separation", int(si_cfg.get("gap_px", 2)))
 		bg.add_child(icrow)
 		_foe_bars.append({"unit": u, "bg": bg, "hp": hpr, "po": pur, "st": stl, "icons": icrow})
 
@@ -1507,6 +1512,7 @@ func _update_foe_bars_2d() -> void:
 			fb["last_rem"][sk] = rem_now
 		fb["st"].text = stxt
 		# E60状态图标行: 每可见状态一枚(表icons优先, 空=程序点阵), tooltip=名+desc
+		var si_cfg61: Dictionary = TableIO.load_json("res://data/config/ui_style.json").get("nameplate", {}).get("status_icons", {}) if FileAccess.file_exists(TableIO.resolve_path("res://data/config/ui_style.json")) else {}
 		var icrow: HBoxContainer = fb["icons"]
 		var want := {}
 		for sk2 in u.statuses.keys():
@@ -1525,7 +1531,8 @@ func _update_foe_bars_2d() -> void:
 			var tr := TextureRect.new()
 			tr.set_meta("st_key", wk)
 			tr.texture = _status_icon_tex(String(wk))
-			tr.custom_minimum_size = Vector2(13, 13)
+			var siz_i: int = int(si_cfg61.get("size_px", 13))
+			tr.custom_minimum_size = Vector2(siz_i, siz_i)
 			var sd60: Dictionary = _wstatus_static().get("statuses", {}).get(String(wk), {})
 			tr.tooltip_text = "%s\n%s" % [String(wk), String(sd60.get("desc", ""))]
 			icrow.add_child(tr)

@@ -200,5 +200,21 @@
    0.9
   ],
   "y": 182
+ },
+ "nameplate": {
+  "note": "名牌区(E60.1主人12-14: 布局全表驱动, 美术期调此节不动代码)",
+  "status_icons": {
+   "size_px": 13,
+   "gap_px": 2,
+   "icons_origin": [
+    -34,
+    -2
+   ],
+   "text_offset": [
+    -14,
+    10
+   ],
+   "text_font_size": 8
+  }
  }
 }
