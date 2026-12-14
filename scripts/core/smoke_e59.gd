@@ -26,6 +26,10 @@ func _initialize():
 	var eq := _find_eq(sc)
 	_check(eq != null, "M1 穿火刀→占形mesh挂上")
 	_check(eq != null and eq.mesh.material.albedo_color.r > 0.9 and eq.mesh.material.albedo_color.g < 0.5, "M2 占形=火刀红色系")
+	# M2b E59.2: 占形必须在手边(主人真机案: 抄静姿校正变换飞离1.4m)——距离断言
+	var hand_pos: Vector3 = sc.player.weapon_anchor.global_position
+	var dist2 := hand_pos.distance_to(eq.global_position)
+	_check(dist2 < 0.9, "M2b 占形在手边(距手%.2fm, 阈值0.9)" % dist2)
 	# M3 卸下→还原
 	em._unequip_slot("weapon")
 	await process_frame

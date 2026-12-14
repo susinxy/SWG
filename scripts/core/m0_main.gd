@@ -974,13 +974,21 @@ func _swap_weapon_mesh(spec: String) -> void:
 				return
 		elif res is Mesh:
 			mi.mesh = res
-	# 沿用默认剑的局部变换(握柄对齐)
-	for ch2 in att.get_children():
-		if ch2 is MeshInstance3D and String(ch2.name) != "EQUIP_MESH" and String(ch2.name) != "BOUND_VFX":
-			mi.transform = ch2.transform
-			break
+	# E59.2(主人真机逮住: 占形抄了默认剑的静姿校正变换=飞离手1.4m): 挂点局部零变换=握柄即原点(美术契约)
+	# 占形盒中心沿刀身上移半刃; glb模型按约定(原点=握柄)直接零变换即对位
+	if spec.begins_with("prog:"):
+		mi.position = Vector3(0, 0.45, 0)
 	att.add_child(mi)
 	_equip_weapon_mesh = mi
+	# mesh_offset兜底(个别模型原点不守约定时表调: [x,y,z, ax,ay,az] 位置+欧拉角)
+	var mo: Array = []
+	if not spec.begins_with("prog:") and player != null:
+		var it_e := EquipDB.item(String(player.data.get("_last_weapon_id", "")))
+		mo = it_e.get("mesh_offset", [])
+	if mo.size() >= 3:
+		mi.position += Vector3(float(mo[0]), float(mo[1]), float(mo[2]))
+	if mo.size() >= 6:
+		mi.rotation = Vector3(deg_to_rad(float(mo[3])), deg_to_rad(float(mo[4])), deg_to_rad(float(mo[5])))
 
 func _bone_global_rest(sk: Skeleton3D, idx: int) -> Transform3D:
 	var t: Transform3D = sk.get_bone_rest(idx)
