@@ -1375,6 +1375,48 @@ func _foe_top_y(u) -> float:
 		top = cs2.position.y + bp.size.y * 0.5 + 0.15
 	return top
 
+
+var _st_icon_cache := {}
+var _ws60_cache := {}
+
+func _wstatus_static() -> Dictionary:
+	if _ws60_cache.is_empty():
+		var j = TableIO.load_json("res://data/config/wuxing_status.json")
+		if j != null:
+			_ws60_cache = j
+	return _ws60_cache
+
+func _status_icon_tex(key: String) -> Texture2D:
+	# E60: 表icons路径优先(美术槽), 空=程序化8x8点阵占位
+	var ws60 := _wstatus_static()
+	var ipath := String(ws60.get("icons", {}).get(key, ""))
+	if ipath != "" and ResourceLoader.exists(ipath):
+		return load(ipath)
+	if _st_icon_cache.has(key):
+		return _st_icon_cache[key]
+	var patterns := {
+		"灼烧": ["00011000","00111100","01111110","01111110","00111100","00011000","00001000","00000000"],
+		"中毒": ["00011000","00111100","01100110","01100110","01111110","00111100","00011000","00000000"],
+		"迟缓": ["00011000","00111100","01111110","01111110","00111100","00011000","00000000","00000000"],
+		"破甲": ["01111110","00111100","00011000","00001100","00000110","00000011","00000000","00000000"],
+		"虚弱": ["11000011","01100110","00111100","00011000","00011000","00111100","01100110","11000011"],
+		"出血": ["00011000","00111100","01111110","01111110","00111100","00011000","00011000","00000000"],
+	}
+	var colors := {
+		"灼烧": Color(1.0, 0.45, 0.1), "中毒": Color(0.4, 0.9, 0.35), "迟缓": Color(0.35, 0.65, 0.95),
+		"破甲": Color(0.75, 0.75, 0.8), "虚弱": Color(0.75, 0.5, 0.9), "出血": Color(0.95, 0.2, 0.2),
+	}
+	var pat: Array = patterns.get(key, ["00000000","00111100","01111110","01111110","01111110","01111110","00111100","00000000"])
+	var col: Color = colors.get(key, Color(1, 1, 1))
+	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	for y in 8:
+		var row := String(pat[y])
+		for x in 8:
+			img.set_pixel(x, y, col if x < row.length() and row[x] == "1" else Color(0, 0, 0, 0))
+	var tex := ImageTexture.create_from_image(img)
+	_st_icon_cache[key] = tex
+	return tex
+
 func _build_foe_hud() -> void:
 	# E26名牌2D化: 每敌人 hp红条+poise青条(屏幕层, 16px宽×2px高×2条紧贴)
 	_foe_hud = CanvasLayer.new()
@@ -1423,9 +1465,14 @@ func _build_foe_hud() -> void:
 		stl.add_theme_color_override("font_color", Color(1, 0.92, 0.5))
 		stl.add_theme_constant_override("outline_size", 4)
 		stl.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-		stl.position = Vector2(-34, -2)  # E45.2(主人②重叠案): 状态角标定名牌左侧, 飘字轨道走右侧——物理分区互不侵占
+		stl.position = Vector2(-14, 10)  # E60: 文字退居数字行(剩余秒), 图标接管辨义
 		bg.add_child(stl)
-		_foe_bars.append({"unit": u, "bg": bg, "hp": hpr, "po": pur, "st": stl})
+		var icrow := HBoxContainer.new()
+		icrow.name = "StatusIcons"
+		icrow.position = Vector2(-34, -2)
+		icrow.add_theme_constant_override("separation", 2)
+		bg.add_child(icrow)
+		_foe_bars.append({"unit": u, "bg": bg, "hp": hpr, "po": pur, "st": stl, "icons": icrow})
 
 func _update_foe_bars_2d() -> void:
 	if _foe_hud == null or cam == null:
@@ -1444,7 +1491,7 @@ func _update_foe_bars_2d() -> void:
 		var pr2: float = clampf(u.poise / maxf(1.0, u.poise_max), 0.0, 1.0)
 		fb["hp"].size.x = roundf(24.0 * hr)
 		fb["po"].size.x = roundf(24.0 * pr2)
-		# E45: 状态角标(灼烧2.5 中毒5.1)——附效必须肉眼可辨
+		# E60(扎实化⑤): 状态角标=图标行(点阵图+剩余秒), 文字降为tooltip——一眼辨状态
 		var stxt := ""
 		var refreshed := false  # E45.4(主人问刷新表现, 业界对齐WoW/暗黑4): 状态连续不演消失重现, 刷新瞬间=闪白+脉冲
 		if not fb.has("last_rem"):
@@ -1459,6 +1506,29 @@ func _update_foe_bars_2d() -> void:
 			stxt += "%s%.1f " % [sk, rem_now]
 			fb["last_rem"][sk] = rem_now
 		fb["st"].text = stxt
+		# E60状态图标行: 每可见状态一枚(表icons优先, 空=程序点阵), tooltip=名+desc
+		var icrow: HBoxContainer = fb["icons"]
+		var want := {}
+		for sk2 in u.statuses.keys():
+			if not bool(u.statuses[sk2].get("hidden", false)):
+				want[String(sk2)] = true
+		var have := {}
+		for c in icrow.get_children():
+			var ck := String(c.get_meta("st_key", ""))
+			if want.has(ck):
+				have[ck] = c
+			else:
+				c.queue_free()
+		for wk in want.keys():
+			if have.has(wk):
+				continue
+			var tr := TextureRect.new()
+			tr.set_meta("st_key", wk)
+			tr.texture = _status_icon_tex(String(wk))
+			tr.custom_minimum_size = Vector2(13, 13)
+			var sd60: Dictionary = _wstatus_static().get("statuses", {}).get(String(wk), {})
+			tr.tooltip_text = "%s\n%s" % [String(wk), String(sd60.get("desc", ""))]
+			icrow.add_child(tr)
 		if refreshed:
 			fb["pulse"] = 0.25
 		if float(fb.get("pulse", 0.0)) > 0.0:
@@ -1466,9 +1536,12 @@ func _update_foe_bars_2d() -> void:
 			var pp: float = 1.0 + 0.35 * (float(fb["pulse"]) / 0.25)
 			fb["st"].scale = Vector2(pp, pp)
 			fb["st"].pivot_offset = Vector2(20, 4)
+			fb["icons"].scale = Vector2(pp, pp)
+			fb["icons"].pivot_offset = Vector2(16, 6)
 			fb["st"].add_theme_color_override("font_color", Color(1, 1, 1))
 		else:
 			fb["st"].scale = Vector2(1, 1)
+			fb["icons"].scale = Vector2(1, 1)
 			fb["st"].add_theme_color_override("font_color", Color(1, 0.92, 0.5))
 
 func _build_char_panel() -> void:

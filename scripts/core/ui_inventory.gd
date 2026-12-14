@@ -246,6 +246,15 @@ func _refill() -> void:
 		var grid_tab := ScrollContainer.new()
 		grid_tab.name = String(catd["label"])
 		catt.add_child(grid_tab)
+		# E46b(扎实化): 整理按钮——按稀有度降序+同名聚堆, 规则表驱动(equip_rules.rarity序)
+		if cid == "equip":
+			var sort_row := HBoxContainer.new()
+			grid_tab.add_child(sort_row)
+			var sort_btn := Button.new()
+			sort_btn.text = "整理"
+			sort_btn.focus_mode = Control.FOCUS_NONE
+			sort_btn.pressed.connect(_sort_equip_bag)
+			sort_row.add_child(sort_btn)
 		var grid := GridContainer.new()
 		grid.columns = int(bagcfg.get("grid_cols", 6))
 		grid.add_theme_constant_override("h_separation", int(float(bagcfg.get("cell_gap", 4)) * k))
@@ -288,6 +297,23 @@ func _refill() -> void:
 	_lbl(cs, "Tab 关闭", int(tx["hint_size"]), _arr_col(tx["hint_color"]), k)
 	var src: String = host._ext_table("ui_style.json")
 	_lbl(cs, ("表源: 活表 " + src) if src != "" else "表源: 包内默认(没找到旁置json!)", int(tx["hint_size"]), _arr_col(tx["hint_color"]) if src != "" else Color(1.0, 0.35, 0.3), k)
+
+func _sort_equip_bag() -> void:
+	# E46b: 装备包排序=稀有度序(表rarity定义顺序)降序→同稀有度按id, 整理后refill
+	var rar_order := {}
+	var ro: Array = EquipDB.rarity_order()
+	for ri in ro.size():
+		rar_order[String(ro[ri])] = ri
+	var bag: Array = host.equip_mgr.bag.get("equip", [])
+	var keyed := []
+	for itid in bag:
+		var it: Dictionary = EquipDB.item(String(itid))
+		keyed.append([rar_order.get(String(it.get("rarity", "common")), 0), String(itid)])
+	keyed.sort_custom(func(a, b): return a[0] > b[0] or (a[0] == b[0] and String(a[1]) < String(b[1])))
+	bag.clear()
+	for kv in keyed:
+		bag.append(kv[1])
+	_refill()
 
 func _item_button(item_id: String, slot_label: String, tx: Dictionary, k: float) -> Button:
 	# 件格=图标资产槽优先, 缺省=稀有度色块+首字占位; tooltip=悬停对比(升绿降红)

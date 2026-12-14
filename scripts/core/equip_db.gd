@@ -47,6 +47,10 @@ static func load_all() -> void:
 				_drops[f.trim_suffix(".json")] = JSON.parse_string(FileAccess.get_file_as_string("res://data/drops/" + f))
 	_loaded = true
 
+static func rarity_order() -> Array:
+	# E46b: 稀有度序=表rarity定义顺序(common/rare/epic...)
+	return (rules().get("rarity", {}) as Dictionary).keys()
+
 static func item(id: String) -> Dictionary:
 	load_all()
 	return _items.get(id, {})
