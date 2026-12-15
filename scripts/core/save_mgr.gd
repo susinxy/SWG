@@ -109,3 +109,41 @@ static func load_into(m0, slot := "save1") -> int:
 			m0._swap_weapon_mesh(String(it.get("mesh", "")))
 	m0._load_settings(eq.get("settings", j.get("settings", {})))
 	return 1
+
+static func list_slots() -> Array:
+	# 固定槽位表(业界三件套: quick覆盖/manual具名/auto滚动)
+	return ["quick", "manual1", "manual2", "manual3", "auto1", "auto2", "auto3"]
+
+static func meta(slot: String) -> Dictionary:
+	# 槽位摘要(面板列表用): 只读头部字段, 档不存在=空
+	var target := _path(slot)
+	if not FileAccess.file_exists(target):
+		return {}
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(target))
+	if not (j is Dictionary) or not j.has("player"):
+		return {"corrupt": true}
+	return {"ts": String(j.get("ts", "")), "level": int(j["player"].get("level", 1)), "kills": int(j["player"].get("kills", 0))}
+
+static func rotate_auto(m0) -> void:
+	# autosave滚动: auto3<-auto2<-auto1<-新档(保留最近3份, 第4挤最旧)
+	for i in range(3, 1, -1):
+		var src := _path("auto%d" % (i - 1))
+		var dst := _path("auto%d" % i)
+		if FileAccess.file_exists(src):
+			if FileAccess.file_exists(dst):
+				DirAccess.remove_absolute(dst)
+			DirAccess.rename_absolute(src, dst)
+	save(m0, "auto1")
+
+static func latest_slot() -> String:
+	# 启动续档优先级: 最新auto1 > quick
+	if FileAccess.file_exists(_path("auto1")):
+		return "auto1"
+	if FileAccess.file_exists(_path("quick")):
+		return "quick"
+	return ""
+
+static func del(slot: String) -> void:
+	var t := _path(slot)
+	if FileAccess.file_exists(t):
+		DirAccess.remove_absolute(t)

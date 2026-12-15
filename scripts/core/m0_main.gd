@@ -463,7 +463,7 @@ func _ready() -> void:
 		print("DIAG ", dbg)
 	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
 	# E61: 启动自动读档(灰盒: 有档即续, 无主菜单); 退出钩子自动存档
-	var lr: int = SaveMgr.load_into(self)
+	var lr: int = SaveMgr.load_into(self, SaveMgr.latest_slot()) if SaveMgr.latest_slot() != "" else 0
 	if lr == 1:
 		ir.show_feedback("已读取存档, 继续冒险")
 	elif lr == -1:
@@ -1611,7 +1611,7 @@ func _refresh_panel() -> void:
 	panel_labels[7].text = "装备: 武器[无] 护甲[无] 饰品[无]"
 
 func _on_player_leveled(_u, nl: int) -> void:
-	SaveMgr.save(self)  # E61: 关键节点自动存档(业界: 升级/精英死/退出)
+	SaveMgr.rotate_auto(self)  # E61.1: 自动存滚动3份
 	# E36: 升级=屏幕中央弹窗2秒+面板即时刷新
 	# E36c(主人11-27"数值是硬编码吗"自查): 文案从曲线实时算差值——改表+8%弹窗就喊+8%, 消灭写死文案(广告先行家族补刀)
 	var cv: Dictionary = URScript.growth_cfg.get("player", {}).get("curve", {})
@@ -2128,7 +2128,7 @@ func _on_bleed(unit) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		SaveMgr.save(self)  # E61: 退出自动存档
+		SaveMgr.rotate_auto(self)  # E61.1: 退出自动存(滚动)
 	# P0-3 失焦防护: 窗口失焦=松开一切按住态
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_rmb_held = false
@@ -2319,6 +2319,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_mouse_pos = ev.position
 	if ev is InputEventMouseButton:
 		_mouse_pos = ev.position  # 点击同帧刷新(按住/瞄准路径共用最新指针位)
+	if IM.ev_key(ev, "save_quick"):
+		SaveMgr.save(self, "quick")
+		return
+	if IM.ev_key(ev, "load_quick"):
+		var lq: int = SaveMgr.load_into(self, "quick")
+		if lq == 0:
+			ir.show_feedback("无快速存档")
+		return
 	if IM.ev_key(ev, "settings"):
 		if _settings_menu != null:
 			if _settings_menu.visible:

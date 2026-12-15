@@ -22,7 +22,6 @@ func _initialize() -> void:
 	ui.toggle()
 	_check(not ui.open and not self.paused, "T8b 关闭即恢复")
 
-	# T9 E46新结构: 双页签(装备/属性) + 纸娃娃5槽 + 分类背包4子页签
 	var tr: TabContainer = null
 	var stack9: Array = [ui.panel]
 	while not stack9.is_empty():
@@ -30,10 +29,10 @@ func _initialize() -> void:
 		if n9 is TabContainer and tr == null:
 			tr = n9
 		stack9.append_array(n9.get_children())
-	if tr == null or tr.get_tab_count() != 2:
-		_check(false, "T9 双页签(装备/属性)缺失, 实=" + str(tr.get_tab_count() if tr != null else "无TabContainer"))
+	if tr == null or tr.get_tab_count() != 3:
+		_check(false, "T9 三页签(装备/属性/存档)缺失, 实=" + str(tr.get_tab_count() if tr != null else "无TabContainer"))
 	else:
-		_check(true, "T9 双页签在位: %s / %s" % [tr.get_tab_title(0), tr.get_tab_title(1)])
+		_check(tr.get_tab_title(0) == "装备" and tr.get_tab_title(1) == "属性" and tr.get_tab_title(2) == "存档", "T9 三页签在位(E61.1)")
 	# T9b 纸娃娃5槽按钮 + 立绘占位
 	var pd9: Control = tr.get_child(0).get_node_or_null("PDV/Paperdoll")  # E46e: 属性条包装后路径变
 	var slot_btns := 0

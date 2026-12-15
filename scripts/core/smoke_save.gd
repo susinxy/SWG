@@ -54,6 +54,21 @@ func _initialize():
 	var lr3: int = SaveMgr.load_into(sc3)
 	_check(lr3 == -1, "S9a 坏档返回-1(明确失败不装成功)")
 	_check(FileAccess.file_exists(sp + ".corrupt"), "S9b 坏档保留现场(.corrupt)不销毁")
-	print("RESULT ", "PASS (E61存档 10/10)" if fails == 0 else "FAIL " + str(fails))
+	# E61.1 槽位系统
+	# S10 快速存→quick槽meta
+	SaveMgr.save(sc, "quick")
+	var mq: Dictionary = SaveMgr.meta("quick")
+	_check(mq.get("level", 0) == 5, "S10 quick槽meta正确(Lv%s)" % str(mq.get("level", "-")))
+	# S11 auto轮转: 连升3次→auto1/2/3存在, 第4次挤掉最旧(共3份)
+	for r11 in 3:
+		SaveMgr.rotate_auto(sc)
+		await process_frame
+	_check(FileAccess.file_exists(SaveMgr._path("auto1")) and FileAccess.file_exists(SaveMgr._path("auto3")), "S11 auto滚动3份在位")
+	# S12 latest_slot指向auto1(最新)
+	_check(SaveMgr.latest_slot() == "auto1", "S12 启动优先auto1")
+	# S13 删槽
+	SaveMgr.del("manual2")
+	_check(not FileAccess.file_exists(SaveMgr._path("manual2")), "S13 删槽生效")
+	print("RESULT ", "PASS (E61存档 14/14)" if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)
 var sc2

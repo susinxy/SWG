@@ -139,6 +139,18 @@
    "label": "F11+右键",
    "desc": "(保留位)",
    "hide_hud": true
+  },
+  "save_quick": {
+   "key": "S",
+   "ctrl": true,
+   "label": "CTRL+S",
+   "desc": "快速存档"
+  },
+  "load_quick": {
+   "key": "L",
+   "ctrl": true,
+   "label": "CTRL+L",
+   "desc": "快速读档"
   }
  }
 }

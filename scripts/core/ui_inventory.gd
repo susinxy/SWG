@@ -144,8 +144,56 @@ func _build() -> void:
 	var tab_st := VBoxContainer.new()
 	tab_st.name = "属性"
 	tab_root.add_child(tab_st)
+	# --- 页签3: 存档(E61.1) ---
+	var tab_sv := VBoxContainer.new()
+	tab_sv.name = "存档"
+	tab_root.add_child(tab_sv)
+	_slot_rows = []
+	for sl in SaveMgr.list_slots():
+		var row := HBoxContainer.new()
+		tab_sv.add_child(row)
+		var lb := Label.new()
+		lb.custom_minimum_size = Vector2(220 * k, 0)
+		row.add_child(lb)
+		var b_save := Button.new(); b_save.text = "存"; b_save.focus_mode = Control.FOCUS_NONE
+		var b_load := Button.new(); b_load.text = "读"; b_load.focus_mode = Control.FOCUS_NONE
+		var b_del := Button.new(); b_del.text = "删"; b_del.focus_mode = Control.FOCUS_NONE
+		var slot_name: String = String(sl)
+		b_save.pressed.connect(func():
+			if slot_name.begins_with("auto"):
+				SaveMgr.rotate_auto(host)
+			else:
+				SaveMgr.save(host, slot_name)
+			_refill())
+		b_load.pressed.connect(func():
+			var r: int = SaveMgr.load_into(host, slot_name)
+			if r == 0:
+				host.ir.show_feedback("该槽无档")
+			_refill())
+		b_del.pressed.connect(func():
+			SaveMgr.del(slot_name)
+			_refill())
+		row.add_child(b_save)
+		row.add_child(b_load)
+		row.add_child(b_del)
+		_slot_rows.append([lb, slot_name])
+
+var _slot_rows: Array = []
+
+func _refresh_save_tab() -> void:
+	# E61.1: 存档页签刷新(槽摘要: 时间/等级/击杀 或 空槽)
+	for r in _slot_rows:
+		var lb: Label = r[0]
+		var m: Dictionary = SaveMgr.meta(String(r[1]))
+		if m.is_empty():
+			lb.text = "%s: (空)" % r[1]
+		elif m.has("corrupt"):
+			lb.text = "%s: ⚠损坏" % r[1]
+		else:
+			lb.text = "%s: Lv%s 杀%s %s" % [r[1], str(m.get("level", "?")), str(m.get("kills", "?")), String(m.get("ts", "")).substr(5, 11)]
 
 func _refill() -> void:
+	_refresh_save_tab()
 	var k := _k39()
 	var em = host.equip_mgr
 	var st := _ustyle()
