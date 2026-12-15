@@ -462,6 +462,12 @@ func _ready() -> void:
 				dbg += "player:%d可见mesh; " % mc2
 		print("DIAG ", dbg)
 	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
+	# E61: 启动自动读档(灰盒: 有档即续, 无主菜单); 退出钩子自动存档
+	var lr: int = SaveMgr.load_into(self)
+	if lr == 1:
+		ir.show_feedback("已读取存档, 继续冒险")
+	elif lr == -1:
+		pass  # SaveMgr已报错+保留.corrupt+feedback
 	# E39a(主人11-28: 只有3怪没法测群怪): HORDE=n 环境变量=开局加刷n只山贼(环形布位, 切磋激活即群怪)——性能采集用, 正式遭遇归W4
 	var horde_n := int(OS.get_environment("HORDE"))
 	if horde_n > 0:
@@ -835,10 +841,31 @@ func _make_unit(UD, path: String, col: Color, pos: Vector3):
 	u.damage_number.connect(_on_damage_number)  # E39.4
 	return u
 
+var _save_kill_n := 0  # E61: 累计击杀(存档字段)
+
+func _save_kills() -> int:
+	return _save_kill_n
+
+func _load_kills(n: int) -> void:
+	_save_kill_n = n
+
+func _save_settings() -> Dictionary:
+	return load_settings()
+
+func _load_settings(d: Dictionary) -> void:
+	if d.is_empty():
+		return
+	save_settings(d)
+	# 重放设置(光影档/预览开关等即时生效项)
+	if d.has("light_stage"):
+		_light_stage = int(d["light_stage"])
+		_apply_light_stage()
+
 func _on_unit_died_for_exp(u) -> void:
 	# E36-W1: 敌人被杀→击杀者(玩家)得经验; kills_exp表驱动, 无表项=0
 	if u == player or u.last_attacker == null or u.last_attacker != player:
 		return
+	_save_kill_n += 1
 	var kexp: Dictionary = URScript.growth_cfg.get("kills_exp", {})
 	var n := int(kexp.get(String(u.data.get("id", "")), 0))
 	if n > 0:
@@ -1584,6 +1611,7 @@ func _refresh_panel() -> void:
 	panel_labels[7].text = "装备: 武器[无] 护甲[无] 饰品[无]"
 
 func _on_player_leveled(_u, nl: int) -> void:
+	SaveMgr.save(self)  # E61: 关键节点自动存档(业界: 升级/精英死/退出)
 	# E36: 升级=屏幕中央弹窗2秒+面板即时刷新
 	# E36c(主人11-27"数值是硬编码吗"自查): 文案从曲线实时算差值——改表+8%弹窗就喊+8%, 消灭写死文案(广告先行家族补刀)
 	var cv: Dictionary = URScript.growth_cfg.get("player", {}).get("curve", {})
@@ -2099,6 +2127,8 @@ func _on_bleed(unit) -> void:
 	fx.drip(unit)
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		SaveMgr.save(self)  # E61: 退出自动存档
 	# P0-3 失焦防护: 窗口失焦=松开一切按住态
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_rmb_held = false
