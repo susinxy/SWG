@@ -463,7 +463,8 @@ func _ready() -> void:
 		print("DIAG ", dbg)
 	_build_foe_hud()  # E26b: 敌人名牌2D化——units_all齐后登记
 	# E61: 启动自动读档(灰盒: 有档即续, 无主菜单); 退出钩子自动存档
-	var lr: int = SaveMgr.load_into(self, SaveMgr.latest_slot()) if SaveMgr.latest_slot() != "" else 0
+	# E61.3(闸互染案): NO_SAVE=1 测试隔离——启动不自动读档(生产行为不变, 冒烟闸互不污染)
+	var lr: int = SaveMgr.load_into(self, SaveMgr.latest_slot()) if SaveMgr.latest_slot() != "" and OS.get_environment("NO_SAVE") == "" else 0
 	if lr == 1:
 		ir.show_feedback("已读取存档, 继续冒险")
 	elif lr == -1:
@@ -1611,7 +1612,8 @@ func _refresh_panel() -> void:
 	panel_labels[7].text = "装备: 武器[无] 护甲[无] 饰品[无]"
 
 func _on_player_leveled(_u, nl: int) -> void:
-	SaveMgr.rotate_auto(self)  # E61.1: 自动存滚动3份
+	if OS.get_environment("NO_SAVE") == "":
+		SaveMgr.rotate_auto(self)  # E61.1: 自动存滚动3份
 	# E36: 升级=屏幕中央弹窗2秒+面板即时刷新
 	# E36c(主人11-27"数值是硬编码吗"自查): 文案从曲线实时算差值——改表+8%弹窗就喊+8%, 消灭写死文案(广告先行家族补刀)
 	var cv: Dictionary = URScript.growth_cfg.get("player", {}).get("curve", {})
@@ -2127,7 +2129,7 @@ func _on_bleed(unit) -> void:
 	fx.drip(unit)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and OS.get_environment("NO_SAVE") == "":
 		SaveMgr.rotate_auto(self)  # E61.1: 退出自动存(滚动)
 	# P0-3 失焦防护: 窗口失焦=松开一切按住态
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:

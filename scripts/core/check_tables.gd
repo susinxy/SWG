@@ -167,8 +167,9 @@ func _initialize():
 							print("FAIL 表检: ", an, ".", pk, "=", pd, " 越界[", sch[pk]["min"], ",", sch[pk]["max"], "]")
 							fails += 1
 	# E61.2: ui_style.save_tab节安检(结构+消费者)
-	if us60 is Dictionary and us60.has("save_tab"):
-		var st61: Dictionary = us60["save_tab"]
+	var us61: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/ui_style.json"))
+	if us61 is Dictionary and us61.has("save_tab"):
+		var st61: Dictionary = us61["save_tab"]
 		for need61 in ["row_label_w", "btn_gap", "font_size", "btn_labels", "slot_labels"]:
 			if not st61.has(need61):
 				print("FAIL 表检: save_tab缺字段 ", need61)

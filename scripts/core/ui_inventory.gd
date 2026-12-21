@@ -189,7 +189,7 @@ func _refresh_save_tab() -> void:
 	for r in _slot_rows:
 		var lb: Label = r[0]
 		var m: Dictionary = SaveMgr.meta(String(r[1]))
-		var sv_c: Dictionary = host._ustyle().get("save_tab", {}) if host != null else {}
+		var sv_c: Dictionary = _ustyle().get("save_tab", {})
 		var slabel := String(sv_c.get("slot_labels", {}).get(String(r[1]), String(r[1])))
 		if m.is_empty():
 			lb.text = "%s: %s" % [slabel, String(sv_c.get("empty_text", "(空)"))]
