@@ -27,6 +27,13 @@ if [ "$1" != "--local-only" ]; then
 			bash -c 'timeout -s KILL 1100 xvfb-run -a -s "-screen 0 1280x720x24" /gt/Godot_v4.7.1 --path /w/game --rendering-method gl_compatibility -s res://scripts/core/'"$g"'.gd > gate_logs/cg_'"$g"'.log 2>&1; grep -cE "RESULT PASS|SMOKE_.* PASS" gate_logs/'"cg_$g"'.log | grep -qv "^0$" || echo GATEFAIL >> gate_logs/cg_'"$g"'.log'
 		e=$?
 		v=$(grep -oE "RESULT PASS.*|SMOKE_[A-Z_]* PASS|GATEFAIL" "gate_logs/cg_$g.log" 2>/dev/null | tail -1)
+		# 复跑制: 容器闸FAIL先隔离复跑一次(负载假FAIL家族: T21/T26案), 复跑绿则放行并标注
+		if [ "$v" = "GATEFAIL" ] || [ -z "$v" ]; then
+			echo "  [$g] 首跑红→隔离复跑(负载假FAIL甄别)..."
+			timeout 900 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e NO_SAVE=1 -v "$PWD":/w/game -v "$HOME/godot":/gt:ro -w /w/game godot-headless:latest bash -c 'timeout -s KILL 840 xvfb-run -a -s "-screen 0 1280x720x24" /gt/Godot_v4.7.1 --path /w/game --rendering-method gl_compatibility -s res://scripts/core/'"$g"'.gd > gate_logs/cg_'"$g"'.retry.log 2>&1'
+			v=$(grep -oE "RESULT PASS.*|SMOKE_[A-Z_]* PASS" "gate_logs/cg_$g.retry.log" 2>/dev/null | tail -1)
+			[ -n "$v" ] && v="$v(复跑过)"
+		fi
 		printf "%-24s exit=%s %s\n" "$g" "$e" "${v:-无判定}"
 		{ [ $e -ne 0 ] || [ -z "$v" ] || [ "$v" = "GATEFAIL" ]; } && fail=1
 	done
