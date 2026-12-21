@@ -216,5 +216,28 @@
    ],
    "text_font_size": 8
   }
+ },
+ "save_tab": {
+  "note": "E61.2(主人12-21问'存档UI定死了吗'): 存档页签布局与文案全表驱动——行宽/间距/字号/按钮文字/槽位显示名, 美术期调此节不动代码",
+  "row_label_w": 220,
+  "btn_gap": 6,
+  "font_size": 12,
+  "btn_labels": [
+   "存",
+   "读",
+   "删"
+  ],
+  "slot_labels": {
+   "quick": "快速档",
+   "manual1": "手档一",
+   "manual2": "手档二",
+   "manual3": "手档三",
+   "auto1": "自动①",
+   "auto2": "自动②",
+   "auto3": "自动③"
+  },
+  "empty_text": "(空)",
+  "corrupt_text": "⚠损坏",
+  "fmt": "{slot}: Lv{level}·杀{kills}·{time}"
  }
 }

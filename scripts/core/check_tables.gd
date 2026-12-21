@@ -166,6 +166,17 @@ func _initialize():
 						if float(pd) < float(sch[pk]["min"]) - 0.001 or float(pd) > float(sch[pk]["max"]) + 0.001:
 							print("FAIL 表检: ", an, ".", pk, "=", pd, " 越界[", sch[pk]["min"], ",", sch[pk]["max"], "]")
 							fails += 1
+	# E61.2: ui_style.save_tab节安检(结构+消费者)
+	if us60 is Dictionary and us60.has("save_tab"):
+		var st61: Dictionary = us60["save_tab"]
+		for need61 in ["row_label_w", "btn_gap", "font_size", "btn_labels", "slot_labels"]:
+			if not st61.has(need61):
+				print("FAIL 表检: save_tab缺字段 ", need61)
+				fails += 1
+		if not FileAccess.get_file_as_string("res://scripts/core/ui_inventory.gd").contains("save_tab"):
+			print("FAIL 表检: save_tab无消费者")
+			fails += 1
+
 	# E60.1: ui_style.nameplate.status_icons布局节安检(结构+消费者)
 	var us60: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/ui_style.json"))
 	if us60 is Dictionary and us60.get("nameplate", {}).has("status_icons"):

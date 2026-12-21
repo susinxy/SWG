@@ -145,19 +145,23 @@ func _build() -> void:
 	tab_st.name = "属性"
 	tab_root.add_child(tab_st)
 	# --- 页签3: 存档(E61.1) ---
+	var sv_cfg: Dictionary = _ustyle().get("save_tab", {})  # E61.2(主人12-21): 存档UI全表驱动
 	var tab_sv := VBoxContainer.new()
 	tab_sv.name = "存档"
 	tab_root.add_child(tab_sv)
+	tab_sv.add_theme_constant_override("separation", int(sv_cfg.get("btn_gap", 6)))
 	_slot_rows = []
 	for sl in SaveMgr.list_slots():
 		var row := HBoxContainer.new()
 		tab_sv.add_child(row)
 		var lb := Label.new()
-		lb.custom_minimum_size = Vector2(220 * k, 0)
+		lb.custom_minimum_size = Vector2(float(sv_cfg.get("row_label_w", 220)) * k, 0)
+		lb.add_theme_font_size_override("font_size", int(sv_cfg.get("font_size", 12)))
 		row.add_child(lb)
-		var b_save := Button.new(); b_save.text = "存"; b_save.focus_mode = Control.FOCUS_NONE
-		var b_load := Button.new(); b_load.text = "读"; b_load.focus_mode = Control.FOCUS_NONE
-		var b_del := Button.new(); b_del.text = "删"; b_del.focus_mode = Control.FOCUS_NONE
+		var bl: Array = sv_cfg.get("btn_labels", ["存", "读", "删"])
+		var b_save := Button.new(); b_save.text = String(bl[0]); b_save.focus_mode = Control.FOCUS_NONE
+		var b_load := Button.new(); b_load.text = String(bl[1]); b_load.focus_mode = Control.FOCUS_NONE
+		var b_del := Button.new(); b_del.text = String(bl[2]); b_del.focus_mode = Control.FOCUS_NONE
 		var slot_name: String = String(sl)
 		b_save.pressed.connect(func():
 			if slot_name.begins_with("auto"):
@@ -185,12 +189,14 @@ func _refresh_save_tab() -> void:
 	for r in _slot_rows:
 		var lb: Label = r[0]
 		var m: Dictionary = SaveMgr.meta(String(r[1]))
+		var sv_c: Dictionary = host._ustyle().get("save_tab", {}) if host != null else {}
+		var slabel := String(sv_c.get("slot_labels", {}).get(String(r[1]), String(r[1])))
 		if m.is_empty():
-			lb.text = "%s: (空)" % r[1]
+			lb.text = "%s: %s" % [slabel, String(sv_c.get("empty_text", "(空)"))]
 		elif m.has("corrupt"):
-			lb.text = "%s: ⚠损坏" % r[1]
+			lb.text = "%s: %s" % [slabel, String(sv_c.get("corrupt_text", "⚠损坏"))]
 		else:
-			lb.text = "%s: Lv%s 杀%s %s" % [r[1], str(m.get("level", "?")), str(m.get("kills", "?")), String(m.get("ts", "")).substr(5, 11)]
+			lb.text = "%s: Lv%s 杀%s %s" % [slabel, str(m.get("level", "?")), str(m.get("kills", "?")), String(m.get("ts", "")).substr(5, 11)]
 
 func _refill() -> void:
 	_refresh_save_tab()
