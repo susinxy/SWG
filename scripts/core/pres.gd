@@ -118,8 +118,20 @@ static func _mk_fire_orb(p: Dictionary) -> MeshInstance3D:
 	mi.material_override = mt
 	return mi
 
+static func _fx_node(p: Dictionary) -> Node3D:
+	# E62场景槽: bind_effect.params.scene_path 填美术.tscn路径即上位(粒子/动画/组合全解锁), 空=灰盒光球
+	var sp_path := String(p.get("scene_path", ""))
+	var node: Node3D
+	if sp_path != "":
+		node = SceneSlot.instantiate_or(sp_path, _mk_fire_orb(p), null)
+	else:
+		node = _mk_fire_orb(p)
+	node.set_meta("pulse_hz", float(p.get("pulse_hz", 3.0)))
+	return node
+
 static func _spawn_bound(unit, p: Dictionary) -> Node3D:
-	var sp := _mk_fire_orb(p)
+	var sp := _fx_node(p)
+	sp.set_meta("bound_vfx", true)
 	unit.add_child(sp)
 	sp.position = Vector3(0.3, 1.9, 0)  # 头顶暴露位(名牌旁)
 	sp.set_meta("pulse_hz", float(p.get("pulse_hz", 3.0)))
@@ -152,8 +164,8 @@ static func on_equip_event(host, unit, slot: String, item_id: String, on: bool) 
 static func _spawn_bound_at(unit, p: Dictionary) -> Node3D:
 	# E48b.1(主人12-11纠偏: 附魔语义=火在剑身, 头顶球是状态语言): 挂武器骨骼挂点, 随剑挥动
 	# 此前挂剑失败=Sprite3D/渐变纹理两坑, 与挂点无关; 最终配方(QuadMesh+硬边圆+no_depth_test)不受遮挡
-	var sp := _mk_fire_orb(p)
-	sp.name = "BOUND_VFX"  # E59修: 身份命名——换模通道的"隐藏默认剑"循环只认真剑, 不误伤火球
+	var sp := _fx_node(p)
+	sp.set_meta("bound_vfx", true)  # E62修: 身份走meta(改名会吞美术场景自身name)
 	var anchor: Node3D = unit.weapon_anchor if unit.weapon_anchor != null else unit
 	anchor.add_child(sp)
 	sp.position = Vector3(0, 0.35, 0)  # 挂点上方=剑身中段(剑柄挂点沿刀身方向)

@@ -166,6 +166,16 @@ func _initialize():
 						if float(pd) < float(sch[pk]["min"]) - 0.001 or float(pd) > float(sch[pk]["max"]) + 0.001:
 							print("FAIL 表检: ", an, ".", pk, "=", pd, " 越界[", sch[pk]["min"], ",", sch[pk]["max"], "]")
 							fails += 1
+	# E62: 管线表scene_path存在性执法(填了路径=文件必须in仓, 美术填错当场拦)
+	for ev62 in pres_chk["pipeline"]:
+		for act62 in pres_chk["pipeline"][ev62]:
+			var sp62 := String((act62.get("params", {}) as Dictionary).get("scene_path", ""))
+			if sp62 != "" and not FileAccess.file_exists(sp62.replace("res://", "res://").replace("res://", "")):
+				pass
+			if sp62 != "" and not ResourceLoader.exists(sp62):
+				print("FAIL 表检: scene_path不存在 ", sp62)
+				fails += 1
+
 	# E61.2: ui_style.save_tab节安检(结构+消费者)
 	var us61: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/config/ui_style.json"))
 	if us61 is Dictionary and us61.has("save_tab"):

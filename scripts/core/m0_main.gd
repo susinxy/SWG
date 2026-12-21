@@ -981,8 +981,8 @@ func _swap_weapon_mesh(spec: String) -> void:
 		return
 	var att: Node3D = player.weapon_anchor
 	for ch in att.get_children():
-		if ch is MeshInstance3D and String(ch.name) != "EQUIP_MESH" and String(ch.name) != "BOUND_VFX":
-			ch.visible = spec == ""  # 默认剑: 无装备mesh时显示(E59修: BOUND_VFX火球不在此列, 曾被误隐)
+		if ch is Node3D and not bool(ch.get_meta("bound_vfx", false)) and String(ch.name) != "EQUIP_MESH":
+			ch.visible = spec == ""  # E62: 火球排除走meta  # 默认剑: 无装备mesh时显示(E59修: BOUND_VFX火球不在此列, 曾被误隐)
 	if _equip_weapon_mesh != null and is_instance_valid(_equip_weapon_mesh):
 		_equip_weapon_mesh.queue_free()
 		_equip_weapon_mesh = null
