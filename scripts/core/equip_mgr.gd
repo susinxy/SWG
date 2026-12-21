@@ -174,6 +174,7 @@ func equip_from_bag(cat: String, i: int) -> void:
 	if cur != "":
 		bag[_cat_of(cur)].append(cur)
 	host.ir.show_feedback("穿上 %s" % String(EquipDB.item(item_id)["name"]))
+	Pres.trigger(null, "on_pickup", {})  # E63: 拾取音效走管线
 
 # 启动预装(测试/开局用): 直接穿不进包
 func start_equip(item_id: String) -> void:

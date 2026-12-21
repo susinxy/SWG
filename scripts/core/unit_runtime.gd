@@ -526,6 +526,8 @@ func take_hit(dmg: float, poise_dmg: float, from_dir := Vector2.ZERO, kb_amount 
 			apply_status(String(sd["key"]), float(sd.get("dps", 0.0)), float(sd.get("dur_s", 3.0)), false, sd.get("mod", {}))
 	# E47a(主人批): 表现管线——闪白/飘字/音效由presentation.json注册, 逻辑不再直接演
 	Pres.trigger(null, "on_hit", {"unit": self, "dmg": final_dmg, "kind3": kind, "elem": atk_elem})
+	if not is_ai:
+		Pres.trigger(null, "on_player_hurt", {"unit": self})  # E63: 玩家受击独立事件(闷响; 玩家=非AI单位)
 	hp = maxf(0.0, hp - final_dmg)
 	if dmg > 0.0 or poise_dmg > 0.0:
 		pass  # E47a: 闪白/飘字表现已迁presentation.json(on_hit管线), 见下trigger

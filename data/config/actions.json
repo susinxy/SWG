@@ -8,7 +8,9 @@
   "on_status_applied": "状态首次挂上(bound类特效在此出生)",
   "on_status_removed": "状态消亡(到期/驱散/净化——bound特效在此退场)",
   "on_pickup": "拾取入包",
-  "on_poise_break": "破韧瞬间"
+  "on_poise_break": "破韧瞬间",
+  "on_player_hurt": "玩家被击(受击闷响)",
+  "on_levelup": "升级(琶音)"
  },
  "actions": {
   "flash": {
@@ -133,11 +135,12 @@
   },
   "sfx": {
    "kind": "instant",
-   "desc": "音效(预留: 音频系统未接入, enabled默认false)",
+   "desc": "音效(E63已接入): event名查audio.json(唯一音频词源)",
    "params": {
-    "bank_ref": {
+    "event": {
      "type": "tex",
-     "default": ""
+     "default": "",
+     "note": "audio.json事件名(hit/heavy/hurt/pickup/levelup...)"
     },
     "volume": {
      "type": "num",

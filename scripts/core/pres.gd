@@ -54,7 +54,10 @@ static func trigger(host, event: String, ctx: Dictionary) -> void:
 					if ctx.has("victim"):
 						ctx["victim"].pres_hitstop(fr)
 			"sfx":
-				pass  # 音频系统未接入: 词典登记预留, enabled=false永不执行到
+				# E63: 音频通道接入(主人12-21批)——event名查audio.json, 程序占位音/真音效由表决定
+				var ev_name := String(p.get("event", ""))
+				if ev_name != "" and AudioFx.inst != null and is_instance_valid(AudioFx.inst):
+					AudioFx.inst.play(ev_name)
 			"bind_effect":
 				pass  # bound类不走trigger, 走status信号(见on_status_event)
 

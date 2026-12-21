@@ -135,6 +135,7 @@ func _build_lights() -> void:
 			_fire_lights.append({"light": ol, "mesh": fmat, "base": float(fire.get("energy", 2.0))})
 
 func _ready() -> void:
+	AudioFx.ensure(self)  # E63: 音频引擎(全项目唯一发声入口)
 	fx = FxSpawner.new()
 	fx.m = self
 	add_child(fx)
@@ -1612,6 +1613,7 @@ func _refresh_panel() -> void:
 	panel_labels[7].text = "装备: 武器[无] 护甲[无] 饰品[无]"
 
 func _on_player_leveled(_u, nl: int) -> void:
+	Pres.trigger(null, "on_levelup", {})  # E63: 升级音效走管线
 	if OS.get_environment("NO_SAVE") == "":
 		SaveMgr.rotate_auto(self)  # E61.1: 自动存滚动3份
 	# E36: 升级=屏幕中央弹窗2秒+面板即时刷新

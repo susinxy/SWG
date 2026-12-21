@@ -1,0 +1,47 @@
+{
+ "schema_version": 1,
+ "id": "audio",
+ "note": "E63音频(主人12-21批: 引擎原生+事件表+程序占位音): 事件→[资源列表(空=程序合成占位), 音量, 冷却ms, 同播上限]。美术期files填ogg路径即换真音效, 零代码。bus_vol总线上表可调。",
+ "bus_vol": {
+  "master": 0.8,
+  "sfx": 1.0,
+  "bgm": 0.6
+ },
+ "events": {
+  "hit": {
+   "files": [],
+   "vol": 0.7,
+   "cooldown_ms": 60,
+   "max_poly": 3,
+   "desc": "命中(低频短促)"
+  },
+  "heavy": {
+   "files": [],
+   "vol": 0.9,
+   "cooldown_ms": 120,
+   "max_poly": 2,
+   "desc": "破韧重击(低频厚)"
+  },
+  "hurt": {
+   "files": [],
+   "vol": 0.8,
+   "cooldown_ms": 80,
+   "max_poly": 2,
+   "desc": "玩家受击(中频闷)"
+  },
+  "pickup": {
+   "files": [],
+   "vol": 0.6,
+   "cooldown_ms": 50,
+   "max_poly": 4,
+   "desc": "拾取(高ping)"
+  },
+  "levelup": {
+   "files": [],
+   "vol": 0.85,
+   "cooldown_ms": 500,
+   "max_poly": 1,
+   "desc": "升级(上行琶音)"
+  }
+ }
+}
