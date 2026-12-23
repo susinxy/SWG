@@ -34,6 +34,8 @@ static func collect(m0) -> Dictionary:
 			"hp": p.hp,
 			"inner": p.inner,
 			"kills": m0._save_kills(),
+			"map": m0._scene_id,  # E65(W4同批): 在哪个图+站哪(宪法2字段与实现同批)
+			"pos": [m0.player.global_position.x, m0.player.global_position.z],
 		},
 		"equip": {
 			"equipped": em.equipped.duplicate(true),
@@ -92,6 +94,13 @@ static func load_into(m0, slot := "save1") -> int:
 	p.hp = float(pl.get("hp", p.hp))
 	p.inner = float(pl.get("inner", p.inner))
 	m0._load_kills(int(pl.get("kills", 0)))
+	# E65: 跳回存档图(不同图则换场景)再落位
+	var map_id := String(pl.get("map", ""))
+	if map_id != "" and map_id != m0._scene_id:
+		m0._load_scene(map_id)
+		m0._scene_id = map_id
+	if pl.has("pos"):
+		m0.player.global_position = Vector3(float(pl["pos"][0]), 0.0, float(pl["pos"][1]))
 	var eq: Dictionary = j.get("equip", {})
 	var em = m0.equip_mgr
 	for slot_k in eq.get("equipped", {}):

@@ -43,6 +43,9 @@ var _scene_shadow_dist := 200.0  # E35z3: 场景影距(每次applied light都要
 var _diag_mode := 0  # E35诊断轮: F12循环 C基线/A无影/B俯角35
 var _cmp_pid := -1  # E35z16: F4对比实例pid
 var _scene_regions: Array = []
+var _wave_cfg: Array = []
+var _wave_i := 0
+var _wave_quiet := 0.0
 var _cur_region := ""
 var region_label = null
 var _light_stage := 1  # E19c: 0原3D/1像素/2像素夜景(月光+篝火)/3夜景+引擎shadow map实机验证
@@ -1991,6 +1994,7 @@ func _physics_process(delta: float) -> void:
 		if wv != Vector2.ZERO and player.state != player.DEAD:
 			player.move_to(player.global_position + Vector3(wv.x, 0, wv.y) * 3.0, "wasd")
 	_perf_tick()  # E37c: 帧时采样
+	_tick_waves(delta)  # E65: 波次
 	var st28: Dictionary = style_cfg()
 	# E13 配方§4: 光源逐帧抖动(隔离区实测: 成本极低观感收益大)
 	for fl in _fire_lights:
@@ -2363,6 +2367,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 func _load_scene(sid: String) -> void:
 	# E30 G1: 场景=数据——ground/props由表声明(主人四问之1定案: 精简不该是机制特例)
+	_scene_id = sid  # E65修(M8逮住): 换图必须同步记账, 否则存档map字段记错图
 	var path := "res://data/scenes/%s.json" % sid
 	if not FileAccess.file_exists(path):
 		push_error("SCENE 表缺失: %s (发布路径零静默)" % path)
@@ -2502,6 +2507,9 @@ func _load_scene(sid: String) -> void:
 		_sun_ref.directional_shadow_max_distance = _scene_shadow_dist
 		_sun_ref.distance_fade_shadow = 0.0
 	_scene_regions = t.get("regions", [])
+	# E65(W4-A波次): 清场触发刷下波(薄版: 三波=成长节奏锚, 精英波=头目占位)
+	_wave_cfg = t.get("waves", [])
+	_wave_i = 0
 	if region_label == null and not _scene_regions.is_empty():
 		region_label = Label.new()
 		_ui(region_label)
@@ -2585,6 +2593,45 @@ func _rebuild_lights(st: Dictionary) -> void:
 		var sc2: Array = preset.get("sun_color", [1.0, 0.96, 0.88])
 		_sun_ref.light_color = Color(float(sc2[0]), float(sc2[1]), float(sc2[2]))
 		_sun_ref.light_energy = float(preset.get("sun_energy", 0.9))
+
+func _tick_waves(delta: float) -> void:
+	if _wave_cfg.is_empty() or _demo or player == null:
+		return
+	_wave_quiet -= delta
+	if _wave_quiet > 0.0:
+		return
+	var alive := 0
+	for u in units_all:
+		if u.is_ai and u.state != u.DEAD:
+			alive += 1
+	if alive > 0:
+		return
+	if _wave_i >= _wave_cfg.size():
+		ir.show_feedback("此区域已平定！")
+		_wave_cfg = []
+		return
+	var w: Dictionary = _wave_cfg[_wave_i]
+	_wave_i += 1
+	for sp in w.get("spawns", []):
+		_spawn_foe("res://data/units/%s.json" % String(sp[0]), Color(0.42, 0.38, 0.3), Vector3(float(sp[1][0]), 0, float(sp[1][2])))
+	ir.show_feedback("第 %d/%d 波来袭！" % [_wave_i, _wave_cfg.size()])
+	_wave_quiet = 0.8  # 防同帧连刷
+
+func region_bonus_at(pos: Vector3, key: String) -> float:
+	# E12/W4-A: 区域机制查询API(窄巷反弹+30%等)——嵌套区取最小(最具体)区
+	var best_area := INF
+	var best_val := 0.0
+	for rg in _scene_regions:
+		var r: Array = rg.get("rect", [])
+		if r.size() < 4:
+			continue
+		if pos.x >= float(r[0]) and pos.x <= float(r[2]) and pos.z >= float(r[1]) and pos.z <= float(r[3]):
+			var area: float = (float(r[2]) - float(r[0])) * (float(r[3]) - float(r[1]))
+			var v := float(rg.get("bonus", {}).get(key, 0.0))
+			if area < best_area:
+				best_area = area
+				best_val = v
+	return best_val
 
 func _update_regions() -> void:
 	# E30 G2.5 区域层(隔离区分区语义移植): regions=表声明的矩形区+名字, 玩家入区→HUD区域名(触发器/生成器G3再挂)

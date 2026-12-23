@@ -780,6 +780,11 @@ func _mob_advance() -> void:
 				mob_perp = Vector2(-mob_dir.y, mob_dir.x)
 				mob_from = position
 				mob_total = mob_total * (1.0 - t)
+				# W4-A(E12窄巷机制): 区内反弹后距离加成(rebound_dist, 表驱动, 巷外=0不受影响)
+				if scene_ref != null and scene_ref.has_method("region_bonus_at"):
+					var rb: float = float(scene_ref.region_bonus_at(position, "rebound_dist"))
+					if rb > 0.0:
+						mob_total *= 1.0 + rb
 	var fdelta := Vector2(np.x - position.x, np.z - position.z)
 	if fdelta.length() > 0.001:
 		facing = fdelta.normalized()
