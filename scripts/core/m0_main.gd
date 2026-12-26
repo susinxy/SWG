@@ -2208,11 +2208,12 @@ func _apply_light_stage() -> void:
 		if smap:
 			_sun_ref.shadow_opacity = 0.62
 	if _cf_fire != null:
-		_cf_fire.light_energy = 3.2 if night else 1.6
+		# 12-26火影案三修: att4.0下墙面火光≈0=影存在但不可见(E19f收紧是"影不存在"时代的开销优化, 现在影管线通了值得放宽)
+		_cf_fire.light_energy = 3.6 if night else 2.4
 		_cf_fire.visible = _light_stage != 0
 		# E19e修正: Godot4点光阴影=Light3D.shadow_enabled(omni_*是Godot3遗产API名, 运行时报错今日暴露); max距离用shadow_max_distance
-		_cf_fire.shadow_enabled = night and smap  # E29: 篝火投影影随档走(档2有/档4无)
-		_cf_fire.omni_attenuation = 4.0  # E19f修正: shadow_max_distance不存在(Godot4.7点光阴影距离由range决定), 收紧衰减控制开销
+		_cf_fire.shadow_enabled = smap  # 12-26主人判词"篝火要投出人影": 档1白天也开(光源y=0.6, 人形影几何成立); 档3/4维持无影档义
+		_cf_fire.omni_attenuation = 2.5  # E19f收紧4.0→火影案三修2.5: 保光池轮廓但让2米内墙面有真实火光贡献, 影才看得见
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -2469,15 +2470,17 @@ func _load_scene(sid: String) -> void:
 			var cfl := OmniLight3D.new()
 			cfl.light_color = Color(1.0, 0.55, 0.22)
 			cfl.light_energy = 1.6
-			cfl.omni_range = 6.0
+			cfl.omni_range = float(pr.get("range", 8.0))  # 12-26火影案: 6→8, 影距=range
 			cfl.omni_attenuation = 3.0
-			cfl.position = Vector3(cfx, 0.6, cfz)
+			cfl.position = Vector3(cfx, 1.0, cfz)  # 12-26主人判词"火光要投人形影": 0.6m=影锥几何够不到3m墙(墙影高=1.5*d墙/d人>墙顶); 抬到1.0m火苗中上部, 人距火2m内墙影成立(探针几何账)
 			cfl.add_to_group("campfire")
 			cfl.add_to_group("scene_obj")
 			# E35z23b(容器复现定案: 白天114/夜景火影开0/关149): 遮罩相机不收篝火灯——light_cull_mask=1让火光(含其投影影)只作用层1主世界; 遮罩层2角色纯太阳造型, 火影再也染不了它; 主世界角色身上的火光表现由blob与光池承担(像素游戏本分)
 			cfl.light_cull_mask = 1
+			# 12-26火影案终破(探针I实锤): Godot4 OmniLight3D.shadow_normal_bias默认=1.0(方向光0.05)——接收面沿法线外挪1米采样, 0.55米外的1.4米角色永远挡不到=篝火影被偏移整体吞杀。显式钉0.05。
+			cfl.shadow_normal_bias = 0.05
 			# E35z23(夜景火影断环定案): 篝火投影caster只收层1——遮罩层2角色不被火影投成纯黑剪影(compat第二视口shadowmap→遮罩实体黑→误判背景→断环, 容器三档复现: 白天110/夜景0/关火影149)
-			cfl.shadow_caster_mask = 1
+			cfl.shadow_caster_mask = 3  # 12-26追案修: 断环案终解是light_cull_mask=1(上两行), caster_mask=1是失败尝试的冗余残留——它把层2角色从篝火影资格里多杀了一遍; 放回1+2
 			_cf_fire = cfl
 			sv.add_child(cfl)
 			var cfm := MeshInstance3D.new()

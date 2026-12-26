@@ -19,7 +19,9 @@ void fragment() {
 	ALPHA = 1.0;
 }
 void light() {
-	// ATTENUATION 含方向光阴影图采样=影子真身; AMBIENT=环境光(夜间档自动变暗, 光影档联动天然保持)
-	DIFFUSE_LIGHT += facet * LIGHT * ATTENUATION;
+	// ATTENUATION 含方向光阴影图采样=太阳影真身; AMBIENT=环境光(夜间档自动变暗, 光影档联动天然保持)
+	// 12-26追案(主人v310/v311两次报"墙面无火影"): Godot规则=方向光影已并入ATTENUATION, 但点光/聚光阴影在独立变量SHADOW里——
+	// 旧版不乘SHADOW=墙面结构上对篝火影全聋(地面ground.gdshader无自定义light()故地面火影一直正常, 现象完全吻合)。方向光时SHADOW=1.0, 乘之无副作用。
+	DIFFUSE_LIGHT += facet * LIGHT * ATTENUATION * SHADOW;
 	AMBIENT_LIGHT += facet * AMBIENT;
 }
