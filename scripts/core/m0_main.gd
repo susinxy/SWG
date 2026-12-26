@@ -654,6 +654,17 @@ func _dump_diag() -> void:
 	var perf: Dictionary = _perf_snapshot()
 	diag += "perf: fps=%.0f 单位=%d 物理帧p50=%.1fms p95=%.1fms draw=%d 原语=%d\n" % [perf["fps"], perf["units"], perf["phys_p50"] / 1000.0, perf["phys_p95"] / 1000.0, perf["draw_calls"], perf["primitives"]]
 	diag += "光行进=%.2f/%.2f/%.2f 相机朝=%.2f/%.2f/%.2f\n" % [sun_z8.x, sun_z8.y, sun_z8.z, cam_z8.x, cam_z8.y, cam_z8.z]
+	# E65r3影子取证(12-26公司机案: 火影活/日影死——发病机器引擎自报显卡+方向影全参数+楼实体层):
+	diag += "GPU=%s | %s\n" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor()]
+	diag += "sun: enabled=%s atlas=%d mode=%d opacity=%.2f max_dist=%.0f fade_start=%.2f caster_mask=%d light_cull=%d\n" % [
+		str(_sun_ref.shadow_enabled), _sun_ref.directional_shadow_atlas_size, _sun_ref.directional_shadow_mode,
+		_sun_ref.shadow_opacity, _sun_ref.directional_shadow_max_distance, _sun_ref.directional_shadow_fade_start,
+		_sun_ref.shadow_caster_mask, _sun_ref.light_cull_mask]
+	diag += "splits=%.2f/%.2f/%.2f/%.2f\n" % [_sun_ref.directional_shadow_split_1, _sun_ref.directional_shadow_split_2, _sun_ref.directional_shadow_split_3, _sun_ref.directional_shadow_split_4]
+	for ndsh in sv.get_children():
+		if ndsh is MeshInstance3D and ndsh.position.x > 8 and ndsh.position.y > 1.0:
+			diag += "楼: vis_layer=%d cast=%d pos=%s\n" % [ndsh.visibility_layer, ndsh.cast_shadow, str(ndsh.position)]
+			break
 	for nd8 in sv.get_children():
 		if nd8 is MeshInstance3D and nd8.position.x > 8 and nd8.position.y > 1.0:
 			for n8 in [Vector3.FORWARD, -Vector3.FORWARD, Vector3.RIGHT, -Vector3.RIGHT, Vector3.UP]:
