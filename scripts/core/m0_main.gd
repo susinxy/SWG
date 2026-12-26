@@ -91,7 +91,7 @@ func _build_lights() -> void:
 	sun.rotation_degrees = Vector3(-45, 90, 0)
 	# E19: shadow map实机验证开关(style.shadow_map)——真投影影vs blob影, 主人Windows上开一测定B轨存废
 	sun.shadow_enabled = bool(st.get("shadow_map", false))
-	sun.shadow_caster_mask = 1  # E35z23: 太阳投影同样不收到遮罩层(结构性: 遮罩只要形状, 一切投影影不得参与)
+	sun.shadow_caster_mask = 3  # 12-26主人追案修: 旧值1把角色/剑(层2=outline层)从太阳投影资格里杀了——篝火光池里"角色经过有影"记忆即死于这行; 遮罩层物件本来就该投影(血条OL壳各有cast_off守卫)
 	# E35v(主人v192"问题依旧"否决影距假设后重诊): 病根嫌疑=我自己0.02的bias(默认0.1)——bias过低=自影噪点(acne), 且acne图案随影texel滑过立面="干净暗带随移动滑动"完美吻合; v186已用俯角把明暗立体感正解解决, bias无需再压低——回默认0.1(探针实测默认值, 禁猜)
 	# E35t(四张F10 diff定案): 默认max_distance40m+fade0.7=28米外影子淡出——玩家走动楼进出淡出带→立面影覆盖0%↔69%跳变("三态暗带"真身); 训练场44m全图影距覆盖+淡出推到95%
 	# E35u: 影距不再写死——_load_scene按场景表对角线推导(换场景自动重算, 地图多大都不破)
