@@ -43,6 +43,8 @@ var _scene_shadow_dist := 200.0  # E35z3: 场景影距(每次applied light都要
 var _diag_mode := 0  # E35诊断轮: F12循环 C基线/A无影/B俯角35
 var _cmp_pid := -1  # E35z16: F4对比实例pid
 var _scene_regions: Array = []
+var _scene_half := Vector2(22.0, 22.0)
+var _last_spawn_pos := Vector3.ZERO
 var _wave_cfg: Array = []
 var _wave_i := 0
 var _wave_quiet := 0.0
@@ -1995,6 +1997,7 @@ func _physics_process(delta: float) -> void:
 			player.move_to(player.global_position + Vector3(wv.x, 0, wv.y) * 3.0, "wasd")
 	_perf_tick()  # E37c: 帧时采样
 	_tick_waves(delta)  # E65: 波次
+	_oob_rescue()  # E65r2: 出界必回(12-26主人实机案: 越过界墙→无地板→重力接管=移动令全部失效)
 	var st28: Dictionary = style_cfg()
 	# E13 配方§4: 光源逐帧抖动(隔离区实测: 成本极低观感收益大)
 	for fl in _fire_lights:
@@ -2497,6 +2500,7 @@ func _load_scene(sid: String) -> void:
 	var sp: Dictionary = t.get("spawn", {})
 	if not sp.is_empty() and not _spawn_built and player != null:
 		player.position = Vector3(sp["player"][0], 0, sp["player"][2])
+		_last_spawn_pos = player.position  # E65r2: 出生点记账(存档坐标出界时落回这里)
 		for foearr in sp.get("foes", []):
 			_spawn_foe(String(foearr[0]), Color(foearr[1][0], foearr[1][1], foearr[1][2]), Vector3(foearr[2][0], 0, foearr[2][2]))
 		_spawn_built = true
@@ -2507,6 +2511,7 @@ func _load_scene(sid: String) -> void:
 		_sun_ref.directional_shadow_max_distance = _scene_shadow_dist
 		_sun_ref.distance_fade_shadow = 0.0
 	_scene_regions = t.get("regions", [])
+	_scene_half = Vector2(float(gsz[0]) / 2.0, float(gsz[1]) / 2.0)  # E65r2: 出界恢复的尺子
 	# E65(W4-A波次): 清场触发刷下波(薄版: 三波=成长节奏锚, 精英波=头目占位)
 	_wave_cfg = t.get("waves", [])
 	_wave_i = 0
@@ -2593,6 +2598,20 @@ func _rebuild_lights(st: Dictionary) -> void:
 		var sc2: Array = preset.get("sun_color", [1.0, 0.96, 0.88])
 		_sun_ref.light_color = Color(float(sc2[0]), float(sc2[1]), float(sc2[2]))
 		_sun_ref.light_energy = float(preset.get("sun_energy", 0.9))
+
+func _oob_rescue() -> void:
+	# 出界恢复: 地面无定义区(重力接管/移动令失效)不允许玩家滞留——拉回边缘内、落回地面
+	if player == null or _demo:
+		return
+	var pos: Vector3 = player.global_position
+	if pos.y > -0.5 and absf(pos.x) <= _scene_half.x - 0.8 and absf(pos.z) <= _scene_half.y - 0.8:
+		return
+	var lim := Vector2(maxf(0.0, _scene_half.x - 1.2), maxf(0.0, _scene_half.y - 1.2))
+	var nx := clampf(pos.x, -lim.x, lim.x)
+	var nz := clampf(pos.z, -lim.y, lim.y)
+	player.global_position = Vector3(nx, 0.0, nz)  # 坠速由kinematic位移接管, 无需清velocity
+	player.move_target = Vector3.ZERO
+	ir.show_feedback("已回到边界内")
 
 func _tick_waves(delta: float) -> void:
 	if _wave_cfg.is_empty() or _demo or player == null:

@@ -68,5 +68,22 @@ func _initialize():
 	var mj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveMgr._path("manual3")))
 	_check(String(mj["player"].get("map", "")) == "bamboo", "M8 存档记图(=%s)" % String(mj["player"].get("map", "-")))
 	SaveMgr.del("manual3")
-	print("RESULT ", "PASS (W4-A地图 8/8)" if fails == 0 else "FAIL " + str(fails))
+	# M9 出界恢复(12-26主人实机案): 扔出界→1帧内拉回界内, 不再坠虚空
+	var pl9 = sc.player
+	pl9.global_position = Vector3(60, 2, 0)
+	for i in 4:
+		await physics_frame
+		await process_frame
+	_check(absf(pl9.global_position.x) < 49.5 and pl9.global_position.y > -0.5, "M9 出界→拉回(实测%.1f,%.1f)" % [pl9.global_position.x, pl9.global_position.y])
+	# M10 坏档复活: 存出界坐标的档→读回必须安全位(禁带病复活)
+	pl9.global_position = Vector3(80, -50, 0)
+	SaveMgr.save(sc, "manual3")
+	pl9.global_position = Vector3.ZERO
+	SaveMgr.load_into(sc, "manual3")
+	for i in 4:
+		await physics_frame
+		await process_frame
+	_check(absf(sc.player.global_position.x) < 49.5 and sc.player.global_position.y > -0.5, "M10 出界档→安全复活(x=%.1f y=%.1f)" % [sc.player.global_position.x, sc.player.global_position.y])
+	SaveMgr.del("manual3")
+	print("RESULT ", "PASS (W4-A地图 10/10)" if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)

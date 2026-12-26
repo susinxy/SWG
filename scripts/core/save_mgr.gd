@@ -100,7 +100,13 @@ static func load_into(m0, slot := "save1") -> int:
 		m0._load_scene(map_id)
 		m0._scene_id = map_id
 	if pl.has("pos"):
-		m0.player.global_position = Vector3(float(pl["pos"][0]), 0.0, float(pl["pos"][1]))
+		var px := float(pl["pos"][0])
+		var pz := float(pl["pos"][1])
+		# E65r2(12-26案): 存档坐标出界=病态状态禁止复活——落回出生点
+		if absf(px) < m0._scene_half.x - 0.8 and absf(pz) < m0._scene_half.y - 0.8:
+			m0.player.global_position = Vector3(px, 0.0, pz)
+		else:
+			m0.player.global_position = m0._last_spawn_pos if m0.has("_last_spawn_pos") else Vector3.ZERO
 	var eq: Dictionary = j.get("equip", {})
 	var em = m0.equip_mgr
 	for slot_k in eq.get("equipped", {}):
