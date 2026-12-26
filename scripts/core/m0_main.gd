@@ -627,6 +627,10 @@ func _pixelate_char_tex(nd) -> void:
 				dup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 				nq.material_override = dup
 
+func _env_dir_atlas() -> int:
+	# 12-26探针实锤(Godot4.7): 方向影 atlas 已迁项目设置; splits 1-3 在 Light3D(无 split_4)——取证按引擎真名册写, 禁凭记忆
+	return int(ProjectSettings.get_setting("rendering/directional_shadows/atlases/size", 4096))
+
 func _dump_diag() -> void:
 	# E35k实机地面真相三件套(主人v181"货不对板依然存在"后升级): 截图+遮罩图+诊断txt, 启动自动一次+F10随时补, 同步盘飞回后远程直判"遮罩里有没有角色"
 	if RenderingServer.get_current_rendering_method() == "dummy":
@@ -657,13 +661,13 @@ func _dump_diag() -> void:
 	# E65r3影子取证(12-26公司机案: 火影活/日影死——发病机器引擎自报显卡+方向影全参数+楼实体层):
 	diag += "GPU=%s | %s\n" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor()]
 	diag += "sun: enabled=%s atlas=%d mode=%d opacity=%.2f max_dist=%.0f fade_start=%.2f caster_mask=%d light_cull=%d\n" % [
-		str(_sun_ref.shadow_enabled), _sun_ref.directional_shadow_atlas_size, _sun_ref.directional_shadow_mode,
+		str(_sun_ref.shadow_enabled), _env_dir_atlas(), _sun_ref.directional_shadow_mode,
 		_sun_ref.shadow_opacity, _sun_ref.directional_shadow_max_distance, _sun_ref.directional_shadow_fade_start,
 		_sun_ref.shadow_caster_mask, _sun_ref.light_cull_mask]
-	diag += "splits=%.2f/%.2f/%.2f/%.2f\n" % [_sun_ref.directional_shadow_split_1, _sun_ref.directional_shadow_split_2, _sun_ref.directional_shadow_split_3, _sun_ref.directional_shadow_split_4]
+	diag += "splits=%.2f/%.2f/%.2f\n" % [_sun_ref.directional_shadow_split_1, _sun_ref.directional_shadow_split_2, _sun_ref.directional_shadow_split_3]
 	for ndsh in sv.get_children():
 		if ndsh is MeshInstance3D and ndsh.position.x > 8 and ndsh.position.y > 1.0:
-			diag += "楼: vis_layer=%d cast=%d pos=%s\n" % [ndsh.visibility_layer, ndsh.cast_shadow, str(ndsh.position)]
+			diag += "楼: vis_layer=%d cast=%d pos=%s\n" % [ndsh.layers, ndsh.cast_shadow, str(ndsh.position)]  # 12-26修: 4.7改名layers, 旧名每次开机炸
 			break
 	for nd8 in sv.get_children():
 		if nd8 is MeshInstance3D and nd8.position.x > 8 and nd8.position.y > 1.0:
@@ -2522,7 +2526,7 @@ func _load_scene(sid: String) -> void:
 		_sun_ref.directional_shadow_max_distance = _scene_shadow_dist
 		_sun_ref.distance_fade_shadow = 0.0
 	_scene_regions = t.get("regions", [])
-	_scene_half = Vector2(float(gsz[0]) / 2.0, float(gsz[1]) / 2.0)  # E65r2: 出界恢复的尺子
+	_scene_half = Vector2((float(gsz[0]) if gsz is Array else float(gsz)) / 2.0, (float(gsz[1]) if gsz is Array else float(gsz)) / 2.0)  # E65r2尺子; 12-26修: gsz标量场景曾在此崩([0] on float)
 	# E65(W4-A波次): 清场触发刷下波(薄版: 三波=成长节奏锚, 精英波=头目占位)
 	_wave_cfg = t.get("waves", [])
 	_wave_i = 0

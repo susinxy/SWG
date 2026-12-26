@@ -7,7 +7,7 @@ GODOT="$HOME/godot/Godot_v4.7.1"
 # 纯逻辑闸(本地headless可靠)
 LOCAL="smoke check_tables smoke_presentation smoke_e52b smoke_equip smoke_equip_ui smoke_growth smoke_stats smoke_moves smoke_combo smoke_hits smoke_wuxing smoke_wuxing_status smoke_status smoke_walk smoke_foe_ai smoke_target_death smoke_mobility smoke_skin_pin smoke_lab_roundtrip smoke_e9 smoke_im smoke_save"
 # 像素/渲染/音频依赖闸(必须容器xvfb; 本地跑=124假挂)
-CONTAINER="smoke_input smoke_e48b smoke_e62 smoke_audio"
+CONTAINER="smoke_input smoke_e48b smoke_e62 smoke_audio smoke_shadow"
 
 fail=0
 if [ "$1" != "--container-only" ]; then
