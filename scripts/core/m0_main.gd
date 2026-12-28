@@ -675,6 +675,23 @@ func _dump_diag() -> void:
 				var wn8: Vector3 = nd8.global_transform.basis * n8
 				diag += "墙法线%.2f/%.2f/%.2f 受光=%.2f 朝机=%.2f\n" % [wn8.x, wn8.y, wn8.z, wn8.dot(-sun_z8), wn8.dot(-cam_z8)]
 			break
+	# E65鬼影下半场取证(12-28): 篝火全参数+光池内现役caster名单——定格瞬间按F10, 若名单里有"不该在那的东西"=影是它的; 名单干净=驱动级滞留
+	if _cf_fire != null:
+		var fdf := _cf_fire
+		diag += "fire: en=%.2f range=%.1f att=%.2f shen=%s nbias=%.3f bias=%.3f cull=%d caster=%d dpm=%d rcf=%s\n" % [
+			fdf.light_energy, fdf.omni_range, fdf.omni_attenuation, str(fdf.shadow_enabled),
+			fdf.shadow_normal_bias, fdf.shadow_bias, fdf.light_cull_mask, fdf.shadow_caster_mask,
+			fdf.omni_shadow_mode, str(fdf.shadow_reverse_cull_face)]
+		var fpos: Vector3 = fdf.global_position
+		var ncast := 0
+		for ndc in sv.get_children():
+			if ndc is MeshInstance3D and ndc.visible and ndc.cast_shadow != 0 and (ndc.layers & fdf.shadow_caster_mask) != 0:
+				var dcd: float = ndc.global_position.distance_to(fpos)
+				if dcd <= fdf.omni_range:
+					ncast += 1
+					if ncast <= 10:
+						diag += "caster: %s d=%.1f @%s\n" % [String(ndc.name), dcd, str(ndc.global_position)]
+		diag += "caster_in_pool=%d\n" % ncast
 	var df := FileAccess.open(base + "/realdiag_%s.txt" % ts, FileAccess.WRITE)
 	df.store_string(diag)
 	df.close()
@@ -2483,6 +2500,9 @@ func _load_scene(sid: String) -> void:
 			cfl.light_cull_mask = 1
 			# 12-26火影案终破(探针I实锤): Godot4 OmniLight3D.shadow_normal_bias默认=1.0(方向光0.05)——接收面沿法线外挪1米采样, 0.55米外的1.4米角色永远挡不到=篝火影被偏移整体吞杀。显式钉0.05。
 			cfl.shadow_normal_bias = 0.05
+			# 12-28鬼影下半场(主人v313真机仍定格): 双抛物面默认PARALLEL_SPLIT分内外两层壳, 投射体跨层界=影闪/定格——"边界最易触发"的头号解释。ADDITIVE无分界; reverse_cull_face=Godot文档对近距caster的标准旋钮。
+			cfl.omni_shadow_mode = 0  # 0=ADDITIVE(无分层壳) 1=CUBE 2=SPLIT(默认4.7实测=2, 跨层界=定格嫌疑)——ClassDB探针实证属性名与默认值
+			cfl.shadow_reverse_cull_face = true
 			# E35z23(夜景火影断环定案): 篝火投影caster只收层1——遮罩层2角色不被火影投成纯黑剪影(compat第二视口shadowmap→遮罩实体黑→误判背景→断环, 容器三档复现: 白天110/夜景0/关火影149)
 			cfl.shadow_caster_mask = 3  # 12-26追案修: 断环案终解是light_cull_mask=1(上两行), caster_mask=1是失败尝试的冗余残留——它把层2角色从篝火影资格里多杀了一遍; 放回1+2
 			_cf_fire = cfl
