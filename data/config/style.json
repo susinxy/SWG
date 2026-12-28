@@ -221,5 +221,6 @@
    "#9a8a6a"
   ]
  },
- "char_pixel": 1
+ "char_pixel": 1,
+ "fire_wall_fake_shadow": 1
 }

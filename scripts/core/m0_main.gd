@@ -24,6 +24,9 @@ var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
 var _fire_lights: Array = []
+var _wall_aabbs: Array = []  # E66(12-28鬼影终案): 世界墙AABB名单, 假影射线求交用
+var _fake_shadows: Dictionary = {}  # unit -> 剪影Quad节点
+var _fake_shadow_mat = null
 var _rmb_held := false
 var feedback_label: Label = null
 var hover_ring: MeshInstance3D = null
@@ -684,7 +687,13 @@ func _dump_diag() -> void:
 			fdf.omni_shadow_mode, str(fdf.shadow_reverse_cull_face)]
 		var fpos: Vector3 = fdf.global_position
 		var ncast := 0
-		for ndc in sv.get_children():
+		var cqdc: Array = [sv]
+		if player != null:
+			cqdc.append(player)  # 12-28修: 旧版只扫sv直子=角色层级全漏(名单永远没玩家)
+		while not cqdc.is_empty():
+			var nqdc: Node = cqdc.pop_back()
+			for cdc in nqdc.get_children(): cqdc.append(cdc)
+			var ndc: Node = nqdc
 			if ndc is MeshInstance3D and ndc.visible and ndc.cast_shadow != 0 and (ndc.layers & fdf.shadow_caster_mask) != 0:
 				var dcd: float = ndc.global_position.distance_to(fpos)
 				if dcd <= fdf.omni_range:
@@ -2013,6 +2022,108 @@ func _set_cursor(hand: bool) -> void:
 	else:
 		Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
 
+func _ray_aabb(ro: Vector3, rd: Vector3, box: AABB) -> Array:
+	# slab法: [t, 命中面法线(朝光源侧)]; 未命中返回[-1, ZERO]
+	var tmin := 0.0
+	var tmax := 1e18
+	var axis := 0
+	var sgn := -1.0
+	for i in 3:
+		var lo: float = box.position[i]
+		var hi: float = box.end[i]
+		var oi: float = ro[i]
+		var di: float = rd[i]
+		if absf(di) < 1e-8:
+			if oi < lo or oi > hi:
+				return [-1.0, Vector3.ZERO]
+			continue
+		var t1 := (lo - oi) / di
+		var t2 := (hi - oi) / di
+		if t1 > t2:
+			var tt := t1
+			t1 = t2
+			t2 = tt
+		if t1 > tmin:
+			tmin = t1
+			axis = i
+			sgn = -signf(di)
+		if t2 < tmax:
+			tmax = t2
+		if tmin > tmax:
+			return [-1.0, Vector3.ZERO]
+	if tmin <= 0.0:
+		return [-1.0, Vector3.ZERO]
+	var n2 := Vector3.ZERO
+	n2[axis] = sgn
+	return [tmin, n2]
+
+func _fake_shadow_off(u) -> void:
+	var q: MeshInstance3D = _fake_shadows.get(u)
+	if q != null:
+		q.visible = false
+
+func _tick_fire_fake_shadows() -> void:
+	# E66(12-28鬼影案终案): 墙面篝火影改CPU假影——Intel UHD上点光shadowmap接收端滞留(容器软渲染不复现,
+	# ADDITIVE/SPLIT/reverse_cull三旋钮真机全试败); 地面真影保留(无病)。业界像素游戏对点光影的标准做法,
+	# 零驱动依赖+省GPU。开关=presentation.json fire_wall_fake_shadow(开关随职责, 不搭debug车)。
+	var on := int(style_cfg().get("fire_wall_fake_shadow", 1)) == 1
+	var fpos := Vector3.ZERO
+	var frange := 0.0
+	if _cf_fire != null and is_instance_valid(_cf_fire) and _cf_fire.visible and on:
+		fpos = _cf_fire.global_position
+		frange = _cf_fire.omni_range
+	var cand: Array = [player]
+	cand.append_array(units_all)
+	for u in cand:
+		if u == null or not is_instance_valid(u) or not (u is Node3D) or not (u as Node3D).visible or frange <= 0.0:
+			_fake_shadow_off(u)
+			continue
+		var up: Vector3 = (u as Node3D).global_position
+		var d: float = up.distance_to(fpos)
+		if d > frange * 0.95 or d < 0.15:
+			_fake_shadow_off(u)
+			continue
+		var dir := (up + Vector3(0, 0.75, 0) - fpos).normalized()
+		var best_t := 1e18
+		var best_n := Vector3.ZERO
+		for ab in _wall_aabbs:
+			var hit: Array = _ray_aabb(fpos, dir, ab)
+			if hit[0] > 0.0 and hit[0] < best_t and hit[0] < frange:
+				best_t = hit[0]
+				best_n = hit[1]
+		if best_t > 1e17:
+			_fake_shadow_off(u)
+			continue
+		var q: MeshInstance3D = _fake_shadows.get(u)
+		if q == null:
+			q = MeshInstance3D.new()
+			var qm := QuadMesh.new()
+			qm.size = Vector2(1, 1)
+			q.mesh = qm
+			if _fake_shadow_mat == null:
+				var sm := ShaderMaterial.new()
+				sm.shader = load("res://shaders/fire_shadow_blob.gdshader")
+				_fake_shadow_mat = sm
+			q.material_override = _fake_shadow_mat.duplicate()
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			q.layers = 1
+			sv.add_child(q)
+			_fake_shadows[u] = q
+		var sc26: float = clampf(best_t / maxf(d, 0.3), 0.7, 3.0)
+		var h: float = 1.5 * sc26
+		var w: float = 0.62 * sc26
+		var center: Vector3 = fpos + dir * best_t + Vector3(0, h * 0.5 - 0.25, 0)
+		var n: Vector3 = -best_n
+		var t2: Vector3 = Vector3.UP.cross(n)
+		if t2.length_squared() < 0.01:
+			t2 = Vector3.RIGHT
+		t2 = t2.normalized()
+		var b := Basis(t2, Vector3.UP, n).scaled(Vector3(w, h, 1.0))
+		q.global_transform = Transform3D(b, center + n * 0.03)
+		q.visible = true
+		var mat: ShaderMaterial = q.material_override
+		mat.set_shader_parameter("strength", clampf(0.65 * (1.0 - d / frange) + 0.15, 0.12, 0.7))
+
 func _physics_process(delta: float) -> void:
 	# E57(D6定案补全): WASD并存移动——镜头锁定正交(A3), 屏幕向=世界向固定映射; 按住期间持续刷移动令
 	if not _demo:
@@ -2036,6 +2147,7 @@ func _physics_process(delta: float) -> void:
 		var e := float(fl["base"]) * (0.8 + 0.4 * randf())
 		fl["light"].light_energy = e
 		fl["mesh"].albedo_color = Color(1.0, 0.6, 0.2).lerp(Color(1.0, 0.85, 0.4), (e - 0.8 * float(fl["base"])) / (0.4 * float(fl["base"]) + 0.001))
+	_tick_fire_fake_shadows()  # E66: 墙面篝火影=CPU假影(结构性根治Intel点光影滞留)
 	if _grade_mat != null and cam != null:
 		# E28j: 锚=相机屏幕位置整数化(与相机网格同坐标系统一); 所有grade材质持有者统一喂
 		var cam28: Vector3 = cam.position
@@ -2459,6 +2571,10 @@ func _load_scene(sid: String) -> void:
 			mi.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
 			mi.add_to_group("scene_obj")
 			mi.name = "bld_box" if float(sz[1]) > 1.5 else "prop_box"
+			if float(sz[1]) > 1.5:
+				sv.add_child(mi)
+				_wall_aabbs.append(mi.global_transform * mi.get_aabb())  # E66: 先挂树拿全局变换(下方重复add_child由引擎改名兜底, 见尾注)
+				sv.remove_child(mi)
 			if bool(pr.get("outline", false)):
 				if int(style_cfg().get("outline_mode", 1)) == 0:
 					_attach_outline(mi)
@@ -2501,7 +2617,8 @@ func _load_scene(sid: String) -> void:
 			# 12-26火影案终破(探针I实锤): Godot4 OmniLight3D.shadow_normal_bias默认=1.0(方向光0.05)——接收面沿法线外挪1米采样, 0.55米外的1.4米角色永远挡不到=篝火影被偏移整体吞杀。显式钉0.05。
 			cfl.shadow_normal_bias = 0.05
 			# 12-28鬼影下半场(主人v313真机仍定格): 双抛物面默认PARALLEL_SPLIT分内外两层壳, 投射体跨层界=影闪/定格——"边界最易触发"的头号解释。ADDITIVE无分界; reverse_cull_face=Godot文档对近距caster的标准旋钮。
-			cfl.omni_shadow_mode = 0  # 0=ADDITIVE(无分层壳) 1=CUBE 2=SPLIT(默认4.7实测=2, 跨层界=定格嫌疑)——ClassDB探针实证属性名与默认值
+			# 12-28鬼影A/B链: 2=SPLIT(出厂默认)→0=ADDITIVE(v314真机仍定格, 分层论证伪)→1=CUBE(v315: 六面体独立pass, 绕开Intel双抛物线病家)。仍定格=转假影方案, 不再赌旋钮。
+			cfl.omni_shadow_mode = 1
 			cfl.shadow_reverse_cull_face = true
 			# E35z23(夜景火影断环定案): 篝火投影caster只收层1——遮罩层2角色不被火影投成纯黑剪影(compat第二视口shadowmap→遮罩实体黑→误判背景→断环, 容器三档复现: 白天110/夜景0/关火影149)
 			cfl.shadow_caster_mask = 3  # 12-26追案修: 断环案终解是light_cull_mask=1(上两行), caster_mask=1是失败尝试的冗余残留——它把层2角色从篝火影资格里多杀了一遍; 放回1+2
@@ -2724,6 +2841,10 @@ func _scene_palette() -> String:
 
 func _clear_scene() -> void:
 	_fire_lights.clear()  # 12-28鬼影案: 篝火灯入抖动名单后, 换图必须清账——悬空引用在flicker循环里炸=每帧tick中断=区域/波次全哑
+	_wall_aabbs.clear()  # E66
+	for _fq in _fake_shadows.values():
+		_fq.queue_free()
+	_fake_shadows.clear()
 	for nd in sv.get_children():
 		if nd.is_in_group("scene_obj"):
 			nd.queue_free()
@@ -2748,3 +2869,4 @@ func _static_box(pos: Vector3, size: Vector3, col: Color, layer := 1) -> void:
 	sb.collision_mask = 0
 	sb.position = pos
 	sv.add_child(sb)
+	_wall_aabbs.append(AABB(pos - size * 0.5, size))  # E66: 硬编码楼也进假影名单
