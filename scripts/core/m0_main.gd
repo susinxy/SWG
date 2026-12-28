@@ -24,7 +24,7 @@ var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
 var _fire_lights: Array = []
-const FIRE_SHADOW_SHADER := preload("res://shaders/fire_shadow_blob.gdshader")  # E66: preload静态引用——v316血案: load(字符串)导出器不认依赖, 出厂pck没带shader=假影变白块(白被火照染橙), 容器源码模式全绿也照逃
+const FIRE_SHADOW_TEX := preload("res://art/fx/fire_shadow_human.png")  # E66 v320: 假影改"贴图+标准材质"(主人v319真机判"影子没形状"=自定义shader在Intel mobile上又白块——血泪教训: 主人机跑mobile, 我闸跑compat, 验证环境错位; 贴图路径=血条同款多年稳)
 var _wall_aabbs: Array = []  # E66(12-28鬼影终案): 世界墙AABB名单, 假影射线求交用
 var _fake_shadows: Dictionary = {}  # unit -> 剪影Quad节点(墙面)
 var _fake_shadows_g: Dictionary = {}  # unit -> 地面径向影Quad
@@ -2092,23 +2092,34 @@ func _tick_fire_fake_shadows() -> void:
 			_fake_shadow_off(u)
 			_fake_shadow_off_g(u)
 			continue
-		# E66地面假影: 人在光池内就有, 不依赖墙
+		# E66 v320b: 先求墙命中(墙影+地面影截断共用)
+		var dir0 := (up + Vector3(0, 0.75, 0) - fpos).normalized()
+		var best_t := 1e18
+		var best_n := Vector3.ZERO
+		for ab in _wall_aabbs:
+			var hit: Array = _ray_aabb(fpos, dir0, ab)
+			if hit[0] > 0.0 and hit[0] < best_t and hit[0] < frange and absf((hit[1] as Vector3).y) < 0.5:
+				# 12-28 v318判词"影跑到建筑物顶面": 只收竖面命中, 顶/底面直接跳过
+				best_t = hit[0]
+				best_n = hit[1]
+		# E66地面假影: 人在光池内就有; 长度截断到墙根(12-28案: 贴墙时影穿进楼 footprint=被楼吃掉)
 		var gq: MeshInstance3D = _fake_shadows_g.get(u)
 		var dirg: Vector3 = (up - fpos) * Vector3(1, 0, 1)
 		if dirg.length_squared() > 0.0001:
 			dirg = dirg.normalized()
 			if gq == null:
 				if _fake_shadow_mat == null:
-					var sm0 := ShaderMaterial.new()
-					sm0.shader = FIRE_SHADOW_SHADER
+					var sm0 := StandardMaterial3D.new()
+					sm0.albedo_texture = FIRE_SHADOW_TEX
+					sm0.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					sm0.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					sm0.cull_mode = BaseMaterial3D.CULL_DISABLED
 					_fake_shadow_mat = sm0
 				gq = MeshInstance3D.new()
 				var qmg := QuadMesh.new()
 				qmg.size = Vector2(1, 1)
 				gq.mesh = qmg
-				var gmat: ShaderMaterial = _fake_shadow_mat.duplicate()
-				gmat.set_shader_parameter("ground_mode", 1.0)
-				gq.material_override = gmat
+				gq.material_override = _fake_shadow_mat.duplicate()
 				gq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				gq.layers = 1
 				sv.add_child(gq)
@@ -2116,23 +2127,16 @@ func _tick_fire_fake_shadows() -> void:
 			# 12-28 v318判词"扇形更不合适"返工: 弃椭圆拖尾公式(taper画崩成扇), 改人形剪影横铺——
 			# 局部Y轴=光射线水平方向(头朝远端), 经典像素游戏径向影观感
 			var lengg: float = clampf(0.9 + d * 0.22, 1.0, 2.2)
+			if best_t < 1e17:
+				lengg = minf(lengg, maxf((best_t - d) * 0.9, 0.4))
 			var t2g: Vector3 = Vector3.UP.cross(dirg)
-			var bg := Basis(t2g, dirg, Vector3.UP).scaled(Vector3(0.5, lengg, 1.0))
+			var bg := Basis(t2g * 0.5, dirg * lengg, Vector3.UP)  # 显式列构造: v320实测.scaled()列缩放错乱(长0.5非lengg)
 			gq.global_transform = Transform3D(bg, up + dirg * lengg * 0.40 + Vector3(0, 0.12, 0))
 			gq.visible = true
-			(gq.material_override as ShaderMaterial).set_shader_parameter("strength", clampf(0.55 * (1.0 - d / frange) + 0.12, 0.1, 0.55))
-			(gq.material_override as ShaderMaterial).set_shader_parameter("ground_mode", 0.0)
+			(gq.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, clampf(0.85 * (1.0 - d / frange) + 0.25, 0.3, 1.0))
 		elif gq != null:
 			gq.visible = false
-		var dir := (up + Vector3(0, 0.75, 0) - fpos).normalized()
-		var best_t := 1e18
-		var best_n := Vector3.ZERO
-		for ab in _wall_aabbs:
-			var hit: Array = _ray_aabb(fpos, dir, ab)
-			if hit[0] > 0.0 and hit[0] < best_t and hit[0] < frange and absf((hit[1] as Vector3).y) < 0.5:
-				# 12-28 v318判词"影跑到建筑物顶面": 只收竖面命中, 顶/底面直接跳过
-				best_t = hit[0]
-				best_n = hit[1]
+		var dir := dir0
 		if best_t > 1e17:
 			_fake_shadow_off(u)
 			continue
@@ -2142,11 +2146,8 @@ func _tick_fire_fake_shadows() -> void:
 			var qm := QuadMesh.new()
 			qm.size = Vector2(1, 1)
 			q.mesh = qm
-			if _fake_shadow_mat == null:
-				var sm := ShaderMaterial.new()
-				sm.shader = FIRE_SHADOW_SHADER
-				_fake_shadow_mat = sm
-			q.material_override = _fake_shadow_mat.duplicate()
+			if _fake_shadow_mat != null:
+				q.material_override = _fake_shadow_mat.duplicate()
 			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			q.layers = 1
 			sv.add_child(q)
@@ -2164,8 +2165,7 @@ func _tick_fire_fake_shadows() -> void:
 		var b := Basis(t2 * w, Vector3.UP * h, n)
 		q.global_transform = Transform3D(b, center + n * 0.12)
 		q.visible = true
-		var mat: ShaderMaterial = q.material_override
-		mat.set_shader_parameter("strength", clampf(0.65 * (1.0 - d / frange) + 0.15, 0.12, 0.7))
+		(q.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, clampf(0.9 * (1.0 - d / frange) + 0.2, 0.3, 1.0))
 
 func _physics_process(delta: float) -> void:
 	# E57(D6定案补全): WASD并存移动——镜头锁定正交(A3), 屏幕向=世界向固定映射; 按住期间持续刷移动令

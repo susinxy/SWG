@@ -152,7 +152,7 @@ func _initialize():
 		await process_frame
 	_check(q != null and not q.visible, "S6 独立开关关=假影不出现(开关随职责)")
 	GameCfg.STYLE["fire_wall_fake_shadow"] = 1
-	print("RESULT " + ("FAIL" if fails > 0 else "PASS") + " (E65影子 %d/12)" % (12 - fails))
+	print("RESULT " + ("FAIL" if fails > 0 else "PASS") + " (E65影子 %d/16)" % (16 - fails))
 	quit(1 if fails > 0 else 0)
 
 func _sun_of(sc) -> DirectionalLight3D:
