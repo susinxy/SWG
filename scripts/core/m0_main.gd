@@ -2209,7 +2209,11 @@ func _apply_light_stage() -> void:
 			_sun_ref.shadow_opacity = 0.62
 	if _cf_fire != null:
 		# 12-26火影案三修: att4.0下墙面火光≈0=影存在但不可见(E19f收紧是"影不存在"时代的开销优化, 现在影管线通了值得放宽)
-		_cf_fire.light_energy = 3.6 if night else 2.4
+		var en27 := 3.6 if night else 2.4
+		_cf_fire.light_energy = en27
+		for fl27 in _fire_lights:
+			if fl27["light"] == _cf_fire:
+				fl27["base"] = en27  # flicker每帧覆写energy, 档位切换须同步base否则白改
 		_cf_fire.visible = _light_stage != 0
 		# E19e修正: Godot4点光阴影=Light3D.shadow_enabled(omni_*是Godot3遗产API名, 运行时报错今日暴露); max距离用shadow_max_distance
 		_cf_fire.shadow_enabled = smap  # 12-26主人判词"篝火要投出人影": 档1白天也开(光源y=0.6, 人形影几何成立); 档3/4维持无影档义
@@ -2491,6 +2495,8 @@ func _load_scene(sid: String) -> void:
 			cfm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			cfm2.albedo_color = Color(1.0, 0.55, 0.18)
 			cfm.material_override = cfm2
+			# 12-28鬼影案(E30 G1d迁移欠账): 表驱动篝火漏进_fire_lights抖动名单——旧篝火逐帧能量抖动使影图每帧保证重画从不定格, 新篝火全静态=投射体进出光池边界时引擎脏逻辑漏删旧影(主人实机"偶尔定格")。回加=修滞留+恢复光池跃动。
+			_fire_lights.append({"light": cfl, "mesh": cfm2, "base": 2.4})
 			cfm.position = Vector3(cfx, 0.25, cfz)
 			cfm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			cfm.add_to_group("scene_obj")
@@ -2697,6 +2703,7 @@ func _scene_palette() -> String:
 	return ""
 
 func _clear_scene() -> void:
+	_fire_lights.clear()  # 12-28鬼影案: 篝火灯入抖动名单后, 换图必须清账——悬空引用在flicker循环里炸=每帧tick中断=区域/波次全哑
 	for nd in sv.get_children():
 		if nd.is_in_group("scene_obj"):
 			nd.queue_free()

@@ -386,7 +386,8 @@ func _initialize():
 	# 12-26(v312火光放宽案): 采样点(240,200)落进训练场篝火光池, flicker逐帧抖动=相位爬移假FAIL——本闸验相机锚定, 冻结火光噪声
 	sc._fire_lights.clear()
 	if sc._cf_fire != null:
-		sc._cf_fire.shadow_enabled = false  # 12-26(v312): 火影随人动=合法动态, 但本闸验"相机锚定静态图案", 须排除动态caster(影过采样点=两次拍摄色差不等于爬移)
+		sc._cf_fire.shadow_enabled = false
+		sc._cf_fire.light_energy = 2.4  # clear后energy冻在flicker随机残值=光池边缘位置漂移, 钉回base保采样点稳定  # 12-26(v312): 火影随人动=合法动态, 但本闸验"相机锚定静态图案", 须排除动态caster(影过采样点=两次拍摄色差不等于爬移)
 	var p21: Vector3 = sc.player.global_position
 	sc.player.move_target = p21
 	for w21 in range(30):
