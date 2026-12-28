@@ -2113,12 +2113,15 @@ func _tick_fire_fake_shadows() -> void:
 				gq.layers = 1
 				sv.add_child(gq)
 				_fake_shadows_g[u] = gq
-			var lengg: float = clampf(0.9 + d * 0.30, 1.0, 3.0)
+			# 12-28 v318判词"扇形更不合适"返工: 弃椭圆拖尾公式(taper画崩成扇), 改人形剪影横铺——
+			# 局部Y轴=光射线水平方向(头朝远端), 经典像素游戏径向影观感
+			var lengg: float = clampf(0.9 + d * 0.22, 1.0, 2.2)
 			var t2g: Vector3 = Vector3.UP.cross(dirg)
-			var bg := Basis(dirg, t2g, Vector3.UP).scaled(Vector3(lengg, 0.55, 1.0))
-			gq.global_transform = Transform3D(bg, up + dirg * lengg * 0.42 + Vector3(0, 0.12, 0))  # 12-28案: 2.3cm贴地=斜相机深度精度下与地面Z-fight全灭(探针实证quad在但不可见), 抬12cm像素尺度仍贴地
+			var bg := Basis(t2g, dirg, Vector3.UP).scaled(Vector3(0.5, lengg, 1.0))
+			gq.global_transform = Transform3D(bg, up + dirg * lengg * 0.40 + Vector3(0, 0.12, 0))
 			gq.visible = true
-			(gq.material_override as ShaderMaterial).set_shader_parameter("strength", clampf(0.6 * (1.0 - d / frange) + 0.12, 0.1, 0.62))
+			(gq.material_override as ShaderMaterial).set_shader_parameter("strength", clampf(0.55 * (1.0 - d / frange) + 0.12, 0.1, 0.55))
+			(gq.material_override as ShaderMaterial).set_shader_parameter("ground_mode", 0.0)
 		elif gq != null:
 			gq.visible = false
 		var dir := (up + Vector3(0, 0.75, 0) - fpos).normalized()
@@ -2126,7 +2129,8 @@ func _tick_fire_fake_shadows() -> void:
 		var best_n := Vector3.ZERO
 		for ab in _wall_aabbs:
 			var hit: Array = _ray_aabb(fpos, dir, ab)
-			if hit[0] > 0.0 and hit[0] < best_t and hit[0] < frange:
+			if hit[0] > 0.0 and hit[0] < best_t and hit[0] < frange and absf((hit[1] as Vector3).y) < 0.5:
+				# 12-28 v318判词"影跑到建筑物顶面": 只收竖面命中, 顶/底面直接跳过
 				best_t = hit[0]
 				best_n = hit[1]
 		if best_t > 1e17:
@@ -2151,13 +2155,14 @@ func _tick_fire_fake_shadows() -> void:
 		var h: float = 1.5 * sc26
 		var w: float = 0.62 * sc26
 		var center: Vector3 = fpos + dir * best_t + Vector3(0, h * 0.5 - 0.25, 0)
-		var n: Vector3 = -best_n
+		var n: Vector3 = best_n  # 12-28 v319修: quad法线须朝光源侧(best_n本义=受光面法线), 旧版取反=把自己按进墙3cm=被墙深度挡死(截图实证墙影消失)
 		var t2: Vector3 = Vector3.UP.cross(n)
 		if t2.length_squared() < 0.01:
 			t2 = Vector3.RIGHT
 		t2 = t2.normalized()
-		var b := Basis(t2, Vector3.UP, n).scaled(Vector3(w, h, 1.0))
-		q.global_transform = Transform3D(b, center + n * 0.03)
+		# 显式列构造(弃.scaled()——实测列缩放错乱): 列x=宽轴*w, y=高*h, z=法线*1
+		var b := Basis(t2 * w, Vector3.UP * h, n)
+		q.global_transform = Transform3D(b, center + n * 0.12)
 		q.visible = true
 		var mat: ShaderMaterial = q.material_override
 		mat.set_shader_parameter("strength", clampf(0.65 * (1.0 - d / frange) + 0.15, 0.12, 0.7))

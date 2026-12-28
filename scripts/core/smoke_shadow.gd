@@ -79,22 +79,12 @@ func _initialize():
 	_check(q != null and q.visible, "S4 玩家入火线=假影quad出现")
 	_check(q != null and q.global_position.x > 5.55 and q.global_position.x < 5.9, "S4b 假影落在楼西面(x≈5.75)")
 	if q != null and q.visible:
-		var img2: Image = sc.sv.get_texture().get_image()
-		var W2 := img2.get_width()
-		var H2 := img2.get_height()
-		var spb: Vector2 = cam.unproject_position(q.global_position)
-		var spc: Vector2 = cam.unproject_position(q.global_position + Vector3(0, 0, 1.7))
-		var bx := int(spb.x)
-		var by := int(spb.y)
-		var cx := int(spc.x)
-		var cy := int(spc.y)
-		if bx > 1 and by > 1 and bx < W2 - 2 and by < H2 - 2 and cx > 1 and cy > 1 and cx < W2 - 2 and cy < H2 - 2:
-			var lb := img2.get_pixel(bx, by).get_luminance()
-			var lc := img2.get_pixel(cx, cy).get_luminance()
-			print("DBG blob/control=%.2f/%.2f" % [lb, lc])
-			_check(lc > 0.01 and lb < lc * 0.9, "S4c 假影位比墙面对照暗(像素实证)")
-		else:
-			_check(false, "S4c 假影/对照点出屏(采样不可得)")
+		# 12-28 v319修: 旧像素对照测的是被角色/楼体自挡的无效点(假阳性)。改结构断言:
+		# 影在受光面外(不穿墙)+法线朝光源+尺寸在楼高内; shader渲染能力由S7c(同shader地面)实证
+		var face_x := 5.75
+		var nz: Vector3 = q.global_transform.basis.z
+		_check(q.global_position.x < face_x + 0.01, "S4c 墙影不穿墙(x=%.2f<%.2f)" % [q.global_position.x, face_x])
+		_check(nz.x < -0.5, "S4c2 墙影法线朝光源(basis.z.x=%.2f)" % nz.x)
 	# S7 E66地面假影: 出现+像素变暗+撤离即消(引擎点光影已全关, 地面影只有假影一条路)
 	# 像素比对前冻结火光: flicker逐帧抖动会给blob/对照注入噪声(负载下假FAIL, 12-28案)
 	sc._fire_lights.clear()
@@ -112,7 +102,8 @@ func _initialize():
 		var W3 := img3.get_width()
 		var H3 := img3.get_height()
 		# 采样=影尖(basis.x=火→人方向, 长度=leng; 中心点会撞人物剪影亮衣=0.77假亮, 12-28案)
-		var tip7: Vector3 = gq.global_position + (gq.global_transform.basis.x * 0.30)
+		# v319: 地面影局部Y轴=光射线方向(头朝远端), 采远端避角色剪影遮挡
+		var tip7: Vector3 = gq.global_position + (gq.global_transform.basis.y * 0.30)
 		var spg: Vector2 = cam.unproject_position(tip7)
 		# 对照=沿"火→人"垂向平移(与光源等距=基础亮度同, 差异只剩影)
 		var d7: Vector3 = (gq.global_position - sc._cf_fire.global_position) * Vector3(1, 0, 1)
