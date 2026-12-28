@@ -2130,7 +2130,7 @@ func _tick_fire_fake_shadows() -> void:
 			if best_t < 1e17:
 				lengg = minf(lengg, maxf((best_t - d) * 0.9, 0.4))
 			var t2g: Vector3 = Vector3.UP.cross(dirg)
-			var bg := Basis(t2g * 0.5, dirg * lengg, Vector3.UP)  # 显式列构造: v320实测.scaled()列缩放错乱(长0.5非lengg)
+			var bg := Basis(t2g * lengg * (32.0 / 48.0), dirg * lengg, Vector3.UP)  # v321: 宽随贴图比例, 固定0.5也是棒子感来源之一
 			gq.global_transform = Transform3D(bg, up + dirg * lengg * 0.40 + Vector3(0, 0.12, 0))
 			gq.visible = true
 			(gq.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, clampf(0.85 * (1.0 - d / frange) + 0.25, 0.3, 1.0))
@@ -2154,7 +2154,8 @@ func _tick_fire_fake_shadows() -> void:
 			_fake_shadows[u] = q
 		var sc26: float = clampf(best_t / maxf(d, 0.3), 0.7, 3.0)
 		var h: float = 1.5 * sc26
-		var w: float = 0.62 * sc26
+		# 12-28 v321判词"变成棒子": quad宽高必须=贴图原生比例32/48, 旧0.62固定宽把人形压成细棍
+		var w: float = h * (32.0 / 48.0)
 		var center: Vector3 = fpos + dir * best_t + Vector3(0, h * 0.5 - 0.25, 0)
 		var n: Vector3 = best_n  # 12-28 v319修: quad法线须朝光源侧(best_n本义=受光面法线), 旧版取反=把自己按进墙3cm=被墙深度挡死(截图实证墙影消失)
 		var t2: Vector3 = Vector3.UP.cross(n)
