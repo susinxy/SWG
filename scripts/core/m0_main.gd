@@ -24,8 +24,10 @@ var hud: CanvasLayer
 var _aim_pt := Vector3.ZERO
 var _trail_t := 0.0
 var _fire_lights: Array = []
+const FIRE_SHADOW_SHADER := preload("res://shaders/fire_shadow_blob.gdshader")  # E66: preload静态引用——v316血案: load(字符串)导出器不认依赖, 出厂pck没带shader=假影变白块(白被火照染橙), 容器源码模式全绿也照逃
 var _wall_aabbs: Array = []  # E66(12-28鬼影终案): 世界墙AABB名单, 假影射线求交用
-var _fake_shadows: Dictionary = {}  # unit -> 剪影Quad节点
+var _fake_shadows: Dictionary = {}  # unit -> 剪影Quad节点(墙面)
+var _fake_shadows_g: Dictionary = {}  # unit -> 地面径向影Quad
 var _fake_shadow_mat = null
 var _rmb_held := false
 var feedback_label: Label = null
@@ -2062,6 +2064,11 @@ func _fake_shadow_off(u) -> void:
 	if q != null:
 		q.visible = false
 
+func _fake_shadow_off_g(u) -> void:
+	var q: MeshInstance3D = _fake_shadows_g.get(u)
+	if q != null:
+		q.visible = false
+
 func _tick_fire_fake_shadows() -> void:
 	# E66(12-28鬼影案终案): 墙面篝火影改CPU假影——Intel UHD上点光shadowmap接收端滞留(容器软渲染不复现,
 	# ADDITIVE/SPLIT/reverse_cull三旋钮真机全试败); 地面真影保留(无病)。业界像素游戏对点光影的标准做法,
@@ -2077,12 +2084,43 @@ func _tick_fire_fake_shadows() -> void:
 	for u in cand:
 		if u == null or not is_instance_valid(u) or not (u is Node3D) or not (u as Node3D).visible or frange <= 0.0:
 			_fake_shadow_off(u)
+			_fake_shadow_off_g(u)
 			continue
 		var up: Vector3 = (u as Node3D).global_position
 		var d: float = up.distance_to(fpos)
 		if d > frange * 0.95 or d < 0.15:
 			_fake_shadow_off(u)
+			_fake_shadow_off_g(u)
 			continue
+		# E66地面假影: 人在光池内就有, 不依赖墙
+		var gq: MeshInstance3D = _fake_shadows_g.get(u)
+		var dirg: Vector3 = (up - fpos) * Vector3(1, 0, 1)
+		if dirg.length_squared() > 0.0001:
+			dirg = dirg.normalized()
+			if gq == null:
+				if _fake_shadow_mat == null:
+					var sm0 := ShaderMaterial.new()
+					sm0.shader = FIRE_SHADOW_SHADER
+					_fake_shadow_mat = sm0
+				gq = MeshInstance3D.new()
+				var qmg := QuadMesh.new()
+				qmg.size = Vector2(1, 1)
+				gq.mesh = qmg
+				var gmat: ShaderMaterial = _fake_shadow_mat.duplicate()
+				gmat.set_shader_parameter("ground_mode", 1.0)
+				gq.material_override = gmat
+				gq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				gq.layers = 1
+				sv.add_child(gq)
+				_fake_shadows_g[u] = gq
+			var lengg: float = clampf(0.9 + d * 0.30, 1.0, 3.0)
+			var t2g: Vector3 = Vector3.UP.cross(dirg)
+			var bg := Basis(dirg, t2g, Vector3.UP).scaled(Vector3(lengg, 0.55, 1.0))
+			gq.global_transform = Transform3D(bg, up + dirg * lengg * 0.42 + Vector3(0, 0.12, 0))  # 12-28案: 2.3cm贴地=斜相机深度精度下与地面Z-fight全灭(探针实证quad在但不可见), 抬12cm像素尺度仍贴地
+			gq.visible = true
+			(gq.material_override as ShaderMaterial).set_shader_parameter("strength", clampf(0.6 * (1.0 - d / frange) + 0.12, 0.1, 0.62))
+		elif gq != null:
+			gq.visible = false
 		var dir := (up + Vector3(0, 0.75, 0) - fpos).normalized()
 		var best_t := 1e18
 		var best_n := Vector3.ZERO
@@ -2102,7 +2140,7 @@ func _tick_fire_fake_shadows() -> void:
 			q.mesh = qm
 			if _fake_shadow_mat == null:
 				var sm := ShaderMaterial.new()
-				sm.shader = load("res://shaders/fire_shadow_blob.gdshader")
+				sm.shader = FIRE_SHADOW_SHADER
 				_fake_shadow_mat = sm
 			q.material_override = _fake_shadow_mat.duplicate()
 			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2345,7 +2383,7 @@ func _apply_light_stage() -> void:
 				fl27["base"] = en27  # flicker每帧覆写energy, 档位切换须同步base否则白改
 		_cf_fire.visible = _light_stage != 0
 		# E19e修正: Godot4点光阴影=Light3D.shadow_enabled(omni_*是Godot3遗产API名, 运行时报错今日暴露); max距离用shadow_max_distance
-		_cf_fire.shadow_enabled = smap  # 12-26主人判词"篝火要投出人影": 档1白天也开(光源y=0.6, 人形影几何成立); 档3/4维持无影档义
+		_cf_fire.shadow_enabled = false  # E66(12-28终案): 引擎点光影在主人Intel机整体停摆(人在光池中影也定格+地面也定格, v312~v316四版实锤)——篝火影全转CPU假影, 载体归零
 		_cf_fire.omni_attenuation = 2.5  # E19f收紧4.0→火影案三修2.5: 保光池轮廓但让2米内墙面有真实火光贡献, 影才看得见
 
 
@@ -2845,6 +2883,9 @@ func _clear_scene() -> void:
 	for _fq in _fake_shadows.values():
 		_fq.queue_free()
 	_fake_shadows.clear()
+	for _fq2 in _fake_shadows_g.values():
+		_fq2.queue_free()
+	_fake_shadows_g.clear()
 	for nd in sv.get_children():
 		if nd.is_in_group("scene_obj"):
 			nd.queue_free()

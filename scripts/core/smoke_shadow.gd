@@ -95,12 +95,64 @@ func _initialize():
 			_check(lc > 0.01 and lb < lc * 0.9, "S4c 假影位比墙面对照暗(像素实证)")
 		else:
 			_check(false, "S4c 假影/对照点出屏(采样不可得)")
+	# S7 E66地面假影: 出现+像素变暗+撤离即消(引擎点光影已全关, 地面影只有假影一条路)
+	# 像素比对前冻结火光: flicker逐帧抖动会给blob/对照注入噪声(负载下假FAIL, 12-28案)
+	sc._fire_lights.clear()
+	sc._cf_fire.light_energy = 2.4
+	# 站位改火西侧: 地面影朝西拖=镜头方向=不被角色自身遮挡(12-28案: 火线位影尖投影撞角色亮衣)
+	sc.player.global_position = Vector3(2.7, 0.4, -3.5)
+	sc.player.move_target = sc.player.global_position
+	for w7 in range(16):
+		await physics_frame
+		await process_frame
+	var gq: MeshInstance3D = sc._fake_shadows_g.get(sc.player)
+	_check(gq != null and gq.visible, "S7 玩家在内=地面假影出现")
+	if gq != null and gq.visible:
+		var img3: Image = sc.sv.get_texture().get_image()
+		var W3 := img3.get_width()
+		var H3 := img3.get_height()
+		# 采样=影尖(basis.x=火→人方向, 长度=leng; 中心点会撞人物剪影亮衣=0.77假亮, 12-28案)
+		var tip7: Vector3 = gq.global_position + (gq.global_transform.basis.x * 0.30)
+		var spg: Vector2 = cam.unproject_position(tip7)
+		# 对照=沿"火→人"垂向平移(与光源等距=基础亮度同, 差异只剩影)
+		var d7: Vector3 = (gq.global_position - sc._cf_fire.global_position) * Vector3(1, 0, 1)
+		if d7.length_squared() < 0.0001:
+			d7 = Vector3.FORWARD
+		d7 = d7.normalized()
+		var perp7: Vector3 = Vector3.UP.cross(d7) * 1.35
+		var spg2: Vector2 = cam.unproject_position(tip7 + perp7)
+		var gx := int(spg.x)
+		var gy := int(spg.y)
+		var hx := int(spg2.x)
+		var hy := int(spg2.y)
+		if gx > 1 and gy > 1 and gx < W3 - 2 and gy < H3 - 2:
+			# 时间对照: 同像素, 影off vs on(空间对照撞草地纹理噪声=0.77/0.51假亮假暗随机, 12-28案)
+			var lum7 := func(im: Image) -> float:
+				var acc := 0.0
+				for dy in range(-2, 3):
+					for dx in range(-2, 3):
+						acc += im.get_pixel(clampi(gx + dx, 1, im.get_width() - 2), clampi(gy + dy, 1, im.get_height() - 2)).get_luminance()
+				return acc / 25.0
+			var lg: float = lum7.call(img3)
+			# off态走独立开关(tick每帧会重摆visible, 手动false活不过一帧——12-28案)
+			GameCfg.STYLE["fire_wall_fake_shadow"] = 0
+			for w7b in range(8):
+				await physics_frame
+				await process_frame
+			var img4: Image = sc.sv.get_texture().get_image()
+			var lh: float = lum7.call(img4)
+			GameCfg.STYLE["fire_wall_fake_shadow"] = 1
+			print("DBG ground on/off=%.3f/%.3f" % [lg, lh])
+			_check(lh > 0.01 and lg < lh * 0.9, "S7c 地面假影像素变暗(时间对照)")
+		else:
+			_check(false, "S7c 地面假影出屏")
 	sc.player.global_position = Vector3(14.0, 0.4, 10.0)
 	sc.player.move_target = sc.player.global_position
 	for w5 in range(24):
 		await physics_frame
 		await process_frame
 	_check(q != null and not q.visible, "S5 撤离光池=假影即消(结构上不可能滞留)")
+	_check(gq != null and not gq.visible, "S7b 撤离=地面假影即消")
 	GameCfg.STYLE["fire_wall_fake_shadow"] = 0
 	sc.player.global_position = Vector3(5.17, 0.4, -4.3)
 	sc.player.move_target = sc.player.global_position
@@ -109,7 +161,7 @@ func _initialize():
 		await process_frame
 	_check(q != null and not q.visible, "S6 独立开关关=假影不出现(开关随职责)")
 	GameCfg.STYLE["fire_wall_fake_shadow"] = 1
-	print("RESULT " + ("FAIL" if fails > 0 else "PASS") + " (E65影子 %d/10)" % (10 - fails))
+	print("RESULT " + ("FAIL" if fails > 0 else "PASS") + " (E65影子 %d/12)" % (12 - fails))
 	quit(1 if fails > 0 else 0)
 
 func _sun_of(sc) -> DirectionalLight3D:
