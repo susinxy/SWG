@@ -2,3 +2,5 @@
 *.log
 shots/
 build/
+*.log
+fixlog.txt
