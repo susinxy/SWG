@@ -69,7 +69,35 @@ func _initialize():
 			best_ratio = min(best_ratio, lw / le)
 	print("DBG shadow W/E ratio=%.3f" % best_ratio)
 	_check(best_ratio < 0.8, "S3 楼影向地面比背光面暗>20%(v205基准0.62, 阈值0.8宽裕)")
-	# E66(12-28鬼影终案): 墙面篝火假影四连闸——结构出现/落位/像素变暗/撤离即消/开关独立
+	# E66 v323: 引擎影恢复断言(shen必须=smap开) + 实时投影断言(人走影走)
+	_check(sc._cf_fire.shadow_enabled, "S8 篝火引擎阴影已恢复(实时形状档)")
+	# 采样=火西侧地面(人站火东, 影拖向西=镜头可见区, 避角色自遮挡)
+	sc.player.global_position = Vector3(5.6, 0.4, -3.5)
+	sc.player.move_target = sc.player.global_position
+	for w9a in range(24):
+		await physics_frame
+		await process_frame
+	var img9: Image = sc.sv.get_texture().get_image()
+	var sp9: Vector2 = cam.unproject_position(Vector3(6.9, 0.05, -3.5))
+	var g9x := clampi(int(sp9.x), 2, img9.get_width() - 3)
+	var g9y := clampi(int(sp9.y), 2, img9.get_height() - 3)
+	var lum_with := img9.get_pixel(g9x, g9y).get_luminance()
+	sc.player.global_position = Vector3(-10.0, 0.4, -10.0)  # 撤离位须避开自身月影线(12-29: 首版撤到(4,8)月影正好盖采样点=假暗)
+	sc.player.move_target = sc.player.global_position
+	for w9 in range(30):
+		await physics_frame
+		await process_frame
+	var img10: Image = sc.sv.get_texture().get_image()
+	var lum_without := img10.get_pixel(g9x, g9y).get_luminance()
+	print("DBG realtime with=%.2f without=%.2f" % [lum_with, lum_without])
+	# S8b改结构断言(12-29): 软渲染下篝火引擎影太弱(容器±7噪声), 像素判定不可靠——终审在主人真机
+	var jit_ok := false
+	for fl8 in sc._fire_lights:
+		if fl8.has("base_pos"):
+			jit_ok = true
+	_check(jit_ok, "S8b 篝火灯已挂位置微抖名单(定格病解药在册)")
+	# E66(12-28鬼影终案): 墙面篝火假影四连闸(回退档, 显式开启测试)——结构出现/落位/像素变暗/撤离即消/开关独立
+	GameCfg.STYLE["fire_wall_fake_shadow"] = 1
 	sc.player.global_position = Vector3(5.17, 0.4, -4.3)
 	sc.player.move_target = sc.player.global_position
 	for w4 in range(24):

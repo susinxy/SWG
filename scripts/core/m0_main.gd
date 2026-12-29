@@ -142,7 +142,7 @@ func _build_lights() -> void:
 		fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # E29b同款
 		sv.add_child(fm)
 		if flick:
-			_fire_lights.append({"light": ol, "mesh": fmat, "base": float(fire.get("energy", 2.0))})
+			_fire_lights.append({"light": ol, "mesh": fmat, "base": float(fire.get("energy", 2.0)), "base_pos": ol.position})
 
 func _ready() -> void:
 	AudioFx.ensure(self)  # E63: 音频引擎(全项目唯一发声入口)
@@ -2190,6 +2190,9 @@ func _physics_process(delta: float) -> void:
 	for fl in _fire_lights:
 		var e := float(fl["base"]) * (0.8 + 0.4 * randf())
 		fl["light"].light_energy = e
+		if fl.has("base_pos"):
+			# E66 v323: 位置微抖1mm=引擎"灯没动=影图可以不重画"优化的解药(energy变化不dirty影图)
+			fl["light"].position = (fl["base_pos"] as Vector3) + Vector3(randf() * 0.002 - 0.001, randf() * 0.002 - 0.001, randf() * 0.002 - 0.001)
 		fl["mesh"].albedo_color = Color(1.0, 0.6, 0.2).lerp(Color(1.0, 0.85, 0.4), (e - 0.8 * float(fl["base"])) / (0.4 * float(fl["base"]) + 0.001))
 	_tick_fire_fake_shadows()  # E66: 墙面篝火影=CPU假影(结构性根治Intel点光影滞留)
 	if _grade_mat != null and cam != null:
@@ -2389,7 +2392,11 @@ func _apply_light_stage() -> void:
 				fl27["base"] = en27  # flicker每帧覆写energy, 档位切换须同步base否则白改
 		_cf_fire.visible = _light_stage != 0
 		# E19e修正: Godot4点光阴影=Light3D.shadow_enabled(omni_*是Godot3遗产API名, 运行时报错今日暴露); max距离用shadow_max_distance
-		_cf_fire.shadow_enabled = false  # E66(12-28终案): 引擎点光影在主人Intel机整体停摆(人在光池中影也定格+地面也定格, v312~v316四版实锤)——篝火影全转CPU假影, 载体归零
+		# E66 v323重案(主人12-29证词): "修改定格前都是模型的实时投影"=引擎影在我机大部分正常只偶发定格——
+		# 我"整体停摆"判词过重, 为治偶发定格砍掉实时形状=丢西瓜捡芝麻。恢复引擎影, 定格病用光源位置
+		# 每帧微抖(1mm不可见)强制shadowmap重画治(v313 flicker只动energy=不触发影图重画, 救不了是必然)。
+		# 假影降级为style.json fire_wall_fake_shadow=1 的回退档, 默认关。
+		_cf_fire.shadow_enabled = smap
 		_cf_fire.omni_attenuation = 2.5  # E19f收紧4.0→火影案三修2.5: 保光池轮廓但让2米内墙面有真实火光贡献, 影才看得见
 
 
@@ -2677,7 +2684,7 @@ func _load_scene(sid: String) -> void:
 			cfm2.albedo_color = Color(1.0, 0.55, 0.18)
 			cfm.material_override = cfm2
 			# 12-28鬼影案(E30 G1d迁移欠账): 表驱动篝火漏进_fire_lights抖动名单——旧篝火逐帧能量抖动使影图每帧保证重画从不定格, 新篝火全静态=投射体进出光池边界时引擎脏逻辑漏删旧影(主人实机"偶尔定格")。回加=修滞留+恢复光池跃动。
-			_fire_lights.append({"light": cfl, "mesh": cfm2, "base": 2.4})
+			_fire_lights.append({"light": cfl, "mesh": cfm2, "base": 2.4, "base_pos": cfl.position})
 			cfm.position = Vector3(cfx, 0.25, cfz)
 			cfm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			cfm.add_to_group("scene_obj")
