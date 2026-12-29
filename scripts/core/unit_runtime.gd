@@ -770,7 +770,7 @@ func _mob_advance() -> void:
 		var vel := np - position
 		if vel.length() > 0.001:
 			var q := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), np + Vector3(0, 0.5, 0) + vel.normalized() * 0.3)
-			q.collision_mask = 2
+			q.collision_mask = 1  # 12-29大案: 旧值2=场景里根本没有碰撞层2的物体! 射线永远空手=滑步穿墙坠界, '反弹'从未生效过, 主人看到的'弹回'=出界保护拉回
 			q.exclude = [get_rid()]
 			var hit = get_world_3d().direct_space_state.intersect_ray(q)
 			if not hit.is_empty():
@@ -782,7 +782,7 @@ func _mob_advance() -> void:
 				mob_total = mob_total * (1.0 - t)
 				# E66v324(主人12-29判"反弹后卡住"): 反弹改向后新方向仍撞墙(贴角/平行墙)=立即停, 不连环反弹
 				var q2 := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), position + Vector3(mob_dir.x, 0, mob_dir.y) * 0.6 + Vector3(0, 0.5, 0))
-				q2.collision_mask = 2
+				q2.collision_mask = 1  # v325: 同上, 补墙复查射线
 				q2.exclude = [get_rid()]
 				if not get_world_3d().direct_space_state.intersect_ray(q2).is_empty():
 					mob_total = 0.0

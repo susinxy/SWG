@@ -86,5 +86,17 @@ func _initialize():
 		await process_frame
 	_check(absf(sc.player.global_position.x) < 49.5 and sc.player.global_position.y > -0.5, "M10 出界档→安全复活(x=%.1f y=%.1f)" % [sc.player.global_position.x, sc.player.global_position.y])
 	SaveMgr.del("manual3")
-	print("RESULT ", "PASS (W4-A地图 10/10)" if fails == 0 else "FAIL " + str(fails))
+	# M11 滑步穿墙闸(12-29案: mask=2死射线让E12窄巷机制全架空): 朝界墙冲滑步, 终位必须被墙挡住
+	var pl11 = sc.player
+	pl11.global_position = Vector3(47.5, 0.4, 0.0)
+	pl11.velocity = Vector3.ZERO
+	pl11.inner = 999.0
+	pl11.cooldowns["yiwei"] = 0.0
+	var ok11: bool = pl11.start_mobility("yiwei", Vector3(51.5, 0.0, 0.0))
+	_check(ok11, "M11a 轻功可发动(前置自检)")
+	for w11 in range(60):
+		await physics_frame
+		await process_frame
+	_check(pl11.global_position.x < 50.0 and pl11.global_position.y > -0.5, "M11 滑步被界墙挡住(实测x=%.1f y=%.1f)" % [pl11.global_position.x, pl11.global_position.y])
+	print("RESULT ", "PASS (W4-A地图 13/13)" if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)
