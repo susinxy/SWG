@@ -67,6 +67,9 @@ func step(delta: float, in_tree: bool) -> void:
 				facing = snap8(dir2)
 	if in_tree:
 		move_and_slide()
+		# E66v324(主人12-29判"边缘卡住"): 移动目标被墙挡=贴墙顶墙抖→撞墙即停(玩家自行重新指路), 不追 unreachable 目标
+		if state == MOVE and is_on_wall():
+			stop_move()
 		_visual(delta)
 	else:
 		position += velocity * delta

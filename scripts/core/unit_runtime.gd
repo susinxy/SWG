@@ -780,6 +780,12 @@ func _mob_advance() -> void:
 				mob_perp = Vector2(-mob_dir.y, mob_dir.x)
 				mob_from = position
 				mob_total = mob_total * (1.0 - t)
+				# E66v324(主人12-29判"反弹后卡住"): 反弹改向后新方向仍撞墙(贴角/平行墙)=立即停, 不连环反弹
+				var q2 := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), position + Vector3(mob_dir.x, 0, mob_dir.y) * 0.6 + Vector3(0, 0.5, 0))
+				q2.collision_mask = 2
+				q2.exclude = [get_rid()]
+				if not get_world_3d().direct_space_state.intersect_ray(q2).is_empty():
+					mob_total = 0.0
 				# W4-A(E12窄巷机制): 区内反弹后距离加成(rebound_dist, 表驱动, 巷外=0不受影响)
 				if scene_ref != null and scene_ref.has_method("region_bonus_at"):
 					var rb: float = float(scene_ref.region_bonus_at(position, "rebound_dist"))

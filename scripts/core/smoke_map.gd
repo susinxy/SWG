@@ -65,7 +65,8 @@ func _initialize():
 	_check(foes1 >= 3, "M7 清场→波2刷出(活敌=%d, 首波%d)" % [foes1, foes0])
 	# M8 存档地图字段: 存→读回map一致
 	SaveMgr.save(sc, "manual3")
-	var mj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveMgr._path("manual3")))
+	var mjv = JSON.parse_string(FileAccess.get_file_as_string(SaveMgr._path("manual3")))
+	var mj: Dictionary = mjv if mjv is Dictionary else {}
 	_check(String(mj["player"].get("map", "")) == "bamboo", "M8 存档记图(=%s)" % String(mj["player"].get("map", "-")))
 	SaveMgr.del("manual3")
 	# M9 出界恢复(12-26主人实机案): 扔出界→1帧内拉回界内, 不再坠虚空

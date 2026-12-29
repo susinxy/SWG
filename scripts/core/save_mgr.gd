@@ -13,6 +13,14 @@ static func save_dir() -> String:
 		base = "."
 	var d := base.path_join("saves")
 	DirAccess.make_dir_recursive_absolute(d)
+	# 12-29(pck复验揪出的出厂真bug): exe目录只读(只读介质/权限)时存档曾静默失败——写探针验证, 不可写退user://
+	var probe := FileAccess.open(d.path_join(".wtest"), FileAccess.WRITE)
+	if probe == null:
+		var du := "user://saves"
+		DirAccess.make_dir_recursive_absolute(du)
+		return du
+	probe.close()
+	DirAccess.remove_absolute(d.path_join(".wtest"))
 	return d
 
 static func _path(slot: String) -> String:
