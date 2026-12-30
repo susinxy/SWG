@@ -2649,6 +2649,8 @@ func _load_scene(sid: String) -> void:
 				sb.add_child(cs)
 				sb.collision_layer = int(pr.get("layer", 1)) if not is_floor_only else 1  # E30 G1f自查: 地板layer=4是我瞎改——旧值1(玩家mask不含4=踩空坠虚空, 上轮"虚空"真身), 表迁移必须逐字节抄旧值
 				sb.add_to_group("scene_obj")
+				if bool(pr.get("boundary", false)):
+					sb.add_to_group("boundary")  # E67(主人12-30裁定): 界墙=轻功贴脸即停不反弹(窄巷内墙才弹)
 				sv.add_child(sb)
 		elif kind == "bamboo":
 			pass
@@ -2816,7 +2818,8 @@ func _oob_rescue() -> void:
 	if player == null or _demo:
 		return
 	var pos: Vector3 = player.global_position
-	if pos.y > -0.5 and absf(pos.x) <= _scene_half.x - 0.8 and absf(pos.z) <= _scene_half.y - 0.8:
+	# 12-30校正(主人三判): 触发线0.8→0.2——旧值把"轻功贴墙合法停步位"(half-0.35)当出界反复拽回=主人看到的"边缘反弹"另一半真相
+	if pos.y > -0.5 and absf(pos.x) <= _scene_half.x - 0.2 and absf(pos.z) <= _scene_half.y - 0.2:
 		return
 	var lim := Vector2(maxf(0.0, _scene_half.x - 1.2), maxf(0.0, _scene_half.y - 1.2))
 	var nx := clampf(pos.x, -lim.x, lim.x)

@@ -1,386 +1,390 @@
 {
- "schema_version": "1.0",
- "id": "bamboo",
- "name": "竹林",
- "ground": {
-  "tex": "res://art/tiles/forestfloor64.png",
-  "tiles": 21.912,
-  "size": [
-   100.0,
-   60.0
-  ],
-  "y": 0.012
- },
- "props": [
-  {
-   "kind": "box",
-   "pos": [
-    0,
-    -0.15,
-    0
-   ],
-   "size": [
-    100,
-    0.3,
-    60
-   ],
-   "color": [
-    0.3,
-    0.34,
-    0.24
-   ],
-   "collider": false
-  },
-  {
-   "kind": "box",
-   "pos": [
-    0,
-    1.5,
-    -30.2
-   ],
-   "size": [
-    100,
-    3,
-    0.6
-   ],
-   "color": [
-    0.28,
-    0.32,
-    0.22
-   ],
-   "collider": true
-  },
-  {
-   "kind": "box",
-   "pos": [
-    0,
-    1.5,
-    30.2
-   ],
-   "size": [
-    100,
-    3,
-    0.6
-   ],
-   "color": [
-    0.28,
-    0.32,
-    0.22
-   ],
-   "collider": true
-  },
-  {
-   "kind": "box",
-   "pos": [
-    -50.3,
-    1.5,
-    0
-   ],
-   "size": [
-    0.6,
-    3,
-    60
-   ],
-   "color": [
-    0.28,
-    0.32,
-    0.22
-   ],
-   "collider": true
-  },
-  {
-   "kind": "box",
-   "pos": [
-    50.3,
-    1.5,
-    0
-   ],
-   "size": [
-    0.6,
-    3,
-    60
-   ],
-   "color": [
-    0.28,
-    0.32,
-    0.22
-   ],
-   "collider": true
-  },
-  {
-   "kind": "campfire",
-   "pos": [
-    4.5,
-    0.0,
-    -3.5
-   ]
-  },
-  {
-   "kind": "box",
-   "pos": [
-    16,
-    1.5,
-    2.0
-   ],
-   "size": [
-    0.6,
-    3,
-    16
-   ],
-   "color": [
-    0.46,
-    0.29,
-    0.18
-   ],
-   "collider": true
-  },
-  {
-   "kind": "box",
-   "pos": [
-    24,
-    1.5,
-    2.0
-   ],
-   "size": [
-    0.6,
-    3,
-    16
-   ],
-   "color": [
-    0.46,
-    0.29,
-    0.18
-   ],
-   "collider": true
-  },
-  {
-   "kind": "box",
-   "pos": [
-    37,
-    0.02,
-    19
-   ],
-   "size": [
-    14,
-    0.04,
-    14
-   ],
-   "color": [
-    0.22,
-    0.42,
-    0.46
-   ],
-   "collider": false
-  },
-  {
-   "kind": "box",
-   "pos": [
-    20,
-    0.021,
-    -6.6
-   ],
-   "size": [
-    8.4,
-    0.04,
-    1.1
-   ],
-   "color": [
-    0.52,
-    0.49,
-    0.42
-   ],
-   "visual_only": true
-  },
-  {
-   "kind": "box",
-   "pos": [
-    20,
-    0.021,
-    10.6
-   ],
-   "size": [
-    8.4,
-    0.04,
-    1.1
-   ],
-   "color": [
-    0.52,
-    0.49,
-    0.42
-   ],
-   "visual_only": true
-  }
- ],
- "bamboo_grove": {
-  "rect": [
-   -48,
-   -28,
-   48,
-   28
-  ],
-  "count": 150,
-  "tex": "res://art/tiles/bamboo32.png"
- },
- "light_preset": "day",
- "palette_scene": "bamboo",
- "spawn": {
-  "player": [
-   0,
-   0,
-   0
-  ],
-  "foes": [
-   [
-    "res://data/units/shanzei.json",
-    [
-     0.75,
-     0.55,
-     0.25
+  "schema_version": "1.0",
+  "id": "bamboo",
+  "name": "竹林",
+  "ground": {
+    "tex": "res://art/tiles/forestfloor64.png",
+    "tiles": 21.912,
+    "size": [
+      100.0,
+      60.0
     ],
-    [
-     -3,
-     0,
-     2
-    ]
-   ],
-   [
-    "res://data/units/yesha.json",
-    [
-     0.35,
-     0.35,
-     0.38
+    "y": 0.012
+  },
+  "props": [
+    {
+      "kind": "box",
+      "pos": [
+        0,
+        -0.15,
+        0
+      ],
+      "size": [
+        100,
+        0.3,
+        60
+      ],
+      "color": [
+        0.3,
+        0.34,
+        0.24
+      ],
+      "collider": false
+    },
+    {
+      "kind": "box",
+      "pos": [
+        0,
+        1.5,
+        -30.2
+      ],
+      "size": [
+        100,
+        3,
+        0.6
+      ],
+      "color": [
+        0.28,
+        0.32,
+        0.22
+      ],
+      "collider": true,
+      "boundary": true
+    },
+    {
+      "kind": "box",
+      "pos": [
+        0,
+        1.5,
+        30.2
+      ],
+      "size": [
+        100,
+        3,
+        0.6
+      ],
+      "color": [
+        0.28,
+        0.32,
+        0.22
+      ],
+      "collider": true,
+      "boundary": true
+    },
+    {
+      "kind": "box",
+      "pos": [
+        -50.3,
+        1.5,
+        0
+      ],
+      "size": [
+        0.6,
+        3,
+        60
+      ],
+      "color": [
+        0.28,
+        0.32,
+        0.22
+      ],
+      "collider": true,
+      "boundary": true
+    },
+    {
+      "kind": "box",
+      "pos": [
+        50.3,
+        1.5,
+        0
+      ],
+      "size": [
+        0.6,
+        3,
+        60
+      ],
+      "color": [
+        0.28,
+        0.32,
+        0.22
+      ],
+      "collider": true,
+      "boundary": true
+    },
+    {
+      "kind": "campfire",
+      "pos": [
+        4.5,
+        0.0,
+        -3.5
+      ]
+    },
+    {
+      "kind": "box",
+      "pos": [
+        16,
+        1.5,
+        2.0
+      ],
+      "size": [
+        0.6,
+        3,
+        16
+      ],
+      "color": [
+        0.46,
+        0.29,
+        0.18
+      ],
+      "collider": true
+    },
+    {
+      "kind": "box",
+      "pos": [
+        24,
+        1.5,
+        2.0
+      ],
+      "size": [
+        0.6,
+        3,
+        16
+      ],
+      "color": [
+        0.46,
+        0.29,
+        0.18
+      ],
+      "collider": true
+    },
+    {
+      "kind": "box",
+      "pos": [
+        37,
+        0.02,
+        19
+      ],
+      "size": [
+        14,
+        0.04,
+        14
+      ],
+      "color": [
+        0.22,
+        0.42,
+        0.46
+      ],
+      "collider": false
+    },
+    {
+      "kind": "box",
+      "pos": [
+        20,
+        0.021,
+        -6.6
+      ],
+      "size": [
+        8.4,
+        0.04,
+        1.1
+      ],
+      "color": [
+        0.52,
+        0.49,
+        0.42
+      ],
+      "visual_only": true
+    },
+    {
+      "kind": "box",
+      "pos": [
+        20,
+        0.021,
+        10.6
+      ],
+      "size": [
+        8.4,
+        0.04,
+        1.1
+      ],
+      "color": [
+        0.52,
+        0.49,
+        0.42
+      ],
+      "visual_only": true
+    }
+  ],
+  "bamboo_grove": {
+    "rect": [
+      -48,
+      -28,
+      48,
+      28
     ],
-    [
-     4,
-     0,
-     3
+    "count": 150,
+    "tex": "res://art/tiles/bamboo32.png"
+  },
+  "light_preset": "day",
+  "palette_scene": "bamboo",
+  "spawn": {
+    "player": [
+      0,
+      0,
+      0
+    ],
+    "foes": [
+      [
+        "res://data/units/shanzei.json",
+        [
+          0.75,
+          0.55,
+          0.25
+        ],
+        [
+          -3,
+          0,
+          2
+        ]
+      ],
+      [
+        "res://data/units/yesha.json",
+        [
+          0.35,
+          0.35,
+          0.38
+        ],
+        [
+          4,
+          0,
+          3
+        ]
+      ]
     ]
-   ]
+  },
+  "regions": [
+    {
+      "name": "竹林入口",
+      "rect": [
+        -48,
+        -28,
+        -20,
+        28
+      ],
+      "bonus": {}
+    },
+    {
+      "name": "演武空场",
+      "rect": [
+        -14,
+        -14,
+        14,
+        14
+      ],
+      "bonus": {}
+    },
+    {
+      "name": "窄巷",
+      "rect": [
+        16.3,
+        -6,
+        23.7,
+        10
+      ],
+      "bonus": {
+        "rebound_dist": 0.3
+      },
+      "note": "E12机制: 区内轻功反弹后距离+30%(功法表2-2环境规则)"
+    },
+    {
+      "name": "深竹·遭遇区",
+      "rect": [
+        20,
+        -28,
+        48,
+        28
+      ],
+      "bonus": {}
+    },
+    {
+      "name": "水潭",
+      "rect": [
+        30,
+        12,
+        44,
+        26
+      ],
+      "bonus": {},
+      "note": "E12裁定④(主人12-02): 水面如平地不减速——我的-20%私货作废, 此区纯视觉"
+    }
+  ],
+  "shadow_dist": 240.0,
+  "waves": [
+    {
+      "trigger": "clear",
+      "spawns": [
+        [
+          "shanzei",
+          [
+            2,
+            0,
+            6
+          ]
+        ],
+        [
+          "shanzei",
+          [
+            -2,
+            0,
+            6
+          ]
+        ],
+        [
+          "tiezhang",
+          [
+            0,
+            0,
+            8
+          ]
+        ]
+      ],
+      "note": "W4波次: 场上敌全灭→刷下波(三波节奏=成长曲线锚)"
+    },
+    {
+      "trigger": "clear",
+      "spawns": [
+        [
+          "yesha",
+          [
+            3,
+            0,
+            4
+          ]
+        ],
+        [
+          "shanzei",
+          [
+            -3,
+            0,
+            4
+          ]
+        ]
+      ]
+    },
+    {
+      "trigger": "clear",
+      "spawns": [
+        [
+          "tiezhang",
+          [
+            0,
+            0,
+            6
+          ]
+        ]
+      ],
+      "elite": true,
+      "note": "精英波=头目占位(深竹守关)"
+    }
   ]
- },
- "regions": [
-  {
-   "name": "竹林入口",
-   "rect": [
-    -48,
-    -28,
-    -20,
-    28
-   ],
-   "bonus": {}
-  },
-  {
-   "name": "演武空场",
-   "rect": [
-    -14,
-    -14,
-    14,
-    14
-   ],
-   "bonus": {}
-  },
-  {
-   "name": "窄巷",
-   "rect": [
-    16.3,
-    -6,
-    23.7,
-    10
-   ],
-   "bonus": {
-    "rebound_dist": 0.3
-   },
-   "note": "E12机制: 区内轻功反弹后距离+30%(功法表2-2环境规则)"
-  },
-  {
-   "name": "深竹·遭遇区",
-   "rect": [
-    20,
-    -28,
-    48,
-    28
-   ],
-   "bonus": {}
-  },
-  {
-   "name": "水潭",
-   "rect": [
-    30,
-    12,
-    44,
-    26
-   ],
-   "bonus": {},
-   "note": "E12裁定④(主人12-02): 水面如平地不减速——我的-20%私货作废, 此区纯视觉"
-  }
- ],
- "shadow_dist": 240.0,
- "waves": [
-  {
-   "trigger": "clear",
-   "spawns": [
-    [
-     "shanzei",
-     [
-      2,
-      0,
-      6
-     ]
-    ],
-    [
-     "shanzei",
-     [
-      -2,
-      0,
-      6
-     ]
-    ],
-    [
-     "tiezhang",
-     [
-      0,
-      0,
-      8
-     ]
-    ]
-   ],
-   "note": "W4波次: 场上敌全灭→刷下波(三波节奏=成长曲线锚)"
-  },
-  {
-   "trigger": "clear",
-   "spawns": [
-    [
-     "yesha",
-     [
-      3,
-      0,
-      4
-     ]
-    ],
-    [
-     "shanzei",
-     [
-      -3,
-      0,
-      4
-     ]
-    ]
-   ]
-  },
-  {
-   "trigger": "clear",
-   "spawns": [
-    [
-     "tiezhang",
-     [
-      0,
-      0,
-      6
-     ]
-    ]
-   ],
-   "elite": true,
-   "note": "精英波=头目占位(深竹守关)"
-  }
- ]
 }

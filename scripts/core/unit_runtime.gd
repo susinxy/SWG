@@ -106,6 +106,7 @@ var mob_perp := Vector2.ZERO
 var mob_amp := 0.5
 var mob_freq := 2.0
 var mob_bounced := false
+var block_retry_t := 0.0  # E67(12-30"原地奔跑"案): 顶墙停步后短暂不再重申追击令, 防 engage 每帧把 IDLE 扳回永顶墙
 var mob_qte_t := 0.0
 
 signal hit_landed(unit, dmg)
@@ -699,18 +700,38 @@ func step(delta: float, in_tree: bool) -> void:
 		IDLE:
 			velocity2 = Vector2.ZERO
 			_check_engage()
+	block_retry_t = maxf(0.0, block_retry_t - delta)
 	if kb.length() > 1.0:
-		position += Vector3(kb.x, 0.0, kb.y) * delta
-		_knocked = true
-		kb = kb * exp(-float(impulse_cfg()["kb_decay"]) * delta)
+		# E67(12-30): 击退直赋position同样穿墙(与滑步同病)——前方4帧探量有墙则击退被墙吃掉
+		var _kb_hit := false
+		if is_inside_tree():
+			var qk := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), position + Vector3(kb.x, 0.0, kb.y) * delta * 4.0 + Vector3(0, 0.5, 0))
+			qk.collision_mask = 1
+			qk.exclude = [get_rid()]
+			_kb_hit = not get_world_3d().direct_space_state.intersect_ray(qk).is_empty()
+		if _kb_hit:
+			kb = Vector2.ZERO
+		else:
+			position += Vector3(kb.x, 0.0, kb.y) * delta
+			_knocked = true
+			kb = kb * exp(-float(impulse_cfg()["kb_decay"]) * delta)
 	elif kb != Vector2.ZERO:
 		kb = Vector2.ZERO
 	if in_tree:
+		var _before := global_position
 		velocity.x = velocity2.x
 		velocity.z = velocity2.y
 		if not is_on_floor():
 			velocity.y -= 22.0 * delta
 		move_and_slide()
+		# E67(主人12-30判"原地奔跑"): 顶墙停步——v324此修复写进了player_unit.gd, 但玩家实体是UnitRuntime=死文件修复从未生效.
+		# 判据=实际位移远小于指令位移(顶墙; 贴墙滑行位移正常不误伤)
+		if state == MOVE and delta > 0.0:
+			var _intended := Vector2(velocity2.x, velocity2.y).length() * delta
+			var _moved := Vector2(global_position.x - _before.x, global_position.z - _before.z).length()
+			if _intended > 0.02 and _moved < _intended * 0.25:
+				state = IDLE
+				block_retry_t = 0.4
 		_visual(delta)
 	else:
 		position += Vector3(velocity2.x, 0.0, velocity2.y) * delta
@@ -755,6 +776,8 @@ func _check_engage() -> void:
 		facing = Vector2(d3.x, d3.z).normalized()
 		start_attack(basic_attack_id())
 	else:
+		if block_retry_t > 0.0:
+			return  # E67: 刚顶过墙=0.4s内不再重申追击(否则每帧被扳回MOVE=永顶墙死循环)
 		move_target = attack_target.position
 		state = MOVE
 
@@ -766,35 +789,50 @@ func _mob_advance() -> void:
 	var p2: Vector2 = Vector2(mob_from.x, mob_from.z) + mob_dir * d2.x + mob_perp * d2.y
 	var np := Vector3(p2.x, maxf(0.8, position.y), p2.y)
 	var wall_bounce: bool = mob_move.get("trajectory", {}).get("wall_bounce", false)
-	if (not mob_bounced) and wall_bounce and is_inside_tree():
+	var halted := false
+	if is_inside_tree():
 		var vel := np - position
 		if vel.length() > 0.001:
+			# E67(主人12-30二判边缘案): 射线对**所有**轻功滑步恒开——旧逻辑只对有wall_bounce字段的招式才查,
+			# 一苇(Q,最常用)没配该字段=零检查=position直赋穿墙坠界. 主人看到的"边缘反弹"=出界保护拉回, "地图下方"=穿墙坠落
 			var q := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), np + Vector3(0, 0.5, 0) + vel.normalized() * 0.3)
-			q.collision_mask = 1  # 12-29大案: 旧值2=场景里根本没有碰撞层2的物体! 射线永远空手=滑步穿墙坠界, '反弹'从未生效过, 主人看到的'弹回'=出界保护拉回
+			q.collision_mask = 1  # 12-29大案: 旧值2=场景里根本没有碰撞层2的物体! 射线永远空手
 			q.exclude = [get_rid()]
 			var hit = get_world_3d().direct_space_state.intersect_ray(q)
 			if not hit.is_empty():
-				mob_bounced = true
 				var n: Vector3 = hit["normal"]
-				mob_dir = reflect2(mob_dir, Vector2(n.x, n.z))
-				mob_perp = Vector2(-mob_dir.y, mob_dir.x)
-				mob_from = position
-				mob_total = mob_total * (1.0 - t)
-				# E66v324(主人12-29判"反弹后卡住"): 反弹改向后新方向仍撞墙(贴角/平行墙)=立即停, 不连环反弹
-				var q2 := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), position + Vector3(mob_dir.x, 0, mob_dir.y) * 0.6 + Vector3(0, 0.5, 0))
-				q2.collision_mask = 1  # v325: 同上, 补墙复查射线
-				q2.exclude = [get_rid()]
-				if not get_world_3d().direct_space_state.intersect_ray(q2).is_empty():
+				var hp: Vector3 = hit["position"]
+				var col = hit.get("collider")
+				var boundary: bool = col != null and (col as Node).is_in_group("boundary")
+				if boundary or mob_bounced or not wall_bounce:
+					# 界墙=贴脸即停(主人裁定: 边缘不许反弹不许出图); 内墙二次撞/无反弹招式=停
+					position = Vector3(hp.x + n.x * 0.35, position.y, hp.z + n.z * 0.35)
+					mob_from = position
 					mob_total = 0.0
-				# W4-A(E12窄巷机制): 区内反弹后距离加成(rebound_dist, 表驱动, 巷外=0不受影响)
-				if scene_ref != null and scene_ref.has_method("region_bonus_at"):
-					var rb: float = float(scene_ref.region_bonus_at(position, "rebound_dist"))
-					if rb > 0.0:
-						mob_total *= 1.0 + rb
+					halted = true
+				else:
+					mob_bounced = true
+					mob_dir = reflect2(mob_dir, Vector2(n.x, n.z))
+					mob_perp = Vector2(-mob_dir.y, mob_dir.x)
+					position = Vector3(hp.x + n.x * 0.35, position.y, hp.z + n.z * 0.35)  # v326: 反弹帧也钳到墙面, 旧版直赋np=半截卡进墙里=后续"卡住"
+					mob_from = position
+					mob_total = mob_total * (1.0 - t)
+					# E66v324(主人12-29判"反弹后卡住"): 反弹改向后新方向仍撞墙(贴角/平行墙)=立即停, 不连环反弹
+					var q2 := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.5, 0), position + Vector3(mob_dir.x, 0, mob_dir.y) * 0.6 + Vector3(0, 0.5, 0))
+					q2.collision_mask = 1
+					q2.exclude = [get_rid()]
+					if not get_world_3d().direct_space_state.intersect_ray(q2).is_empty():
+						mob_total = 0.0
+					# W4-A(E12窄巷机制): 区内反弹后距离加成(rebound_dist, 表驱动, 巷外=0不受影响)
+					if scene_ref != null and scene_ref.has_method("region_bonus_at"):
+						var rb: float = float(scene_ref.region_bonus_at(position, "rebound_dist"))
+						if rb > 0.0:
+							mob_total *= 1.0 + rb
 	var fdelta := Vector2(np.x - position.x, np.z - position.z)
-	if fdelta.length() > 0.001:
+	if not halted and fdelta.length() > 0.001:
 		facing = fdelta.normalized()
-	position = np
+	if not halted:
+		position = np
 
 static func traj_pos(md: Dictionary, t: float, total: float) -> Vector2:
 	return preload("res://scripts/core/trajectory_math.gd").position_at(md, t, total)

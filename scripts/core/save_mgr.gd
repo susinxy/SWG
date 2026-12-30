@@ -110,11 +110,11 @@ static func load_into(m0, slot := "save1") -> int:
 	if pl.has("pos"):
 		var px := float(pl["pos"][0])
 		var pz := float(pl["pos"][1])
-		# E65r2(12-26案): 存档坐标出界=病态状态禁止复活——落回出生点
-		if absf(px) < m0._scene_half.x - 0.8 and absf(pz) < m0._scene_half.y - 0.8:
+		# E65r2(12-26案): 存档坐标出界=病态状态禁止复活——落回出生点. 12-30阈值校正0.8→0.2: 旧值把"贴墙合法位"(界墙停步位=half-0.35)当病态误杀
+		if absf(px) < m0._scene_half.x - 0.2 and absf(pz) < m0._scene_half.y - 0.2:
 			m0.player.global_position = Vector3(px, 0.0, pz)
 		else:
-			m0.player.global_position = m0._last_spawn_pos if m0.has("_last_spawn_pos") else Vector3.ZERO
+			m0.player.global_position = m0._last_spawn_pos  # 12-30修: Node.has()是"含对象吗"不是"含属性吗", 旧写法每读必报错
 	var eq: Dictionary = j.get("equip", {})
 	var em = m0.equip_mgr
 	for slot_k in eq.get("equipped", {}):

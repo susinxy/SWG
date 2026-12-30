@@ -1,7 +1,9 @@
 extends SceneTree
 # W4-A地图系统闸: 出生点/窄巷bonus/水面裁定④/边界/切图复位
 var fails := 0
+var checks := 0
 func _check(ok: bool, msg: String) -> void:
+	checks += 1
 	print(("OK " if ok else "FAIL ") + msg)
 	if not ok:
 		fails += 1
@@ -86,17 +88,67 @@ func _initialize():
 		await process_frame
 	_check(absf(sc.player.global_position.x) < 49.5 and sc.player.global_position.y > -0.5, "M10 出界档→安全复活(x=%.1f y=%.1f)" % [sc.player.global_position.x, sc.player.global_position.y])
 	SaveMgr.del("manual3")
-	# M11 滑步穿墙闸(12-29案: mask=2死射线让E12窄巷机制全架空): 朝界墙冲滑步, 终位必须被墙挡住
+	# M11 滑步撞界墙=贴脸即停(12-30主人二判: 不许反弹不许坠落不许靠出界保护拉回):
+	# 旧版只断言x<50——穿墙坠落后rescue拉回也能骗过(代理指标罪). 新断言: 停在墙前且全程未坠、未反弹折返
 	var pl11 = sc.player
 	pl11.global_position = Vector3(47.5, 0.4, 0.0)
 	pl11.velocity = Vector3.ZERO
 	pl11.inner = 999.0
 	pl11.cooldowns["yiwei"] = 0.0
+	pl11.mob_bounced = false
 	var ok11: bool = pl11.start_mobility("yiwei", Vector3(51.5, 0.0, 0.0))
 	_check(ok11, "M11a 轻功可发动(前置自检)")
+	var min_y11 := 99.0
 	for w11 in range(60):
 		await physics_frame
 		await process_frame
-	_check(pl11.global_position.x < 50.0 and pl11.global_position.y > -0.5, "M11 滑步被界墙挡住(实测x=%.1f y=%.1f)" % [pl11.global_position.x, pl11.global_position.y])
-	print("RESULT ", "PASS (W4-A地图 13/13)" if fails == 0 else "FAIL " + str(fails))
+		min_y11 = minf(min_y11, pl11.global_position.y)
+	var x11: float = float(pl11.global_position.x)
+	_check(x11 > 48.8 and x11 < 50.0, "M11b 一苇贴墙停(x=%.2f, 旧病=穿墙后靠救援拉回或折返)" % x11)
+	_check(min_y11 > -0.1, "M11c 全程零坠落(最低y=%.2f, '地图下方'病红灯)" % min_y11)
+	_check(not pl11.mob_bounced, "M11d 界墙零反弹(主人裁定: 边缘=限制不许弹)" )
+	# M12 顶墙不原地跑(12-30案: v324修复写进死文件player_unit, 玩家实体=UnitRuntime从未生效):
+	# 先清场(残敌会让engage每帧重申追击令污染测试), 再指墙外目标→必须自行停下(IDLE)
+	for u12 in sc.units_all:
+		if u12.is_ai and u12.state != u12.DEAD:
+			u12.last_attacker = sc.player
+			u12.take_hit(9999.0, 0.0, Vector2.ZERO, 0.0, "none")
+	for w12b in range(10):
+		await physics_frame
+		await process_frame
+	var pl12 = sc.player
+	pl12.attack_target = null
+	pl12.global_position = Vector3(44.0, 0.0, 0.0)
+	pl12.velocity = Vector3.ZERO
+	pl12.move_target = Vector3(60.0, 0.0, 0.0)
+	pl12.state = pl12.MOVE
+	for w12 in range(180):
+		await physics_frame
+		await process_frame
+	var x12: float = float(pl12.global_position.x)
+	_check(pl12.state == pl12.IDLE and x12 > 44.0 and x12 < 50.0, "M12 顶墙自动停步(状态=%d x=%.2f, 不再原地永跑)" % [pl12.state, x12])
+	# M13 窄巷内墙反弹回归(界墙不弹≠内墙不弹——验收单①机制必须活): 蛇灵巷内冲东巷墙→必须反弹
+	var pl13 = sc.player
+	pl13.global_position = Vector3(19.5, 0.4, 2.0)
+	pl13.velocity = Vector3.ZERO
+	pl13.inner = 999.0
+	pl13.cooldowns["shenling"] = 0.0
+	pl13.mob_bounced = false
+	var ok13 = pl13.start_mobility("shenling", Vector3(27.0, 0.0, 2.0))
+	for w13 in range(80):
+		await physics_frame
+		await process_frame
+	_check(ok13 and pl13.mob_bounced and pl13.global_position.x < 23.7, "M13 窄巷内墙仍反弹(bounced=%s x=%.2f)" % [str(pl13.mob_bounced), pl13.global_position.x])
+	# M14 击退不穿墙(同病根: kb直赋position零碰撞检查):
+	var pl14 = sc.player
+	pl14.global_position = Vector3(47.0, 0.0, 0.0)
+	pl14.velocity = Vector3.ZERO
+	pl14.kb = Vector2(14.0, 0.0)
+	var min_y14 := 99.0
+	for w14 in range(60):
+		await physics_frame
+		await process_frame
+		min_y14 = minf(min_y14, pl14.global_position.y)
+	_check(pl14.global_position.x < 50.0 and min_y14 > -0.1, "M14 击退被墙吃掉不穿墙(x=%.2f 最低y=%.2f)" % [pl14.global_position.x, min_y14])
+	print("RESULT ", "PASS (W4-A地图 %d/%d)" % [checks, checks] if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)
