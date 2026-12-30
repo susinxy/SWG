@@ -77,7 +77,8 @@ func _initialize():
 	for i in 4:
 		await physics_frame
 		await process_frame
-	_check(absf(pl9.global_position.x) < 49.5 and pl9.global_position.y > -0.5, "M9 出界→拉回(实测%.1f,%.1f)" % [pl9.global_position.x, pl9.global_position.y])
+	# 12-30 v327: 期望值随新语义更新——硬钳停在49.65(界墙内侧-胶囊0.35), 旧值49.5是"救援拽到half-1.2=48.8"时代写的
+	_check(absf(pl9.global_position.x) <= 49.66 and pl9.global_position.y > -0.5, "M9 出界→钳回贴墙位(实测%.2f,%.2f)" % [pl9.global_position.x, pl9.global_position.y])
 	# M10 坏档复活: 存出界坐标的档→读回必须安全位(禁带病复活)
 	pl9.global_position = Vector3(80, -50, 0)
 	SaveMgr.save(sc, "manual3")
@@ -150,5 +151,15 @@ func _initialize():
 		await process_frame
 		min_y14 = minf(min_y14, pl14.global_position.y)
 	_check(pl14.global_position.x < 50.0 and min_y14 > -0.1, "M14 击退被墙吃掉不穿墙(x=%.2f 最低y=%.2f)" % [pl14.global_position.x, min_y14])
+	# M15 硬钳兜底(主人12-30四判): 真机dt尖峰可隧穿薄墙, 容器定步长测不出——
+	# 直接摆到界墙外模拟隧穿既成事实, 断言下一物理帧被结构钳回界内且零坠落:
+	var pl15 = sc.player
+	pl15.move_target = Vector3.ZERO
+	pl15.velocity = Vector3.ZERO
+	pl15.global_position = Vector3(55.0, 0.0, 3.0)  # 界墙在50.0, 55=已穿出去
+	await physics_frame
+	await process_frame
+	var out15: Vector3 = pl15.global_position
+	_check(out15.x <= 49.66 and out15.y > -0.1, "M15 出界下一帧钳回界内(x=%.2f y=%.2f, 结构上不允许滞留界外)" % [out15.x, out15.y])
 	print("RESULT ", "PASS (W4-A地图 %d/%d)" % [checks, checks] if fails == 0 else "FAIL " + str(fails))
 	quit(1 if fails > 0 else 0)

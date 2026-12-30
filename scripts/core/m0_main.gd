@@ -2168,6 +2168,9 @@ func _tick_fire_fake_shadows() -> void:
 		q.visible = true
 		(q.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, clampf(0.9 * (1.0 - d / frange) + 0.2, 0.3, 1.0))
 
+func _process(_dt: float) -> void:
+	_hard_bounds()  # 12-30五判: 帧尾再钳一次——物理帧里父节点钳在子节点(unit_runtime移动)之前, 同帧内仍可越到49.7; 帧尾钳=玩家真正看到的像素被结构锁界内(验收维度=主人描述的维度)
+
 func _physics_process(delta: float) -> void:
 	# E57(D6定案补全): WASD并存移动——镜头锁定正交(A3), 屏幕向=世界向固定映射; 按住期间持续刷移动令
 	if not _demo:
@@ -2184,6 +2187,7 @@ func _physics_process(delta: float) -> void:
 			player.move_to(player.global_position + Vector3(wv.x, 0, wv.y) * 3.0, "wasd")
 	_perf_tick()  # E37c: 帧时采样
 	_tick_waves(delta)  # E65: 波次
+	_hard_bounds()  # E67(主人12-30四判): 界内硬钳——真机dt尖峰可穿透0.6薄墙(move_and_slide单步隧穿), 容器定步长测不出; 出界在结构上不允许
 	_oob_rescue()  # E65r2: 出界必回(12-26主人实机案: 越过界墙→无地板→重力接管=移动令全部失效)
 	var st28: Dictionary = style_cfg()
 	# E13 配方§4: 光源逐帧抖动(隔离区实测: 成本极低观感收益大)
@@ -2812,6 +2816,20 @@ func _rebuild_lights(st: Dictionary) -> void:
 		var sc2: Array = preset.get("sun_color", [1.0, 0.96, 0.88])
 		_sun_ref.light_color = Color(float(sc2[0]), float(sc2[1]), float(sc2[2]))
 		_sun_ref.light_energy = float(preset.get("sun_energy", 0.9))
+
+func _hard_bounds() -> void:
+	# 每物理帧把玩家x/z钳进界墙内侧面(留胶囊半径0.35)——任何手段(隧穿/击退/救援间隙)出界都在下一帧被结构拦回; 只钳越界轴=贴墙滑行不误伤
+	if player == null or _demo:
+		return
+	var m := 0.35
+	var p: Vector3 = player.global_position
+	var cx := clampf(p.x, -(_scene_half.x - m), _scene_half.x - m)
+	var cz := clampf(p.z, -(_scene_half.y - m), _scene_half.y - m)
+	if cx != p.x or cz != p.z:
+		player.global_position = Vector3(cx, p.y, cz)
+		if player.move_target != Vector3.ZERO:
+			var t: Vector3 = player.move_target
+			player.move_target = Vector3(clampf(t.x, -(_scene_half.x - m), _scene_half.x - m), 0, clampf(t.z, -(_scene_half.y - m), _scene_half.y - m))
 
 func _oob_rescue() -> void:
 	# 出界恢复: 地面无定义区(重力接管/移动令失效)不允许玩家滞留——拉回边缘内、落回地面
