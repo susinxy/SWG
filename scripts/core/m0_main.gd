@@ -2605,6 +2605,19 @@ func _load_scene(sid: String) -> void:
 	gi.name = "GroundPlane"
 	gi.add_to_group("scene_obj")
 	sv.add_child(gi)
+	# E68(2027-01-01边缘案总修·结构层1): 超大隐形物理地板(顶面y=0,layer=1)——地面PlaneMesh本身无碰撞体,玩家站立全靠props/墙碰撞;墙外=无地板真空,任何把角色推出墙的手段(帧尖峰隧穿/轻功直赋越界/击退)都让其坠入"地图下方"且救援只捞y>-0.5. 此地板让任意坐标脚下都有物理支撑,坠落在结构上不可能. 无mesh=不改虚空视觉;layer=1与玩家mask匹配;horizontal射线(y>=0.5)打不到顶面y=0,不干扰轻功墙检.
+	var _void_floor := StaticBody3D.new()
+	var _vfc := CollisionShape3D.new()
+	var _vfs := BoxShape3D.new()
+	_vfs.size = Vector3(400, 0.2, 400)
+	_vfc.shape = _vfs
+	_void_floor.add_child(_vfc)
+	_void_floor.collision_layer = 1
+	_void_floor.collision_mask = 0
+	_void_floor.position = Vector3(0, -0.1, 0)  # 顶面=0.2/2-0.1=0 → 与玩家脚底齐平
+	_void_floor.name = "VoidFloor"
+	_void_floor.add_to_group("scene_obj")
+	sv.add_child(_void_floor)
 	_ground_mesh_size = Vector2(float(gsz[0]) if gsz is Array else float(gsz), float(gsz[1]) if gsz is Array else float(gsz))
 	if OS.get_environment("DIAG_GI") != "":
 		print("DIAGGI 地面已建 pos=", gi.position, " tex=", String(g.get("tex", "")), " exists=", ResourceLoader.exists(String(g.get("tex", ""))))
@@ -2839,12 +2852,40 @@ func _oob_rescue() -> void:
 	# 12-30校正(主人三判): 触发线0.8→0.2——旧值把"轻功贴墙合法停步位"(half-0.35)当出界反复拽回=主人看到的"边缘反弹"另一半真相
 	if pos.y > -0.5 and absf(pos.x) <= _scene_half.x - 0.2 and absf(pos.z) <= _scene_half.y - 0.2:
 		return
+	_log_edge_event("rescue")  # E68结构层2: 出界救援每次触发都取证——真机"反弹/下沉"发生时此文件直证哪层在拽人+坐标+速度+版本
 	var lim := Vector2(maxf(0.0, _scene_half.x - 1.2), maxf(0.0, _scene_half.y - 1.2))
 	var nx := clampf(pos.x, -lim.x, lim.x)
 	var nz := clampf(pos.z, -lim.y, lim.y)
 	player.global_position = Vector3(nx, 0.0, nz)  # 坠速由kinematic位移接管, 无需清velocity
 	player.move_target = Vector3.ZERO
 	ir.show_feedback("已回到边界内")
+
+var _edge_log_lines := 0
+func _log_edge_event(what: String) -> void:
+	# E68结构层2: 边缘事件取证落盘 diagnostics/edge_events.log——只记出界救援这类异常态(正常贴墙停步不触发),防刷屏设上限
+	if _edge_log_lines > 500:
+		return
+	_edge_log_lines += 1
+	var base := OS.get_executable_path().get_base_dir().path_join("diagnostics")
+	DirAccess.make_dir_recursive_absolute(base)
+	var f := FileAccess.open(base + "/edge_events.log", FileAccess.READ_WRITE)
+	if f == null:
+		f = FileAccess.open(base + "/edge_events.log", FileAccess.WRITE)
+	if f != null:
+		f.seek_end()
+		var pv: Vector3 = player.velocity if player != null else Vector3.ZERO
+		var pp: Vector3 = player.global_position if player != null else Vector3.ZERO
+		f.store_line("%s | %s | build=%d | pos=(%.2f,%.2f,%.2f) | vel=(%.2f,%.2f,%.2f)" % [Time.get_datetime_string_from_system(), what, _build_number(), pp.x, pp.y, pp.z, pv.x, pv.y, pv.z])
+		f.close()
+
+func _build_number() -> int:
+	# 版本号从配置读, 取证日志每行带版本——免得再靠人眼确认跑的是哪一版
+	var vp := "res://data/config/version.json"
+	if FileAccess.file_exists(vp):
+		var vd = JSON.parse_string(FileAccess.get_file_as_string(vp))
+		if vd is Dictionary:
+			return int(vd.get("build", 0))
+	return 0
 
 func _tick_waves(delta: float) -> void:
 	if _wave_cfg.is_empty() or _demo or player == null:
